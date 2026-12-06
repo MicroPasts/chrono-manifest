@@ -1,0 +1,41 @@
+{
+  "name": "@micropasts/chrono-manifest",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "browserslist": [
+    "last 2 versions",
+    "not dead"
+  ],
+  "description": "Synchronized multi-modal spatio-temporal archival viewer combining MapLibre GL JS, sliding timeline, @micropasts/iiif-viewer, @micropasts/glb-model-viewer, AV players, and multi-source heritage data ingestion.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "build:docs": "tsc && vite build --base=./ --outDir docs --emptyOutDir && touch docs/.nojekyll",
+    "preview": "vite preview",
+    "preview:docs": "vite preview --outDir docs",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@micropasts/glb-model-viewer": "^1.0.35",
+    "@micropasts/iiif-viewer": "^1.0.24",
+    "@micropasts/linked-art-viewer": "^1.0.9",
+    "@micropasts/provenance-timeline": "^1.0.3",
+    "lucide-react": "^0.511.0",
+    "maplibre-gl": "^5.0.0 || ^6.7.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^4.4.1",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.4"
+  }
+}
