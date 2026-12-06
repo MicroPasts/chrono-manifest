@@ -399,7 +399,7 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
   return (
     <footer
       aria-label="Synchronized Sliding Timeline"
-      className="h-52 shrink-0 flex flex-col border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 select-none transition-colors"
+      className="h-[220px] sm:h-52 shrink-0 flex flex-col border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 pb-[env(safe-area-inset-bottom)] select-none transition-colors"
     >
       {/* Top Timeline Controls Bar */}
       <div className="h-10 shrink-0 flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800/80 px-3 bg-slate-100/90 dark:bg-slate-900/70">
@@ -574,7 +574,7 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
                   const isActive = activeItem?.id === item.id;
                   const style = MEDIA_TYPE_COLORS[item.media.type];
                   const badge = getItemBadgeKind(item);
-                  const topOffset = lane === 0 ? 12 : 68;
+                  const topOffset = lane === 0 ? 10 : 62;
                   const avProg = avProgressMap[item.id] ?? 0;
 
                   return (

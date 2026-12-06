@@ -11,7 +11,7 @@ Use this skill when asked to build, scaffold, or integrate a spatio-temporal arc
 
 ## 1. Core Architecture, Layout & Theming Contract
 
-Always structure the application as a full-viewport (`h-screen w-screen overflow-hidden flex flex-col`) Tailwind CSS v4 workspace supporting synchronized **Light and Dark themes**, divided into three zones:
+Always structure the application as a full-viewport (`h-dvh w-screen overflow-hidden flex flex-col`, using dynamic viewport height `100dvh` + `viewport-fit=cover` and `pb-[env(safe-area-inset-bottom)]` on the timeline footer so mobile browser bars never clip the bottom timeline) Tailwind CSS v4 workspace supporting synchronized **Light and Dark themes**, divided into three zones:
 
 - **Tailwind CSS v4 Class-Based Dark Mode:**
   - Declare `@custom-variant dark (&:where(.dark, .dark *));` in `src/index.css`.
@@ -19,7 +19,8 @@ Always structure the application as a full-viewport (`h-screen w-screen overflow
 
 1. **Top Header Bar (`h-14 shrink-0`):**
    - Application title, record count badge, active dataset subtitle, live active-item modality badge (`IIIF | 3D | AV | CSV | LINKED-ART | MAP`), Light/Dark theme toggle button, **Ingest Data** modal trigger, **Export JSON** download button, and toggle button for the slide-over **Manifest & Provenance Summary Drawer**.
-2. **Split-Screen Main Stage (`flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0`):**
+2. **Split-Screen Main Stage (`flex-1 min-h-0 overflow-hidden lg:grid lg:grid-cols-12`):**
+   - **Mobile & Tablet (`< lg`) Graceful Tab Switcher:** Never stack the Polymorphic Media Stage and MapLibre map vertically inside a fixed `h-screen` grid on small screens (which squishes the map into an unusable sliver). Instead, render a compact `lg:hidden` segmented **Media Stage | Spatial Map** tab bar so each panel occupies 100% of the main stage height when active, and trigger `map.resize()` + `map.jumpTo(activeItem.location)` (and `window.dispatchEvent(new Event('resize'))` for media viewers) when toggling panes.
    - **Left/Center Polymorphic Media Stage (`lg:col-span-7`):** Dynamically switches or mounts the active renderer based on `item.media.type`:
      - `iiif` → `@micropasts/iiif-viewer`
      - `3d` → `@micropasts/glb-model-viewer`

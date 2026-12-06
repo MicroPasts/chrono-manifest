@@ -68,9 +68,16 @@ interface SpatialMapProps {
   items: TimelineItem[];
   activeItem: TimelineItem | null;
   theme: AppTheme;
+  /** Signals mobile tab visibility so MapLibre cleanly resizes & recenter-flies when revealed. */
+  visible?: boolean;
 }
 
-export const SpatialMap: React.FC<SpatialMapProps> = ({ items, activeItem, theme }) => {
+export const SpatialMap: React.FC<SpatialMapProps> = ({
+  items,
+  activeItem,
+  theme,
+  visible = true,
+}) => {
   const sectionRef = useRef<HTMLElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -270,12 +277,23 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({ items, activeItem, theme
 
     mapRef.current = map;
 
-    const resizeObserver = new ResizeObserver(() => {
-      map.resize();
+    const resizeObserver = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect;
+      if (rect && rect.width > 0 && rect.height > 0) {
+        map.resize();
+      }
     });
     resizeObserver.observe(container);
 
+    const handleWindowResize = () => {
+      if (container.clientWidth > 0 && container.clientHeight > 0) {
+        map.resize();
+      }
+    };
+    window.addEventListener('resize', handleWindowResize);
+
     return () => {
+      window.removeEventListener('resize', handleWindowResize);
       resizeObserver.disconnect();
       popupRef.current?.remove();
       popupRef.current = null;
@@ -285,6 +303,27 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({ items, activeItem, theme
       mapRef.current = null;
     };
   }, []);
+
+  // Resize & re-center cleanly when the mobile map tab becomes visible
+  useEffect(() => {
+    if (!visible) return;
+    const map = mapRef.current;
+    if (!map) return;
+    const raf = requestAnimationFrame(() => {
+      map.resize();
+      const loc = activeItemRef.current?.location;
+      if (loc) {
+        map.jumpTo({
+          center: [loc.lng, loc.lat],
+          zoom: loc.zoom ?? 14,
+          pitch: pitch25DRef.current ? (loc.pitch ?? 55) : 0,
+          bearing: loc.bearing ?? (pitch25DRef.current ? -15 : 0),
+        });
+        openItemPopup(map, activeItemRef.current!);
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [visible]);
 
   // Sync basemap automatically when global app theme toggles
   const prevThemeRef = useRef<AppTheme>(theme);
