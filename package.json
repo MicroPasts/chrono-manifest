@@ -67,6 +67,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "profile:memory": "node scripts/profile-memory-webgl.mjs",
     "prepublishOnly": "npm test && npm run build:lib"
   },
   "peerDependencies": {

@@ -228,6 +228,12 @@
     "excerpt": "Available in the Ingest Data → Sample Presets modal or programmatically via loadPresetDataset(key) from src/data/presets.ts:"
   },
   {
+    "title": "Profiling Application Memory & WebGL",
+    "pageTitle": "Profiling Application Memory & WebGL",
+    "href": "./profiling-application-memory-webgl.html",
+    "excerpt": "ChronoManifest includes an automated Chromium + Chrome DevTools Protocol (CDP) profiler at scripts/profile-memory-webgl.mjs that instruments both application memory (retained JS he"
+  },
+  {
     "title": "Deploying to GitHub Pages",
     "pageTitle": "Deploying to GitHub Pages",
     "href": "./deploying-to-github-pages.html",

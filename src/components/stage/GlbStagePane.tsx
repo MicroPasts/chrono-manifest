@@ -190,6 +190,29 @@ export const GlbStagePane: React.FC<GlbStagePaneProps> = ({
     };
   };
 
+  // Explicitly release detached Three.js WebGL contexts inside <glb-model-viewer> shadow DOM
+  // so repeated 3D <-> non-3D switches never exhaust Chromium's 16-context WebGL slot budget.
+  const releaseDetachedShadowWebGL = (canvases: HTMLCanvasElement[]) => {
+    if (canvases.length === 0) return;
+    window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        for (const canvas of canvases) {
+          if (canvas.isConnected) continue;
+          try {
+            const gl =
+              (canvas.getContext('webgl2') as WebGL2RenderingContext | null) ||
+              (canvas.getContext('webgl') as WebGLRenderingContext | null);
+            if (gl && !gl.isContextLost()) {
+              gl.getExtension('WEBGL_lose_context')?.loseContext();
+            }
+          } catch {
+            // Ignore if context is already disposed
+          }
+        }
+      }, 60);
+    });
+  };
+
   // Mount custom element once inside wrapper and bind ResizeObserver
   useEffect(() => {
     const wrapper = wrapperRef.current;
@@ -216,6 +239,7 @@ export const GlbStagePane: React.FC<GlbStagePaneProps> = ({
       if (viewerElRef.current === el) {
         viewerElRef.current = null;
       }
+      const canvases = Array.from(el.shadowRoot?.querySelectorAll('canvas') ?? []);
       // Hide immediately, then remove asynchronously so <glb-model-viewer>'s
       // internal disconnectedCallback() -> reactRoot.unmount() never executes
       // synchronously during a parent React render/commit (e.g. StrictMode).
@@ -224,6 +248,7 @@ export const GlbStagePane: React.FC<GlbStagePaneProps> = ({
         if (el.isConnected) {
           el.remove();
         }
+        releaseDetachedShadowWebGL(canvases);
       }, 0);
     };
   }, []);
@@ -253,7 +278,7 @@ export const GlbStagePane: React.FC<GlbStagePaneProps> = ({
     }
   }, [theme]);
 
-  // Re-apply when item changes or when switching from hidden -> visible (trigger canvas resize!)
+  // Re-apply when item changes or becomes visible; release Three.js WebGL contexts when hidden
   useEffect(() => {
     if (visible && item && item.media.type === '3d') {
       if (active3dItem?.id !== item.id || active3dItem?.media.sourceUrl !== item.media.sourceUrl) {
@@ -273,6 +298,22 @@ export const GlbStagePane: React.FC<GlbStagePaneProps> = ({
         window.cancelAnimationFrame(rafId);
         if (timerId !== null) window.clearTimeout(timerId);
       };
+    }
+
+    if (!visible && active3dItem) {
+      // Brief debounce avoids WebGL thrashing when rapidly scrubbing across non-3D items
+      const disposeTimer = window.setTimeout(() => {
+        const el = viewerElRef.current;
+        if (el) {
+          const canvases = Array.from(el.shadowRoot?.querySelectorAll('canvas') ?? []);
+          el.removeAttribute('model-url');
+          el.props = { modelUrl: '' };
+          releaseDetachedShadowWebGL(canvases);
+        }
+        setActive3dItem(null);
+        setModelStats(null);
+      }, 150);
+      return () => window.clearTimeout(disposeTimer);
     }
     return undefined;
   }, [item?.id, item?.media.sourceUrl, visible]);

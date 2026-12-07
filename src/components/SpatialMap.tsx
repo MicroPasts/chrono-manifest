@@ -228,23 +228,6 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
           'line-opacity': 0.9,
         },
       });
-
-      map.on('click', 'chrono-footprints-fill', (e: MapLayerMouseEvent) => {
-        const feature = e.features?.[0];
-        const clickedId = feature?.properties?.id;
-        if (!clickedId) return;
-        const found = itemsRef.current.find((it) => it.id === clickedId);
-        if (found) {
-          emitChronoSelect(found, 'map');
-        }
-      });
-
-      map.on('mouseenter', 'chrono-footprints-fill', () => {
-        map.getCanvas().style.cursor = 'pointer';
-      });
-      map.on('mouseleave', 'chrono-footprints-fill', () => {
-        map.getCanvas().style.cursor = '';
-      });
     }
 
     const pointsSource = map.getSource('chrono-points') as maplibregl.GeoJSONSource | undefined;
@@ -303,40 +286,6 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
           'circle-stroke-color': '#0f172a',
         },
       });
-
-      map.on('click', 'chrono-points-clusters', async (e: MapLayerMouseEvent) => {
-        const feature = e.features?.[0];
-        const clusterId = feature?.properties?.cluster_id;
-        const src = map.getSource('chrono-points') as maplibregl.GeoJSONSource | undefined;
-        if (clusterId == null || !src || feature?.geometry?.type !== 'Point') return;
-        try {
-          const nextZoom = await src.getClusterExpansionZoom(Number(clusterId));
-          const coords = feature.geometry.coordinates as [number, number];
-          map.easeTo({ center: coords, zoom: nextZoom, duration: 500 });
-        } catch {
-          // Ignore if source reset mid-animation
-        }
-      });
-
-      map.on('click', 'chrono-points-unclustered', (e: MapLayerMouseEvent) => {
-        const feature = e.features?.[0];
-        const clickedId = feature?.properties?.id;
-        if (!clickedId) return;
-        const found = itemsRef.current.find((it) => it.id === clickedId);
-        if (found) {
-          emitChronoSelect(found, 'map');
-          openItemPopup(map, found);
-        }
-      });
-
-      for (const layerId of ['chrono-points-clusters', 'chrono-points-unclustered']) {
-        map.on('mouseenter', layerId, () => {
-          map.getCanvas().style.cursor = 'pointer';
-        });
-        map.on('mouseleave', layerId, () => {
-          map.getCanvas().style.cursor = '';
-        });
-      }
     }
   };
 
@@ -400,6 +349,56 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
       map.on('style.load', () => {
         syncGeoLayers(map, itemsRef.current, activeItemRef.current?.id);
       });
+
+      // Register delegated layer listeners once on the Map instance so repeated
+      // map.setStyle() calls (basemap/theme toggles) never accumulate duplicate listeners.
+      map.on('click', 'chrono-footprints-fill', (e: MapLayerMouseEvent) => {
+        const feature = e.features?.[0];
+        const clickedId = feature?.properties?.id;
+        if (!clickedId) return;
+        const found = itemsRef.current.find((it) => it.id === clickedId);
+        if (found) {
+          emitChronoSelect(found, 'map');
+        }
+      });
+
+      map.on('click', 'chrono-points-clusters', async (e: MapLayerMouseEvent) => {
+        const feature = e.features?.[0];
+        const clusterId = feature?.properties?.cluster_id;
+        const src = map.getSource('chrono-points') as maplibregl.GeoJSONSource | undefined;
+        if (clusterId == null || !src || feature?.geometry?.type !== 'Point') return;
+        try {
+          const nextZoom = await src.getClusterExpansionZoom(Number(clusterId));
+          const coords = feature.geometry.coordinates as [number, number];
+          map.easeTo({ center: coords, zoom: nextZoom, duration: 500 });
+        } catch {
+          // Ignore if source reset mid-animation
+        }
+      });
+
+      map.on('click', 'chrono-points-unclustered', (e: MapLayerMouseEvent) => {
+        const feature = e.features?.[0];
+        const clickedId = feature?.properties?.id;
+        if (!clickedId) return;
+        const found = itemsRef.current.find((it) => it.id === clickedId);
+        if (found) {
+          emitChronoSelect(found, 'map');
+          openItemPopup(map, found);
+        }
+      });
+
+      for (const layerId of [
+        'chrono-footprints-fill',
+        'chrono-points-clusters',
+        'chrono-points-unclustered',
+      ]) {
+        map.on('mouseenter', layerId, () => {
+          map.getCanvas().style.cursor = 'pointer';
+        });
+        map.on('mouseleave', layerId, () => {
+          map.getCanvas().style.cursor = '';
+        });
+      }
 
       mapRef.current = map;
       setMapInstanceReady(true);

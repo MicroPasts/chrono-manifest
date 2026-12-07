@@ -32,6 +32,9 @@ export const IIIFStagePane: React.FC<IIIFStagePaneProps> = ({
 }) => {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const viewerRef = useRef<IIIFViewer | null>(null);
+  const resizeObserverRef = useRef<ResizeObserver | null>(null);
+  const themeRef = useRef<AppTheme>(theme);
+  themeRef.current = theme;
   const loadedUrlRef = useRef<string | null>(null);
   const parsedManifestRef = useRef<ParsedManifest | null>(null);
   const pendingTargetRef = useRef<string | undefined>(undefined);
@@ -40,6 +43,52 @@ export const IIIFStagePane: React.FC<IIIFStagePaneProps> = ({
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const ensureViewer = (): IIIFViewer | null => {
+    if (viewerRef.current) return viewerRef.current;
+    const host = hostRef.current;
+    if (!host) return null;
+
+    const currentTheme = themeRef.current;
+    const viewer = new IIIFViewer(host, {
+      theme: currentTheme,
+      height: '100%',
+      mapStyle:
+        currentTheme === 'dark'
+          ? 'https://tiles.openfreemap.org/styles/dark'
+          : 'https://tiles.openfreemap.org/styles/positron',
+      baseMaps: [
+        { label: 'Dark', style: 'https://tiles.openfreemap.org/styles/dark' },
+        { label: 'Positron', style: 'https://tiles.openfreemap.org/styles/positron' },
+        { label: 'Liberty', style: 'https://tiles.openfreemap.org/styles/liberty' },
+      ],
+      showUrlInput: false,
+      showSidebar: false,
+      allowManifestDrop: false,
+      externalViewers: false,
+      onManifestLoad: (manifest, raw) => {
+        parsedManifestRef.current = manifest;
+        setLoading(false);
+        setError(null);
+        onManifestLoadedRef.current?.(manifest, raw);
+        if (pendingTargetRef.current) {
+          void navigateToTarget(pendingTargetRef.current);
+        }
+      },
+    });
+
+    viewerRef.current = viewer;
+
+    if (!resizeObserverRef.current) {
+      const ro = new ResizeObserver(() => {
+        window.dispatchEvent(new Event('resize'));
+      });
+      ro.observe(host);
+      resizeObserverRef.current = ro;
+    }
+
+    return viewer;
+  };
 
   const navigateToTarget = async (targetId?: string) => {
     const viewer = viewerRef.current;
@@ -63,8 +112,9 @@ export const IIIFStagePane: React.FC<IIIFStagePaneProps> = ({
   };
 
   const loadItemIntoViewer = async (targetItem: TimelineItem) => {
-    const viewer = viewerRef.current;
-    if (!viewer || targetItem.media.type !== 'iiif') return;
+    if (targetItem.media.type !== 'iiif') return;
+    const viewer = ensureViewer();
+    if (!viewer) return;
 
     const url = targetItem.media.sourceUrl;
     pendingTargetRef.current = targetItem.media.targetId;
@@ -107,52 +157,12 @@ export const IIIFStagePane: React.FC<IIIFStagePaneProps> = ({
     }
   };
 
-  // Mount @micropasts/iiif-viewer once
+  // Tear down lazily-created @micropasts/iiif-viewer (and its OpenSeadragon WebGL context) on unmount
   useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
-
-    const viewer = new IIIFViewer(host, {
-      theme,
-      height: '100%',
-      mapStyle:
-        theme === 'dark'
-          ? 'https://tiles.openfreemap.org/styles/dark'
-          : 'https://tiles.openfreemap.org/styles/positron',
-      baseMaps: [
-        { label: 'Dark', style: 'https://tiles.openfreemap.org/styles/dark' },
-        { label: 'Positron', style: 'https://tiles.openfreemap.org/styles/positron' },
-        { label: 'Liberty', style: 'https://tiles.openfreemap.org/styles/liberty' },
-      ],
-      showUrlInput: false,
-      showSidebar: false,
-      allowManifestDrop: false,
-      externalViewers: false,
-      onManifestLoad: (manifest, raw) => {
-        parsedManifestRef.current = manifest;
-        setLoading(false);
-        setError(null);
-        onManifestLoadedRef.current?.(manifest, raw);
-        if (pendingTargetRef.current) {
-          void navigateToTarget(pendingTargetRef.current);
-        }
-      },
-    });
-
-    viewerRef.current = viewer;
-
-    if (item && item.media.type === 'iiif') {
-      void loadItemIntoViewer(item);
-    }
-
-    const ro = new ResizeObserver(() => {
-      window.dispatchEvent(new Event('resize'));
-    });
-    ro.observe(host);
-
     return () => {
-      ro.disconnect();
-      viewer.destroy();
+      resizeObserverRef.current?.disconnect();
+      resizeObserverRef.current = null;
+      viewerRef.current?.destroy();
       viewerRef.current = null;
       loadedUrlRef.current = null;
       parsedManifestRef.current = null;

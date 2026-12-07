@@ -806,6 +806,23 @@ Available in the **Ingest Data → Sample Presets** modal or programmatically vi
 
 ---
 
+## Profiling Application Memory & WebGL
+
+ChronoManifest includes an automated Chromium + Chrome DevTools Protocol (CDP) profiler at [scripts/profile-memory-webgl.mjs](./scripts/profile-memory-webgl.mjs) that instruments both **application memory** (retained JS heap after forced GC, DOM nodes, event listeners, unrevoked Blob URLs) and **WebGL1/WebGL2 GPU resources** (active/lost contexts per viewer, buffers, textures, programs, VAOs, framebuffers, estimated GPU MB, and idle draw calls/sec) across 10 realistic checkpoints — including dense Linked Places clustering, 3D GLB model swaps, basemap/theme churn, drawer/modal cycles, and Shadow DOM `<chrono-manifest>` mount/unmount cycles:
+
+```bash
+# Deterministic offline-safe run (stubbed map style + synthetic textured .glb)
+npm run profile:memory
+
+# Profile against live remote OpenFreeMap tiles, British Museum GLBs & IIIF manifests
+npm run profile:memory -- --live
+
+# Save full structured JSON telemetry for regression comparisons
+npm run profile:memory -- --out profile-report.json
+```
+
+---
+
 ## Deploying to GitHub Pages
 
 1. Build the static bundle and synced documentation pages into `docs/`:

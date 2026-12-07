@@ -72,6 +72,7 @@
 <li><a class="nav-link" href="./parsing-data-ingestion-adapters.html">Parsing &amp; Data Ingestion Adapters</a></li>
 <li><a class="nav-link" href="./bidirectional-event-bus.html">Bidirectional Event Bus</a></li>
 <li><a class="nav-link" href="./built-in-sample-presets.html">Built-in Sample Presets</a></li>
+<li><a class="nav-link" href="./profiling-application-memory-webgl.html">Profiling Application Memory &amp; WebGL</a></li>
 <li><a class="nav-link" href="./deploying-to-github-pages.html" aria-current="page">Deploying to GitHub Pages</a></li>
         </ul>
       </nav>
@@ -84,7 +85,7 @@
 <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy bash code snippet">Copy</button></div><pre tabindex="0"><code class="language-bash">   npm run build:docs</code></pre></div>
 <p>This outputs the interactive example at <code>docs/index.html</code> (with relative-path <code>./assets/...</code>, split vendor chunks, deduplicated MapLibre worker and Draco decoders, and zero Rollup/Vite warnings), the multi-page documentation site generated from <code>README.md</code> at <code>docs/guide/</code> (with repo-relative source links automatically resolved to GitHub), and <code>docs/.nojekyll</code>.</p>
 <ol><li><strong>Automatic README → Docs Synchronization:</strong><ul><li><strong>During local development (<code>npm run dev</code>):</strong> Vite automatically watches <code>README.md</code>, regenerates <code>docs/guide/</code> on every save, and serves the documentation live at <code>/guide/index.html</code>.</li><li><strong>On demand:</strong> Run <code>npm run docs:sync</code> anytime to regenerate <code>docs/guide/</code> from <code>README.md</code> without rebuilding the Vite bundle.</li><li><strong>On GitHub (<code>main</code> pushes):</strong> <code>.github/workflows/sync-docs.yml</code> automatically runs <code>npm run docs:sync</code> whenever <code>README.md</code> is updated and commits any changed pages under <code>docs/guide/</code>.</li></ul></li><li>Commit and push <code>docs/</code>.</li><li>In your GitHub repository go to <strong>Settings → Pages → Build and deployment</strong>, set <strong>Source</strong> to <strong>Deploy from a branch</strong>, and select your branch + <strong><code>/docs</code></strong>.</li></ol>
-        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="./built-in-sample-presets.html"><span class="pager-dir">← Previous</span><span class="pager-title">Built-in Sample Presets</span></a></nav>
+        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="./profiling-application-memory-webgl.html"><span class="pager-dir">← Previous</span><span class="pager-title">Profiling Application Memory &amp; WebGL</span></a></nav>
         <footer class="docs-footer">
           <span>Synced automatically from <code>README.md</code> · <code>@micropasts/chrono-manifest</code></span>
           <a href="../index.html">Open Interactive Example →</a>
