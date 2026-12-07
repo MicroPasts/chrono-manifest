@@ -259,11 +259,22 @@ export const GlbStagePane: React.FC<GlbStagePaneProps> = ({
       if (active3dItem?.id !== item.id || active3dItem?.media.sourceUrl !== item.media.sourceUrl) {
         applyItemToElement(item);
       }
-      requestAnimationFrame(() => {
+      let timerId: number | null = null;
+      const rafId = window.requestAnimationFrame(() => {
+        if (typeof window === 'undefined') return;
         window.dispatchEvent(new Event('resize'));
-        setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
+        timerId = window.setTimeout(() => {
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('resize'));
+          }
+        }, 120);
       });
+      return () => {
+        window.cancelAnimationFrame(rafId);
+        if (timerId !== null) window.clearTimeout(timerId);
+      };
     }
+    return undefined;
   }, [item?.id, item?.media.sourceUrl, visible]);
 
   return (

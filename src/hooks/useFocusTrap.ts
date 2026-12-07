@@ -53,9 +53,11 @@ export function useFocusTrap({
     if (container) {
       const target =
         initialFocusRef?.current ?? getFocusableElements(container)[0] ?? container;
-      // Focus on next microtask/frame so DOM updates settle first
+      // Focus on next frame only if focus is not already inside the dialog
       const raf = window.requestAnimationFrame(() => {
-        target.focus();
+        if (!container.contains(document.activeElement)) {
+          target.focus();
+        }
       });
 
       const handleKeyDown = (e: KeyboardEvent) => {

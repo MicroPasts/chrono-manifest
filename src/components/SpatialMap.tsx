@@ -519,93 +519,95 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
         {mapStatus}
       </div>
 
-      {/* Top-Left Map Status Pill */}
-      <div className="pointer-events-none absolute top-3 left-3 z-10 flex items-center gap-2">
-        <div className="pointer-events-auto flex items-center gap-2 rounded-lg border border-slate-600/90 bg-slate-950/95 px-2.5 py-1.5 text-xs text-slate-100 backdrop-blur-md shadow-xl">
-          <Compass className="h-3.5 w-3.5 text-indigo-300" aria-hidden="true" />
-          <span className="font-semibold text-white">Spatial Stage</span>
+      {/* Unified Top Map HUD Bar: hides duplicate Spatial Stage pill on < lg (mobile tab already shows count) and keeps controls single-row on mobile */}
+      <div className="pointer-events-none absolute inset-x-2 sm:inset-x-3 top-2 sm:top-3 z-10 flex flex-wrap items-start justify-between gap-2">
+        {/* Top-Left Map Status Pill (desktop split-screen only; mobile tab switcher above already shows Spatial Map + site count) */}
+        <div className="pointer-events-auto hidden lg:flex shrink-0 items-center gap-2 rounded-lg border border-slate-600/90 bg-slate-950/95 px-2.5 py-1.5 text-xs text-slate-100 backdrop-blur-md shadow-xl">
+          <Compass className="h-3.5 w-3.5 shrink-0 text-indigo-300" aria-hidden="true" />
+          <span className="font-semibold text-white whitespace-nowrap">Spatial Stage</span>
           <span className="text-slate-400" aria-hidden="true">·</span>
-          <span className="font-mono text-[11px] font-medium text-slate-200">
+          <span className="font-mono text-[11px] font-medium text-slate-200 whitespace-nowrap">
             {geolocatedCount} {geolocatedCount === 1 ? 'site' : 'sites'}
           </span>
         </div>
-      </div>
 
-      {/* Top-Right Basemap & 2.5D Controls */}
-      <div
-        role="toolbar"
-        aria-label="Spatial map controls"
-        className="absolute top-3 right-3 z-10 flex flex-wrap items-center justify-end gap-1.5"
-      >
+        {/* Top-Right Basemap & 2.5D Controls */}
         <div
-          role="group"
-          aria-label="Basemap layer selector"
-          className="flex items-center rounded-lg border border-slate-600/90 bg-slate-950/95 p-0.5 backdrop-blur-md shadow-xl"
+          role="toolbar"
+          aria-label="Spatial map controls"
+          className="pointer-events-auto ml-auto flex flex-wrap items-center justify-end gap-1 sm:gap-1.5"
         >
-          <Layers className="ml-1.5 mr-1 h-3.5 w-3.5 text-slate-300" aria-hidden="true" />
-          {(['dark', 'light', 'liberty'] as BasemapId[]).map((id) => (
+          <div
+            role="group"
+            aria-label="Basemap layer selector"
+            className="flex items-center rounded-lg border border-slate-600/90 bg-slate-950/95 p-0.5 backdrop-blur-md shadow-xl"
+          >
+            <Layers className="hidden sm:block ml-1.5 mr-1 h-3.5 w-3.5 shrink-0 text-slate-300" aria-hidden="true" />
+            {(['dark', 'light', 'liberty'] as BasemapId[]).map((id) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={basemap === id}
+                onClick={() => handleBasemapChange(id)}
+                className={`min-h-7 rounded-md px-1.5 sm:px-2 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide transition ${
+                  basemap === id
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'text-slate-200 hover:bg-slate-800 hover:text-white'
+                }`}
+              >
+                {OPENFREEMAP_STYLES[id].label}
+              </button>
+            ))}
+          </div>
+
+          <Tooltip content="Toggle 2.5D tilted perspective (55° pitch vs flat 0°)" placement="bottom" align="end">
             <button
-              key={id}
               type="button"
-              aria-pressed={basemap === id}
-              onClick={() => handleBasemapChange(id)}
-              className={`min-h-7 rounded-md px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide transition ${
-                basemap === id
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-200 hover:bg-slate-800 hover:text-white'
+              aria-pressed={is25D}
+              onClick={handleTogglePitch}
+              className={`flex min-h-7 items-center gap-1 rounded-lg border px-2 sm:px-2.5 py-1 text-[10px] sm:text-[11px] font-semibold backdrop-blur-md shadow-xl transition ${
+                is25D
+                  ? 'border-indigo-400 bg-indigo-600 text-white hover:bg-indigo-500'
+                  : 'border-slate-600/90 bg-slate-950/95 text-slate-100 hover:bg-slate-800 hover:text-white'
               }`}
             >
-              {OPENFREEMAP_STYLES[id].label}
+              <Mountain className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="sm:hidden whitespace-nowrap">{is25D ? '2.5D' : '2D'}</span>
+              <span className="hidden sm:inline whitespace-nowrap">{is25D ? '2.5D · 55°' : '2D · 0°'}</span>
             </button>
-          ))}
+          </Tooltip>
+
+          <Tooltip content="Fit full expedition trajectory into map view" placement="bottom" align="end">
+            <button
+              type="button"
+              onClick={handleFitBounds}
+              aria-label="Fit full expedition trajectory"
+              className="flex min-h-7 min-w-7 items-center justify-center rounded-lg border border-slate-600/90 bg-slate-950/95 p-1.5 text-slate-100 backdrop-blur-md shadow-xl transition hover:bg-slate-800 hover:text-white"
+            >
+              <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </Tooltip>
+
+          <Tooltip content={isFullscreen ? 'Exit map fullscreen' : 'Expand map to fullscreen'} placement="bottom" align="end">
+            <button
+              type="button"
+              aria-pressed={isFullscreen}
+              onClick={handleToggleFullscreen}
+              aria-label={isFullscreen ? 'Exit map fullscreen' : 'View map fullscreen'}
+              className={`flex min-h-7 min-w-7 items-center justify-center rounded-lg border p-1.5 backdrop-blur-md shadow-xl transition ${
+                isFullscreen
+                  ? 'border-indigo-400 bg-indigo-600 text-white hover:bg-indigo-500'
+                  : 'border-slate-600/90 bg-slate-950/95 text-slate-100 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              {isFullscreen ? (
+                <Minimize className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Maximize className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
+          </Tooltip>
         </div>
-
-        <Tooltip content="Toggle 2.5D tilted perspective (55° pitch vs flat 0°)" placement="bottom" align="end">
-          <button
-            type="button"
-            aria-pressed={is25D}
-            onClick={handleTogglePitch}
-            className={`flex min-h-7 items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold backdrop-blur-md shadow-xl transition ${
-              is25D
-                ? 'border-indigo-400 bg-indigo-600 text-white hover:bg-indigo-500'
-                : 'border-slate-600/90 bg-slate-950/95 text-slate-100 hover:bg-slate-800 hover:text-white'
-            }`}
-          >
-            <Mountain className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{is25D ? '2.5D · 55°' : '2D · 0°'}</span>
-          </button>
-        </Tooltip>
-
-        <Tooltip content="Fit full expedition trajectory into map view" placement="bottom" align="end">
-          <button
-            type="button"
-            onClick={handleFitBounds}
-            aria-label="Fit full expedition trajectory"
-            className="flex min-h-7 min-w-7 items-center justify-center rounded-lg border border-slate-600/90 bg-slate-950/95 p-1.5 text-slate-100 backdrop-blur-md shadow-xl transition hover:bg-slate-800 hover:text-white"
-          >
-            <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </Tooltip>
-
-        <Tooltip content={isFullscreen ? 'Exit map fullscreen' : 'Expand map to fullscreen'} placement="bottom" align="end">
-          <button
-            type="button"
-            aria-pressed={isFullscreen}
-            onClick={handleToggleFullscreen}
-            aria-label={isFullscreen ? 'Exit map fullscreen' : 'View map fullscreen'}
-            className={`flex min-h-7 min-w-7 items-center justify-center rounded-lg border p-1.5 backdrop-blur-md shadow-xl transition ${
-              isFullscreen
-                ? 'border-indigo-400 bg-indigo-600 text-white hover:bg-indigo-500'
-                : 'border-slate-600/90 bg-slate-950/95 text-slate-100 hover:bg-slate-800 hover:text-white'
-            }`}
-          >
-            {isFullscreen ? (
-              <Minimize className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <Maximize className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-          </button>
-        </Tooltip>
       </div>
 
       {/* Missing coordinates banner when active item has no location */}

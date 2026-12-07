@@ -98,31 +98,31 @@ const DemoShell: React.FC<{ bootProps: ChronoManifestProps; tourParam: string | 
     <App
       {...bootProps}
       headerActions={
-        <div className="flex items-center gap-2">
-          <Tooltip content="Open ChronoManifest documentation guide" placement="bottom" align="end">
+        <>
+          <Tooltip content="Open ChronoManifest documentation guide" placement="bottom" align="start">
             <a
               href={guideHref}
               data-tour="docs-link"
               aria-label="Open ChronoManifest documentation guide"
-              className="flex min-h-8 min-w-8 items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700/90 bg-slate-100 dark:bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 transition hover:border-indigo-400 dark:hover:border-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-700 dark:hover:text-indigo-200"
+              className="flex min-h-8 min-w-8 items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700/90 bg-slate-100 dark:bg-slate-900 px-2 lg:px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 transition hover:border-indigo-400 dark:hover:border-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-700 dark:hover:text-indigo-200"
             >
-              <BookOpen className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
-              <span className="hidden sm:inline">Docs</span>
+              <BookOpen className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+              <span className="hidden lg:inline">Docs</span>
             </a>
           </Tooltip>
-          <Tooltip content="Start interactive guided tour of ChronoManifest" placement="bottom" align="end">
+          <Tooltip content="Start interactive guided tour of ChronoManifest" placement="bottom" align="center">
             <button
               type="button"
               data-tour="tour-button"
               onClick={() => startDemoTour()}
               aria-label="Start interactive guided tour"
-              className="flex min-h-8 min-w-8 items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700/90 bg-slate-100 dark:bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 transition hover:border-indigo-400 dark:hover:border-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-700 dark:hover:text-indigo-200"
+              className="flex min-h-8 min-w-8 items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700/90 bg-slate-100 dark:bg-slate-900 px-2 lg:px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 transition hover:border-indigo-400 dark:hover:border-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-700 dark:hover:text-indigo-200"
             >
-              <Compass className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
-              <span className="hidden sm:inline">Tour</span>
+              <Compass className="h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+              <span className="hidden lg:inline">Tour</span>
             </button>
           </Tooltip>
-        </div>
+        </>
       }
     />
   );

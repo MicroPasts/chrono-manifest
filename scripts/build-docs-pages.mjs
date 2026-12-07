@@ -1061,8 +1061,11 @@ body {
   .menu-toggle {
     display: inline-flex;
   }
+  .brand-badge {
+    display: none;
+  }
   .search-input {
-    width: 145px;
+    width: 130px;
   }
   .layout {
     grid-template-columns: 1fr;

@@ -564,7 +564,7 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
           </Tooltip>
           <span
             aria-label={`Current timeline zoom ${Math.round(zoom * 100)} percent`}
-            className="w-11 text-center font-mono text-[11px] text-slate-700 dark:text-slate-300"
+            className="hidden sm:inline-block w-11 text-center font-mono text-[11px] text-slate-700 dark:text-slate-300"
           >
             {Math.round(zoom * 100)}%
           </span>
