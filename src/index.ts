@@ -23,7 +23,13 @@ export {
   parseNormalizedJSON,
   parseFlexibleDate,
 } from './adapters';
-export { DEFAULT_SHOWCASE_DATASET, SAMPLE_RAW_PAYLOADS, loadPresetDataset } from './data/presets';
+export {
+  DEFAULT_SHOWCASE_DATASET,
+  MUSEUM_PAS_ATLAS_DATASET,
+  SAMPLE_RAW_PAYLOADS,
+  loadPresetDataset,
+  type PresetKey,
+} from './data/presets';
 export type { ExportTimelineOptions } from './adapters';
 export type {
   AppTheme,

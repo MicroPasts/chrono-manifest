@@ -48,11 +48,16 @@ export const ProvenanceDrawer: React.FC<ProvenanceDrawerProps> = ({
 
   const isLinkedArtRecord = useMemo(() => hasLinkedArtPayload(item), [item]);
   const cleanLinkedArtJson = useMemo(() => extractCleanLinkedArtJson(item), [item]);
+  const remoteLinkedArtUrl =
+    isLinkedArtRecord && !cleanLinkedArtJson && item && /^https?:\/\//i.test(item.media.sourceUrl)
+      ? item.media.sourceUrl
+      : '';
+  const hasLinkedArtSource = Boolean(cleanLinkedArtJson || remoteLinkedArtUrl);
 
-  // Mount @micropasts/provenance-timeline inside the drawer for any Linked Art record
+  // Mount @micropasts/provenance-timeline inside the drawer for any Linked Art record (inline JSON or live URL)
   useEffect(() => {
     const host = drawerTimelineRef.current;
-    if (!open || !isLinkedArtRecord || !showCustodyTimeline || !host || !cleanLinkedArtJson) {
+    if (!open || !isLinkedArtRecord || !showCustodyTimeline || !host || !hasLinkedArtSource) {
       if (host) host.innerHTML = '';
       drawerTimelineInstanceRef.current = null;
       return;
@@ -61,6 +66,7 @@ export const ProvenanceDrawer: React.FC<ProvenanceDrawerProps> = ({
     host.innerHTML = '';
     drawerTimelineInstanceRef.current = new ProvenanceTimeline(host, {
       data: cleanLinkedArtJson,
+      url: remoteLinkedArtUrl,
       theme,
       showUrlInput: false,
       showGaps: true,
@@ -70,12 +76,12 @@ export const ProvenanceDrawer: React.FC<ProvenanceDrawerProps> = ({
       host.innerHTML = '';
       drawerTimelineInstanceRef.current = null;
     };
-  }, [open, isLinkedArtRecord, showCustodyTimeline, cleanLinkedArtJson, theme]);
+  }, [open, isLinkedArtRecord, showCustodyTimeline, cleanLinkedArtJson, remoteLinkedArtUrl, hasLinkedArtSource, theme]);
 
-  // Prepare modal-mode @micropasts/linked-art-viewer trigger for Linked Art records routed to 3D/IIIF/AV
+  // Prepare modal-mode @micropasts/linked-art-viewer trigger for Linked Art records (inline JSON or live URL)
   useEffect(() => {
     const host = modalHostRef.current;
-    if (!open || !isLinkedArtRecord || !host || !cleanLinkedArtJson) {
+    if (!open || !isLinkedArtRecord || !host || !hasLinkedArtSource) {
       if (host) host.innerHTML = '';
       modalViewerRef.current = null;
       return;
@@ -85,6 +91,7 @@ export const ProvenanceDrawer: React.FC<ProvenanceDrawerProps> = ({
     modalViewerRef.current = new LinkedArtViewer(host, {
       modal: true,
       data: cleanLinkedArtJson,
+      url: remoteLinkedArtUrl,
       theme,
       showUrlInput: false,
     });
@@ -93,7 +100,7 @@ export const ProvenanceDrawer: React.FC<ProvenanceDrawerProps> = ({
       host.innerHTML = '';
       modalViewerRef.current = null;
     };
-  }, [open, isLinkedArtRecord, cleanLinkedArtJson, theme]);
+  }, [open, isLinkedArtRecord, cleanLinkedArtJson, remoteLinkedArtUrl, hasLinkedArtSource, theme]);
 
   if (!open) return null;
 
@@ -186,7 +193,7 @@ export const ProvenanceDrawer: React.FC<ProvenanceDrawerProps> = ({
                 </p>
 
                 {/* Open Linked Art Graph Modal button for any Linked Art record */}
-                {isLinkedArtRecord && cleanLinkedArtJson && (
+                {isLinkedArtRecord && hasLinkedArtSource && (
                   <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-800/80 flex items-center gap-2">
                     <button
                       type="button"
@@ -203,7 +210,7 @@ export const ProvenanceDrawer: React.FC<ProvenanceDrawerProps> = ({
               </div>
 
               {/* Embedded @micropasts/provenance-timeline for Linked Art records */}
-              {isLinkedArtRecord && cleanLinkedArtJson && (
+              {isLinkedArtRecord && hasLinkedArtSource && (
                 <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 overflow-hidden">
                   <button
                     type="button"

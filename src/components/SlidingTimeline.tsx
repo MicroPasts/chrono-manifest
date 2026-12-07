@@ -488,7 +488,7 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
           </span>
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.min(4.0, Number((z + 0.35).toFixed(2))))}
+            onClick={() => setZoom((z) => Math.min(8.0, Number((z + 0.5).toFixed(2))))}
             title="Zoom in timeline"
             className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 transition hover:border-slate-400 dark:hover:border-slate-500 hover:text-slate-950 dark:hover:text-white"
           >

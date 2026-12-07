@@ -1,5 +1,8 @@
 import type { ChronoDataset } from '../types';
 import { ingestPayload } from '../adapters';
+import { MUSEUM_PAS_ATLAS_DATASET } from './museumAtlasPreset';
+
+export { MUSEUM_PAS_ATLAS_DATASET } from './museumAtlasPreset';
 
 const SAMPLE_VTT_TRANSCRIPT = `WEBVTT
 
@@ -796,10 +799,18 @@ csv-4,"Avebury Circle Field Footage (Inferred AV)",1928-08-19,1932-05-01,51.4286
   ),
 };
 
-export function loadPresetDataset(
-  presetKey: 'showcase' | 'iiif' | 'iiifWkt' | 'linkedArt' | 'csv' | 'json',
-): ChronoDataset {
+export type PresetKey =
+  | 'showcase'
+  | 'museumAtlas'
+  | 'iiif'
+  | 'iiifWkt'
+  | 'linkedArt'
+  | 'csv'
+  | 'json';
+
+export function loadPresetDataset(presetKey: PresetKey): ChronoDataset {
   if (presetKey === 'showcase') return DEFAULT_SHOWCASE_DATASET;
+  if (presetKey === 'museumAtlas') return MUSEUM_PAS_ATLAS_DATASET;
   if (presetKey === 'iiif') return ingestPayload(SAMPLE_RAW_PAYLOADS.iiif, { formatHint: 'iiif' });
   if (presetKey === 'iiifWkt') {
     return ingestPayload(SAMPLE_RAW_PAYLOADS.iiifWktNavPlace, { formatHint: 'iiif' });

@@ -21,7 +21,7 @@ import {
   parseWktSpatial,
   type IngestOptions,
 } from '../adapters';
-import { SAMPLE_RAW_PAYLOADS, loadPresetDataset } from '../data/presets';
+import { SAMPLE_RAW_PAYLOADS, loadPresetDataset, type PresetKey } from '../data/presets';
 
 interface IngestionModalProps {
   open: boolean;
@@ -60,9 +60,7 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
 
   if (!open) return null;
 
-  const handleLoadPreset = (
-    key: 'showcase' | 'iiif' | 'iiifWkt' | 'linkedArt' | 'csv' | 'json',
-  ) => {
+  const handleLoadPreset = (key: PresetKey) => {
     setError(null);
     try {
       const ds = loadPresetDataset(key);
@@ -315,6 +313,13 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
           {tab === 'presets' && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {[
+                {
+                  key: 'museumAtlas' as const,
+                  badge: '21 ENTRIES · MUSEUM & PAS',
+                  color: 'text-rose-700 dark:text-rose-300 border-rose-500/40 bg-rose-500/10',
+                  title: 'Museum 3D, IIIF, MicroPasts & PAS Atlas',
+                  desc: '21 curated entries (1600 BCE–2026): MicroPasts/Cairo/BM GLB scans, Bodleian/V&A/Wellcome/Rosetta IIIF, live Getty Linked Art & PAS finds.',
+                },
                 {
                   key: 'showcase' as const,
                   badge: 'ALL 5 MODALITIES',

@@ -590,6 +590,7 @@ Available in the **Ingest Data → Sample Presets** modal or programmatically vi
 
 | Preset Key | Description |
 | :--- | :--- |
+| `'museumAtlas'` | **21-entry Museum 3D, IIIF, MicroPasts & PAS Atlas (1600 BCE–2026)**: verified museum `.glb` scans (Hatshepsut, Cairo garlanded coffin, Erechtheion Caryatid, British Museum scarab EA74, animated statue of A'a), live IIIF manifests (Rosetta Stone EA24, Caryatid, V&A Cambodia deity, Bodleian Book of Curiosities & Kalighat paintings, Wellcome 1859 volume, Laocoön WKT `navPlace`, London georeferenced aerial), live Getty Museum Linked Art JSON-LD endpoints, Portable Antiquities Scheme (WILT, NMS, KENT, LON) & MicroPasts Arreton Down Hoard records, plus synchronized AV. Also available as a standalone JSON file at `./examples/museum-pas-atlas.chronomanifest.json` (load via `?url=./examples/museum-pas-atlas.chronomanifest.json`). |
 | `'showcase'` | Default multi-modal tour combining IIIF (Cookbook + Bodleian + Laocoön WKT `navPlace`), 3D GLB (Egyptian Museum Cairo coffin + Bloomsbury camera), AV + WebVTT, CSV Roman Forum log, and CIDOC-CRM Linked Art with full custody timeline. |
 | `'iiif'` | IIIF Presentation 3.0 multi-canvas manifest with `navDate` and GeoJSON `navPlace` Point & Polygon footprints. |
 | `'iiifWkt'` | Live Laocoön IIIF v3 manifest demonstrating WKT `POLYGON` and `POINT` `navPlace` parsing across Getty Center & National Gallery of Art. |

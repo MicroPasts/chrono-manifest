@@ -211,4 +211,21 @@ describe('ChronoManifest Ingestion Adapters', () => {
     );
     expect(compactNoRaw.items.every((i: Record<string, unknown>) => i.raw === undefined)).toBe(true);
   });
+
+  it('loads the 21-entry Museum 3D, IIIF, MicroPasts & PAS Atlas in chronological order across all 5 modalities', () => {
+    const atlas = loadPresetDataset('museumAtlas');
+    expect(atlas.items).toHaveLength(21);
+
+    const modalities = new Set(atlas.items.map((item) => item.media.type));
+    expect(modalities).toEqual(new Set(['iiif', '3d', 'av', 'map', 'linked-art']));
+
+    // Verify strictly non-decreasing chronological order (1600 BCE -> 2024 CE)
+    for (let i = 1; i < atlas.items.length; i++) {
+      expect(atlas.items[i].start).toBeGreaterThanOrEqual(atlas.items[i - 1].start);
+    }
+
+    // Verify JSON export round-trip
+    const roundTripped = ingestPayload(serializeTimelineJSON(atlas));
+    expect(roundTripped.items).toHaveLength(21);
+  });
 });
