@@ -487,7 +487,7 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
                   </div>
                 ) : (
                   <span className="text-xs text-slate-500 dark:text-slate-400">
-                    Paste IIIF, Linked Art JSON-LD, CSV, or Normalized JSON:
+                    Paste IIIF, Linked Art JSON-LD, Linked Places GeoJSON, CSV, or Normalized JSON:
                   </span>
                 )}
 
@@ -500,6 +500,7 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
                   <option value="auto">Auto-detect format</option>
                   <option value="iiif">IIIF Presentation 2/3</option>
                   <option value="linked-art">Linked Art JSON-LD</option>
+                  <option value="linked-places">Linked Places GeoJSON (Peripleo)</option>
                   <option value="csv">CSV Tabular</option>
                   <option value="json">Normalized JSON</option>
                 </select>
@@ -898,12 +899,12 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
                 Click or press Enter to select a local heritage data file ({ingestMode === 'append' ? 'Append' : 'Replace'})
               </span>
               <span className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                Accepts .json, .jsonld (IIIF / Linked Art / Normalized), and .csv
+                Accepts .json, .geojson, .jsonld (IIIF / Linked Art / Linked Places / Normalized), and .csv
               </span>
               <input
                 id="chrono-ingest-file-input"
                 type="file"
-                accept=".json,.jsonld,.csv,text/csv,application/json"
+                accept=".json,.geojson,.jsonld,.csv,application/geo+json,text/csv,application/json"
                 onChange={handleFileUpload}
                 className="sr-only"
               />

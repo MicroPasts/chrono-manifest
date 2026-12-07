@@ -4,6 +4,42 @@ export type MediaType = 'iiif' | '3d' | 'av' | 'map' | 'linked-art';
 
 export type AppTheme = 'dark' | 'light';
 
+export type ChronoAccentPreset =
+  | 'indigo'
+  | 'emerald'
+  | 'amber'
+  | 'rose'
+  | 'sky'
+  | 'violet'
+  | 'teal'
+  | 'slate';
+
+/** Built-in accent preset name or any valid CSS color (e.g. '#8b1e3f', 'oklch(...)'). */
+export type ChronoAccent = ChronoAccentPreset | (string & {});
+
+export interface ChronoThemeTokens {
+  /** Primary accent color (preset name or any CSS color). Overridden by top-level `accent` prop when both are provided. */
+  accent?: ChronoAccent;
+  /** Darker accent shade for primary buttons, focus rings (light mode) & scrollbars. */
+  accentStrong?: string;
+  /** Lighter accent shade for dark-mode icons, focus rings & highlights. */
+  accentSoft?: string;
+  /** Custom sans-serif font stack applied to the ChronoManifest workspace. */
+  fontSans?: string;
+  /** Custom monospace font stack for dates, coordinates & raw provenance JSON. */
+  fontMono?: string;
+  /** Optional root workspace background override (`--chrono-surface`). */
+  surfaceBg?: string;
+  /** Optional header/footer panel background override (`--chrono-panel`). */
+  panelBg?: string;
+  /** Optional structural border color override (`--chrono-border`). */
+  borderColor?: string;
+  /** Optional base corner radius override (e.g. `'0.25rem'`, `'1rem'`, `'0px'`). */
+  radius?: string;
+  /** Arbitrary CSS custom properties (`--*`) merged onto `.chrono-manifest-root`. */
+  cssVars?: Record<string, string>;
+}
+
 export type SelectSource = 'timeline' | 'scrub' | 'map' | 'stage' | 'av';
 
 export interface TimelineLocation {
@@ -43,7 +79,7 @@ export interface ChronoDataset {
   id: string;
   title: string;
   subtitle: string;
-  format: 'mixed' | 'iiif' | 'linked-art' | 'csv' | 'json';
+  format: 'mixed' | 'iiif' | 'linked-art' | 'linked-places' | 'csv' | 'json';
   items: TimelineItem[];
 }
 
@@ -75,8 +111,8 @@ export interface ChronoManifestProps {
   initialData?: InitialDataInput;
   /** Optional remote URL to fetch & ingest on mount (IIIF Manifest, Linked Art JSON-LD, CSV, or Normalized JSON). */
   initialUrl?: string;
-  /** Format hint for initialData or initialUrl ('auto' | 'iiif' | 'linked-art' | 'csv' | 'json'). */
-  formatHint?: 'auto' | 'iiif' | 'linked-art' | 'csv' | 'json';
+  /** Format hint for initialData or initialUrl ('auto' | 'iiif' | 'linked-art' | 'linked-places' | 'csv' | 'json'). */
+  formatHint?: 'auto' | 'iiif' | 'linked-art' | 'linked-places' | 'csv' | 'json';
   /** Optional dataset title override displayed in the top header bar. */
   title?: string;
   /** Optional dataset subtitle override displayed in the top header bar. */
@@ -89,6 +125,14 @@ export interface ChronoManifestProps {
   initialDrawerOpen?: boolean;
   /** Initial interface color theme ('dark' | 'light', default: 'dark'). */
   initialTheme?: AppTheme;
+  /** Controlled/reactive color theme ('dark' | 'light'). When changed, updates the active theme immediately. */
+  theme?: AppTheme;
+  /** Accent color preset ('indigo' | 'emerald' | 'amber' | 'rose' | 'sky' | 'violet' | 'teal' | 'slate') or any CSS color (e.g. '#8b1e3f'). */
+  accent?: ChronoAccent;
+  /** Fine-grained design tokens (accent shades, fonts, surface/panel/border colors, radius, or arbitrary `--*` CSS variables). */
+  themeTokens?: ChronoThemeTokens;
+  /** Scoped CSS text injected inside `.chrono-manifest-root` (or the ShadowRoot in `<chrono-manifest>`). */
+  customCss?: string;
   /** Optional preset datasets shown in a Presets tab inside the Ingestion Modal (none bundled by default in the npm library). */
   presets?: ChronoPresetOption[];
   /** Optional raw sample snippets shown as quick-fill buttons in the Paste tab of the Ingestion Modal. */
@@ -137,7 +181,7 @@ export interface ChronoAvProgressDetail {
   progress: number; // 0..1
 }
 
-export type BadgeKind = 'IIIF' | '3D' | 'AV' | 'CSV' | 'LINKED-ART' | 'MAP';
+export type BadgeKind = 'IIIF' | '3D' | 'AV' | 'CSV' | 'LINKED-ART' | 'LINKED-PLACES' | 'MAP';
 
 export function getItemBadgeKind(item: TimelineItem | null): BadgeKind {
   if (!item) return 'MAP';
@@ -145,6 +189,7 @@ export function getItemBadgeKind(item: TimelineItem | null): BadgeKind {
   if (item.media.type === '3d') return '3D';
   if (item.media.type === 'av') return 'AV';
   if (item.media.type === 'linked-art') return 'LINKED-ART';
+  if (item.raw?.__sourceFormat === 'linked-places') return 'LINKED-PLACES';
   if (item.raw?.__sourceFormat === 'csv') return 'CSV';
   return 'MAP';
 }

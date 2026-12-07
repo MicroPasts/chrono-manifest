@@ -3,12 +3,35 @@
 @source "../node_modules/@micropasts/provenance-timeline/dist/provenance-timeline.js";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Scoped ChronoManifest Design Tokens & Surface Overrides */
+.chrono-manifest-root {
+  --chrono-accent: var(--color-indigo-500, #6366f1);
+  --chrono-accent-strong: var(--color-indigo-600, #4f46e5);
+  --chrono-accent-soft: var(--color-indigo-400, #818cf8);
+  font-family: var(--chrono-font-sans, var(--font-sans));
+}
+
+.chrono-manifest-root[style*="--chrono-surface"] {
+  background-color: var(--chrono-surface);
+}
+
+.chrono-manifest-root[style*="--chrono-panel"] > header,
+.chrono-manifest-root[style*="--chrono-panel"] > footer {
+  background-color: var(--chrono-panel);
+}
+
+.chrono-manifest-root[style*="--chrono-border"] > header,
+.chrono-manifest-root[style*="--chrono-border"] > footer {
+  border-color: var(--chrono-border);
+}
+
 /* Adaptive Light & Dark MapLibre GL JS Popups */
 .chrono-popup .maplibregl-popup-content {
   background: rgba(255, 255, 255, 0.96);
   color: #0f172a;
   border: 1px solid rgba(99, 102, 241, 0.35);
-  border-radius: 0.75rem;
+  border-color: color-mix(in srgb, var(--chrono-accent, #6366f1) 35%, transparent);
+  border-radius: var(--chrono-radius, 0.75rem);
   padding: 0.75rem 0.85rem;
   box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18);
   backdrop-filter: blur(10px);
@@ -17,6 +40,7 @@
   background: rgba(9, 13, 24, 0.95);
   color: #f1f5f9;
   border: 1px solid rgba(99, 102, 241, 0.45);
+  border-color: color-mix(in srgb, var(--chrono-accent, #6366f1) 45%, transparent);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
 }
 
@@ -118,7 +142,7 @@
   border-radius: 9999px;
 }
 .chrono-timeline-scroll::-webkit-scrollbar-thumb:hover {
-  background: #4f46e5;
+  background: var(--chrono-accent-strong, #4f46e5);
 }
 .dark .chrono-timeline-scroll::-webkit-scrollbar-track {
   background: #020617;
@@ -127,7 +151,7 @@
   background: #1e293b;
 }
 .dark .chrono-timeline-scroll::-webkit-scrollbar-thumb:hover {
-  background: #4f46e5;
+  background: var(--chrono-accent-strong, #4f46e5);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -177,24 +201,24 @@
 
 /* High-contrast keyboard focus indicators (WCAG 2.4.7 & 2.4.11) */
 .chrono-manifest-root :is(button, a, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid #4f46e5;
+  outline: 2px solid var(--chrono-accent-strong, #4f46e5);
   outline-offset: 2px;
   scroll-margin-top: 4rem;
   scroll-margin-bottom: 1.5rem;
 }
 
 .chrono-manifest-root.dark :is(button, a, input, select, textarea, [tabindex]):focus-visible {
-  outline-color: #818cf8;
+  outline-color: var(--chrono-accent-soft, #818cf8);
 }
 
 .chrono-manifest-root .chrono-map-marker:focus-visible {
-  outline: 3px solid #4f46e5;
+  outline: 3px solid var(--chrono-accent-strong, #4f46e5);
   outline-offset: 3px;
   box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.92), 0 4px 16px rgba(0, 0, 0, 0.65) !important;
   z-index: 20;
 }
 
 .chrono-manifest-root.dark .chrono-map-marker:focus-visible {
-  outline-color: #a5b4fc;
+  outline-color: var(--chrono-accent-soft, #a5b4fc);
   box-shadow: 0 0 0 6px rgba(15, 23, 42, 0.95), 0 4px 16px rgba(0, 0, 0, 0.85) !important;
 }

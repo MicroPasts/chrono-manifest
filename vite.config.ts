@@ -97,6 +97,9 @@ function syncReadmeDocsPlugin(): Plugin {
  *    while preserving `DRACOLoader`'s default `libs/draco/` fallback intact.
  */
 function dedupeBundledAssetsPlugin(): Plugin {
+  const virtualCssId = 'virtual:chrono-manifest-css';
+  const resolvedVirtualCssId = `\0${virtualCssId}`;
+  const distCssPath = path.resolve(process.cwd(), 'dist', 'chrono-manifest.css');
   const navplaceWorkerRe =
     /new URL\((["'])assets\/maplibre-gl-worker-[^"']+\.js\1,\s*import\.meta\.url\)\.href/g;
   const unusedDracoGltfUrlRe =
@@ -105,6 +108,17 @@ function dedupeBundledAssetsPlugin(): Plugin {
   return {
     name: 'chronomanifest-dedupe-bundled-assets',
     enforce: 'pre',
+    resolveId(source) {
+      if (source === virtualCssId) return resolvedVirtualCssId;
+      return null;
+    },
+    load(id) {
+      if (id === resolvedVirtualCssId) {
+        const css = fs.existsSync(distCssPath) ? fs.readFileSync(distCssPath, 'utf8') : '';
+        return `export default ${JSON.stringify(css)};\n`;
+      }
+      return null;
+    },
     transform(code, id) {
       const normalizedId = id.replace(/\\/g, '/');
 

@@ -17,6 +17,7 @@ export const PRESET_CANONICAL_SLUGS: Record<PresetKey, string> = {
   iiif: 'iiif',
   iiifWkt: 'iiif-wkt',
   linkedArt: 'linked-art',
+  earlyMonasteries: 'early-monasteries',
   csv: 'csv',
   json: 'json',
 };
@@ -52,6 +53,15 @@ const PRESET_ALIAS_MAP: Record<string, PresetKey> = {
   'linked-art': 'linkedArt',
   linked_art: 'linkedArt',
 
+  earlymonasteries: 'earlyMonasteries',
+  'early-monasteries': 'earlyMonasteries',
+  early_monasteries: 'earlyMonasteries',
+  linkedplaces: 'earlyMonasteries',
+  'linked-places': 'earlyMonasteries',
+  linked_places: 'earlyMonasteries',
+  peripleo: 'earlyMonasteries',
+  lp: 'earlyMonasteries',
+
   csv: 'csv',
   json: 'json',
 };
@@ -61,6 +71,7 @@ const DATASET_ID_TO_PRESET: Record<string, PresetKey> = {
   'british-museum-history-timeline': 'britishMuseum',
   'museum-pas-micropasts-atlas': 'museumAtlas',
   'showcase-mediterranean-archive': 'showcase',
+  'https://w3id.org/locolligo/early-monasteries': 'earlyMonasteries',
 };
 
 /**
@@ -134,6 +145,7 @@ export function parseDeepLinkBoot(
   const subtitleParam = params.get('subtitle') || undefined;
   const itemParam = params.get('item') || undefined;
   const themeParam = params.get('theme');
+  const accentParam = params.get('accent')?.trim() || undefined;
   const tourParam = params.get('tour');
   const validTheme = themeParam === 'light' || themeParam === 'dark' ? themeParam : undefined;
 
@@ -167,6 +179,7 @@ export function parseDeepLinkBoot(
     ...(subtitleParam ? { subtitle: subtitleParam } : {}),
     ...(itemParam ? { initialItemId: itemParam } : {}),
     ...(validTheme ? { initialTheme: validTheme } : {}),
+    ...(accentParam ? { accent: accentParam } : {}),
     ...(drawerParam !== undefined ? { initialDrawerOpen: drawerParam } : {}),
     ...(showIngestParam !== undefined ? { showIngest: showIngestParam } : {}),
     ...(disableIngestParam !== undefined ? { disableIngest: disableIngestParam } : {}),

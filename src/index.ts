@@ -3,6 +3,13 @@ import './index.css';
 export { App, ChronoManifest } from './App';
 export { Tooltip, type TooltipProps } from './components/Tooltip';
 export {
+  CHRONO_ACCENT_PRESETS,
+  isChronoAccentPreset,
+  resolveChronoThemeStyles,
+  type AccentPalette,
+  type ResolvedChronoTheme,
+} from './theme';
+export {
   CHRONO_SELECT_EVENT,
   CHRONO_AV_PROGRESS_EVENT,
   emitChronoSelect,
@@ -22,6 +29,8 @@ export {
   isIIIFManifest,
   parseLinkedArt,
   isLinkedArtPayload,
+  parseLinkedPlaces,
+  isLinkedPlacesPayload,
   parseCSV,
   parseCsvRows,
   parseNormalizedJSON,
@@ -36,12 +45,15 @@ export type { ExportTimelineOptions, IngestOptions } from './adapters';
 export type {
   AppTheme,
   BadgeKind,
+  ChronoAccent,
+  ChronoAccentPreset,
   ChronoAvProgressDetail,
   ChronoDataset,
   ChronoLogoConfig,
   ChronoManifestProps,
   ChronoPresetOption,
   ChronoSelectDetail,
+  ChronoThemeTokens,
   InitialDataInput,
   MediaType,
   SelectSource,

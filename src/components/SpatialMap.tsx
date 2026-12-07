@@ -10,6 +10,8 @@ import { Tooltip } from './Tooltip';
 
 type BasemapId = 'dark' | 'light' | 'liberty';
 
+const DENSE_MAP_THRESHOLD = 60;
+
 /**
  * API-key-free OpenFreeMap MapLibre GL vector styles (no API key, no usage limits).
  */
@@ -63,6 +65,8 @@ interface SpatialMapProps {
   items: TimelineItem[];
   activeItem: TimelineItem | null;
   theme: AppTheme;
+  /** Resolved accent hex/CSS color used for the chronological MapLibre trajectory line. */
+  accentColor?: string;
   /** Signals mobile tab visibility so MapLibre cleanly resizes & recenter-flies when revealed. */
   visible?: boolean;
 }
@@ -71,6 +75,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
   items,
   activeItem,
   theme,
+  accentColor = '#6366f1',
   visible = true,
 }) => {
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -81,6 +86,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
   const itemsRef = useRef<TimelineItem[]>(items);
   const activeItemRef = useRef<TimelineItem | null>(activeItem);
   const pitch25DRef = useRef<boolean>(true);
+  const accentColorRef = useRef<string>(accentColor);
 
   const [basemap, setBasemap] = useState<BasemapId>(theme === 'dark' ? 'dark' : 'light');
   const [is25D, setIs25D] = useState<boolean>(true);
@@ -94,18 +100,21 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
   activeItemRef.current = activeItem;
   pitch25DRef.current = is25D;
   basemapRef.current = basemap;
+  accentColorRef.current = accentColor;
 
   // Helper to sync GeoJSON trajectory & polygon footprints onto current map style
   const syncGeoLayers = (map: maplibregl.Map, currentItems: TimelineItem[], currentActiveId?: string) => {
     if (!map.isStyleLoaded()) return;
 
     const geoItems = currentItems.filter((it) => it.location);
+    const isDenseGazetteer = geoItems.length > DENSE_MAP_THRESHOLD;
     const lineCoords = geoItems.map((it) => [it.location!.lng, it.location!.lat]);
 
+    // Omit chronological spiderweb trajectory on dense multi-hundred-place gazetteers
     const trajectoryData: GeoJSON.FeatureCollection = {
       type: 'FeatureCollection',
       features:
-        lineCoords.length >= 2
+        !isDenseGazetteer && lineCoords.length >= 2
           ? [
               {
                 type: 'Feature',
@@ -117,6 +126,25 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
               },
             ]
           : [],
+    };
+
+    // Clustered WebGL point layer for dense gazetteers (> 60 geolocated records)
+    const densePointData: GeoJSON.FeatureCollection = {
+      type: 'FeatureCollection',
+      features: isDenseGazetteer
+        ? geoItems.map((it) => ({
+            type: 'Feature',
+            properties: {
+              id: it.id,
+              title: it.title,
+              color: MEDIA_TYPE_COLORS[it.media.type].hex,
+            },
+            geometry: {
+              type: 'Point',
+              coordinates: [it.location!.lng, it.location!.lat],
+            },
+          }))
+        : [],
     };
 
     const footprintData: GeoJSON.FeatureCollection = {
@@ -157,7 +185,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
         source: 'chrono-trajectory',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': '#6366f1',
+          'line-color': accentColorRef.current,
           'line-width': 6,
           'line-opacity': 0.22,
         },
@@ -168,7 +196,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
         source: 'chrono-trajectory',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': '#6366f1',
+          'line-color': accentColorRef.current,
           'line-width': 2.75,
           'line-dasharray': [2.5, 2],
           'line-opacity': 0.95,
@@ -217,6 +245,98 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
       map.on('mouseleave', 'chrono-footprints-fill', () => {
         map.getCanvas().style.cursor = '';
       });
+    }
+
+    const pointsSource = map.getSource('chrono-points') as maplibregl.GeoJSONSource | undefined;
+    if (pointsSource) {
+      pointsSource.setData(densePointData);
+    } else if (isDenseGazetteer) {
+      map.addSource('chrono-points', {
+        type: 'geojson',
+        data: densePointData,
+        cluster: true,
+        clusterMaxZoom: 9,
+        clusterRadius: 42,
+      });
+
+      map.addLayer({
+        id: 'chrono-points-clusters',
+        type: 'circle',
+        source: 'chrono-points',
+        filter: ['has', 'point_count'],
+        paint: {
+          'circle-color': accentColorRef.current,
+          'circle-radius': ['step', ['get', 'point_count'], 15, 15, 20, 50, 26],
+          'circle-opacity': 0.88,
+          'circle-stroke-width': 2,
+          'circle-stroke-color': '#ffffff',
+        },
+      });
+
+      try {
+        map.addLayer({
+          id: 'chrono-points-cluster-count',
+          type: 'symbol',
+          source: 'chrono-points',
+          filter: ['has', 'point_count'],
+          layout: {
+            'text-field': ['get', 'point_count_abbreviated'],
+            'text-size': 11,
+          },
+          paint: {
+            'text-color': '#ffffff',
+          },
+        });
+      } catch {
+        // Fallback cleanly if active map style has no glyph sprites
+      }
+
+      map.addLayer({
+        id: 'chrono-points-unclustered',
+        type: 'circle',
+        source: 'chrono-points',
+        filter: ['!', ['has', 'point_count']],
+        paint: {
+          'circle-color': ['get', 'color'],
+          'circle-radius': 6.5,
+          'circle-stroke-width': 1.75,
+          'circle-stroke-color': '#0f172a',
+        },
+      });
+
+      map.on('click', 'chrono-points-clusters', async (e: MapLayerMouseEvent) => {
+        const feature = e.features?.[0];
+        const clusterId = feature?.properties?.cluster_id;
+        const src = map.getSource('chrono-points') as maplibregl.GeoJSONSource | undefined;
+        if (clusterId == null || !src || feature?.geometry?.type !== 'Point') return;
+        try {
+          const nextZoom = await src.getClusterExpansionZoom(Number(clusterId));
+          const coords = feature.geometry.coordinates as [number, number];
+          map.easeTo({ center: coords, zoom: nextZoom, duration: 500 });
+        } catch {
+          // Ignore if source reset mid-animation
+        }
+      });
+
+      map.on('click', 'chrono-points-unclustered', (e: MapLayerMouseEvent) => {
+        const feature = e.features?.[0];
+        const clickedId = feature?.properties?.id;
+        if (!clickedId) return;
+        const found = itemsRef.current.find((it) => it.id === clickedId);
+        if (found) {
+          emitChronoSelect(found, 'map');
+          openItemPopup(map, found);
+        }
+      });
+
+      for (const layerId of ['chrono-points-clusters', 'chrono-points-unclustered']) {
+        map.on('mouseenter', layerId, () => {
+          map.getCanvas().style.cursor = 'pointer';
+        });
+        map.on('mouseleave', layerId, () => {
+          map.getCanvas().style.cursor = '';
+        });
+      }
     }
   };
 
@@ -344,6 +464,25 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
     return () => cancelAnimationFrame(raf);
   }, [visible]);
 
+  // Update trajectory accent line color when accentColor prop changes
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !map.isStyleLoaded()) return;
+    try {
+      if (map.getLayer?.('chrono-trajectory-glow')) {
+        map.setPaintProperty?.('chrono-trajectory-glow', 'line-color', accentColor);
+      }
+      if (map.getLayer?.('chrono-trajectory-line')) {
+        map.setPaintProperty?.('chrono-trajectory-line', 'line-color', accentColor);
+      }
+      if (map.getLayer?.('chrono-points-clusters')) {
+        map.setPaintProperty?.('chrono-points-clusters', 'circle-color', accentColor);
+      }
+    } catch {
+      // Ignore if layer is transitioning during style reload
+    }
+  }, [accentColor]);
+
   // Sync basemap automatically when global app theme toggles
   const prevThemeRef = useRef<AppTheme>(theme);
   useEffect(() => {
@@ -453,8 +592,21 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
     markersRef.current.forEach(({ marker }) => marker.remove());
     markersRef.current.clear();
 
+    const geoItems = items.filter((it) => it.location);
+    const isDenseGazetteer = geoItems.length > DENSE_MAP_THRESHOLD;
+
+    // On dense gazetteers (>60 sites), WebGL clustered layers render all points at 60fps
+    // while a single highlighted DOM marker keeps the active record crisp and focusable.
+    const markerTargets = isDenseGazetteer
+      ? items
+          .map((item, index) => ({ item, index }))
+          .filter(({ item }) => item.location && activeItem?.id === item.id)
+      : items
+          .map((item, index) => ({ item, index }))
+          .filter(({ item }) => Boolean(item.location));
+
     // Create color-coded DOM markers
-    items.forEach((item, index) => {
+    markerTargets.forEach(({ item, index }) => {
       if (!item.location) return;
       const color = MEDIA_TYPE_COLORS[item.media.type].hex;
       const isActive = activeItem?.id === item.id;

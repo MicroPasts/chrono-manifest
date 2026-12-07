@@ -93,10 +93,13 @@ npm install
 # Start local Vite dev server (http://127.0.0.1:5173/)
 npm run dev
 
-# Run adapter &amp; prop-resolution unit tests
+# Run unit, accessibility &amp; packaging tests (Vitest + axe-core)
 npm test
 
-# Build publishable npm library bundle (dist/chrono-manifest.js, .css &amp; .d.ts)
+# Run real Chromium E2E tests (Playwright — deep links, theming, ingestion &amp; Shadow DOM)
+npm run test:e2e
+
+# Build publishable npm library bundle (dist/chrono-manifest.js, .css, maplibre-worker-source.js, web-component.js &amp; .d.ts)
 npm run build
 
 # Sync multi-page documentation site (docs/guide/) from README.md

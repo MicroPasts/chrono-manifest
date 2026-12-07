@@ -9,6 +9,16 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
+function getActiveElementInRoot(container: HTMLElement | null): Element | null {
+  if (container) {
+    const root = container.getRootNode();
+    if (typeof ShadowRoot !== 'undefined' && root instanceof ShadowRoot) {
+      return root.activeElement;
+    }
+  }
+  return document.activeElement;
+}
+
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
   return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((el) => {
     if (el.hasAttribute('disabled')) return false;
@@ -46,16 +56,17 @@ export function useFocusTrap({
   useEffect(() => {
     if (!open) return;
 
-    previousFocusRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-
     const container = containerRef.current;
+    const initialActive = getActiveElementInRoot(container);
+    previousFocusRef.current = initialActive instanceof HTMLElement ? initialActive : null;
+
     if (container) {
       const target =
         initialFocusRef?.current ?? getFocusableElements(container)[0] ?? container;
       // Focus on next frame only if focus is not already inside the dialog
       const raf = window.requestAnimationFrame(() => {
-        if (!container.contains(document.activeElement)) {
+        const currentActive = getActiveElementInRoot(container);
+        if (!container.contains(currentActive)) {
           target.focus();
         }
       });
@@ -78,7 +89,7 @@ export function useFocusTrap({
 
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
-        const active = document.activeElement;
+        const active = getActiveElementInRoot(container);
 
         if (e.shiftKey) {
           if (active === first || !container.contains(active)) {

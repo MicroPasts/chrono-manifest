@@ -1,11 +1,13 @@
 import type { ChronoDataset, InitialDataInput, TimelineItem } from '../types';
 import { isIIIFManifest, parseIIIF } from './iiif';
 import { isLinkedArtPayload, parseLinkedArt } from './linkedArt';
+import { isLinkedPlacesPayload, parseLinkedPlaces } from './linkedPlaces';
 import { parseCSV } from './csv';
 import { formatDateRange, inferMediaType, parseFlexibleDate } from './utils';
 
 export { parseIIIF, isIIIFManifest } from './iiif';
 export { parseLinkedArt, isLinkedArtPayload } from './linkedArt';
+export { parseLinkedPlaces, isLinkedPlacesPayload } from './linkedPlaces';
 export { parseCSV, parseCsvRows } from './csv';
 export {
   buildExportableDataset,
@@ -120,7 +122,7 @@ export function parseNormalizedJSON(payload: unknown, fallbackTitle = 'JSON Data
 export interface IngestOptions {
   sourceUrl?: string;
   title?: string;
-  formatHint?: 'auto' | 'iiif' | 'linked-art' | 'csv' | 'json';
+  formatHint?: 'auto' | 'iiif' | 'linked-art' | 'linked-places' | 'csv' | 'json';
 }
 
 /**
@@ -161,6 +163,9 @@ export function ingestPayload(input: string | unknown, options: IngestOptions = 
   if (formatHint === 'linked-art') {
     return parseLinkedArt(input, sourceUrl);
   }
+  if (formatHint === 'linked-places') {
+    return parseLinkedPlaces(input as JsonRecord, sourceUrl, title);
+  }
   if (formatHint === 'json') {
     return parseNormalizedJSON(input, title);
   }
@@ -171,6 +176,9 @@ export function ingestPayload(input: string | unknown, options: IngestOptions = 
   }
   if (isLinkedArtPayload(input)) {
     return parseLinkedArt(input, sourceUrl);
+  }
+  if (isLinkedPlacesPayload(input)) {
+    return parseLinkedPlaces(input, sourceUrl, title);
   }
 
   return parseNormalizedJSON(input, title);

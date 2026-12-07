@@ -72,9 +72,21 @@
     "excerpt": "Import ChronoManifest (or App) from src/index.ts and pass any supported dataset, remote URL, theme, filter, or lifecycle callback via props. All interactive UI tools (Ingest Data m"
   },
   {
-    "title": "4. Deep Linking & Standalone / Self-Hosted Setup (URL Query Parameters & Global Config)",
+    "title": "4. Customizing Theme, Accent Colors & CSS Tokens",
     "pageTitle": "Instantiation & Props",
-    "href": "./instantiation-props.html#4-deep-linking-standalone-self-hosted-setup-url-query-parameters-global-config",
+    "href": "./instantiation-props.html#4-customizing-theme-accent-colors-css-tokens",
+    "excerpt": "Import ChronoManifest (or App) from src/index.ts and pass any supported dataset, remote URL, theme, filter, or lifecycle callback via props. All interactive UI tools (Ingest Data m"
+  },
+  {
+    "title": "5. Shadow DOM Web Component (@micropasts/chrono-manifest/web-component)",
+    "pageTitle": "Instantiation & Props",
+    "href": "./instantiation-props.html#5-shadow-dom-web-component-micropastschrono-manifestweb-component",
+    "excerpt": "Import ChronoManifest (or App) from src/index.ts and pass any supported dataset, remote URL, theme, filter, or lifecycle callback via props. All interactive UI tools (Ingest Data m"
+  },
+  {
+    "title": "6. Deep Linking & Standalone / Self-Hosted Setup (URL Query Parameters & Global Config)",
+    "pageTitle": "Instantiation & Props",
+    "href": "./instantiation-props.html#6-deep-linking-standalone-self-hosted-setup-url-query-parameters-global-config",
     "excerpt": "Import ChronoManifest (or App) from src/index.ts and pass any supported dataset, remote URL, theme, filter, or lifecycle callback via props. All interactive UI tools (Ingest Data m"
   },
   {
@@ -180,9 +192,15 @@
     "excerpt": "ChronoManifest includes modular, pure-TypeScript adapters in src/adapters/ that can be used either automatically through <ChronoManifest initialData={...} />, via the UI Ingest Dat"
   },
   {
-    "title": "4. Normalized JSON (parseNormalizedJSON) & Flexible Date Parsing",
+    "title": "4. Linked Places GeoJSON (parseLinkedPlaces / Peripleo & Locolligo)",
     "pageTitle": "Parsing & Data Ingestion Adapters",
-    "href": "./parsing-data-ingestion-adapters.html#4-normalized-json-parsenormalizedjson-flexible-date-parsing",
+    "href": "./parsing-data-ingestion-adapters.html#4-linked-places-geojson-parselinkedplaces-peripleo-locolligo",
+    "excerpt": "ChronoManifest includes modular, pure-TypeScript adapters in src/adapters/ that can be used either automatically through <ChronoManifest initialData={...} />, via the UI Ingest Dat"
+  },
+  {
+    "title": "5. Normalized JSON (parseNormalizedJSON) & Flexible Date Parsing",
+    "pageTitle": "Parsing & Data Ingestion Adapters",
+    "href": "./parsing-data-ingestion-adapters.html#5-normalized-json-parsenormalizedjson-flexible-date-parsing",
     "excerpt": "ChronoManifest includes modular, pure-TypeScript adapters in src/adapters/ that can be used either automatically through <ChronoManifest initialData={...} />, via the UI Ingest Dat"
   },
   {

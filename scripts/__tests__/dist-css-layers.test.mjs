@@ -61,4 +61,16 @@ describe('Library CSS layer consolidation & MapLibre worker packaging', () => {
     expect(fs.existsSync(distWorkerPath)).toBe(true);
     expect(fs.statSync(distWorkerPath).size).toBeGreaterThan(400_000);
   });
+
+  it('ships the Shadow DOM web-component entry point referencing ./chrono-manifest.js and embedded CSS', () => {
+    const wcJsPath = path.join(rootDir, 'dist', 'web-component.js');
+    const wcDtsPath = path.join(rootDir, 'dist', 'web-component.d.ts');
+    if (!fs.existsSync(wcJsPath)) return;
+
+    const wcJs = fs.readFileSync(wcJsPath, 'utf8');
+    expect(wcJs).toContain('./chrono-manifest.js');
+    expect(wcJs).toContain('chrono-manifest');
+    expect(wcJs).toContain('@layer utilities');
+    expect(fs.existsSync(wcDtsPath)).toBe(true);
+  });
 });

@@ -17,11 +17,22 @@ interface MetadataStagePaneProps {
 
 function extractReadableFields(raw?: Record<string, any>): Array<{ key: string; value: string }> {
   if (!raw || typeof raw !== 'object') return [];
-  const skip = new Set(['__sourceFormat', '@context', 'raw', 'items', 'representation', 'digitally_shown_by']);
+  const skip = new Set([
+    '__sourceFormat',
+    '__undated',
+    '@context',
+    'raw',
+    'items',
+    'representation',
+    'digitally_shown_by',
+    'geometry',
+    'geometries',
+    'links',
+  ]);
   const rows: Array<{ key: string; value: string }> = [];
 
-  for (const [key, val] of Object.entries(raw)) {
-    if (skip.has(key) || val == null || val === '') continue;
+  const pushEntry = (key: string, val: any) => {
+    if (skip.has(key) || val == null || val === '') return;
     if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') {
       rows.push({ key, value: String(val) });
     } else if (Array.isArray(val)) {
@@ -29,7 +40,15 @@ function extractReadableFields(raw?: Record<string, any>): Array<{ key: string; 
         .map((entry) =>
           typeof entry === 'string'
             ? entry
-            : entry?._label || entry?.content || entry?.value || entry?.id || '',
+            : entry?._label ||
+              entry?.label ||
+              (Array.isArray(entry?.sourceLabels) ? entry.sourceLabels[0] : '') ||
+              entry?.toponym ||
+              entry?.content ||
+              entry?.value ||
+              entry?.identifier ||
+              entry?.id ||
+              '',
         )
         .filter(Boolean);
       if (labels.length > 0) {
@@ -38,13 +57,39 @@ function extractReadableFields(raw?: Record<string, any>): Array<{ key: string; 
     } else if (typeof val === 'object') {
       const summary =
         val._label ||
+        val.label ||
         val.content ||
         val.type ||
         (val.begin_of_the_begin ? `${val.begin_of_the_begin} → ${val.end_of_the_end || ''}` : '');
       if (summary) rows.push({ key, value: String(summary) });
     }
+  };
+
+  // Surface Linked Places / GeoJSON `properties` fields prominently
+  if (raw.properties && typeof raw.properties === 'object' && !Array.isArray(raw.properties)) {
+    for (const [k, v] of Object.entries(raw.properties)) {
+      if (k !== 'title') pushEntry(k, v);
+    }
+  }
+
+  for (const [key, val] of Object.entries(raw)) {
+    if (key === 'properties') continue;
+    pushEntry(key, val);
   }
   return rows.slice(0, 14);
+}
+
+function extractExternalLinks(raw?: Record<string, any>): Array<{ url: string; label: string }> {
+  if (!raw || !Array.isArray(raw.links)) return [];
+  const results: Array<{ url: string; label: string }> = [];
+  for (const entry of raw.links) {
+    const url = entry?.identifier || entry?.['@id'] || entry?.url;
+    if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
+      const relation = typeof entry?.type === 'string' ? entry.type : 'Reference';
+      results.push({ url, label: `${relation}: ${url.replace(/^https?:\/\/(www\.)?/i, '').slice(0, 48)}` });
+    }
+  }
+  return results.slice(0, 6);
 }
 
 export const MetadataStagePane: React.FC<MetadataStagePaneProps> = ({
@@ -54,6 +99,7 @@ export const MetadataStagePane: React.FC<MetadataStagePaneProps> = ({
   const style = MEDIA_TYPE_COLORS[item.media.type];
   const badge = getItemBadgeKind(item);
   const fields = extractReadableFields(item.raw);
+  const externalLinks = extractExternalLinks(item.raw);
   const isHttpUrl = /^https?:\/\//i.test(item.media.sourceUrl);
 
   return (
@@ -66,7 +112,13 @@ export const MetadataStagePane: React.FC<MetadataStagePaneProps> = ({
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${style.bg} ${style.text} ${style.border}`}
             >
               <Database className="h-3 w-3" />
-              {badge === 'LINKED-ART' ? 'Linked Art · CIDOC-CRM' : badge === 'CSV' ? 'CSV Tabular Record' : 'Spatial Record'}
+              {badge === 'LINKED-ART'
+                ? 'Linked Art · CIDOC-CRM'
+                : badge === 'LINKED-PLACES'
+                  ? 'Linked Places · GeoJSON'
+                  : badge === 'CSV'
+                    ? 'CSV Tabular Record'
+                    : 'Spatial Record'}
             </span>
             <span className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-600 dark:text-slate-300">
               <Calendar className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
@@ -131,6 +183,29 @@ export const MetadataStagePane: React.FC<MetadataStagePaneProps> = ({
             )}
           </div>
         </div>
+
+        {/* Linked Places / Gazetteer External Reference Links */}
+        {externalLinks.length > 0 && (
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 shadow-sm">
+            <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              Linked Gazetteer &amp; Reference URIs
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {externalLinks.map((lnk) => (
+                <a
+                  key={lnk.url}
+                  href={lnk.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600/35 dark:border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:text-emerald-200 transition hover:bg-emerald-500/20"
+                >
+                  <span className="max-w-[280px] truncate">{lnk.label}</span>
+                  <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Structured Attribute Table */}
         {fields.length > 0 && (

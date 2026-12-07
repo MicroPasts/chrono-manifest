@@ -34,6 +34,16 @@ const FILTER_OPTIONS: Array<{ id: MediaType | 'all'; label: string }> = [
 ];
 
 const MS_PER_YEAR = 365.25 * 24 * 60 * 60 * 1000;
+const DENSE_TIMELINE_THRESHOLD = 40;
+
+interface TimelineClusterEntry {
+  key: string;
+  items: TimelineItem[];
+  xStart: number;
+  xEnd: number;
+  barWidth: number;
+  lane: number;
+}
 
 export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
   allItems,
@@ -44,7 +54,9 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
 }) => {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const [viewportWidth, setViewportWidth] = useState<number>(1024);
+  const [scrollLeftPos, setScrollLeftPos] = useState<number>(0);
   const [zoom, setZoom] = useState<number>(1.0);
+  const scrollRafRef = useRef<number | null>(null);
   const [isAutoPlaying, setIsAutoPlaying] = useState<boolean>(false);
   const [playheadDateLabel, setPlayheadDateLabel] = useState<string>('');
   const [avProgressMap, setAvProgressMap] = useState<Record<string, number>>({});
@@ -116,8 +128,12 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
     const maxMs = rawMax + padMs;
     const spanMs = Math.max(maxMs - minMs, MS_PER_YEAR * 6);
 
-    // Base inner width ensures comfortable spacing per card & scales smoothly with zoom
-    const minCardBasedWidth = Math.max(filteredItems.length * 230, viewportWidth * 1.05);
+    // Base inner width ensures comfortable spacing per card & scales smoothly with zoom.
+    // For dense gazetteers (> 40 items), bound track width so temporal clusters stay scannable.
+    const isDense = filteredItems.length > DENSE_TIMELINE_THRESHOLD;
+    const minCardBasedWidth = isDense
+      ? Math.min(Math.max(filteredItems.length * 42, viewportWidth * 1.4), 12000)
+      : Math.max(filteredItems.length * 230, viewportWidth * 1.05);
     const innerWidth = Math.round(minCardBasedWidth * zoom);
     const totalWidth = innerWidth + paddingHalf * 2;
 
@@ -175,34 +191,109 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
     return ticks;
   }, [layout]);
 
-  // Assign staggered rows (0 or 1) to prevent overlapping cards
-  const positionedCards = useMemo(() => {
+  const isDenseDataset = filteredItems.length > DENSE_TIMELINE_THRESHOLD;
+
+  // Assign staggered rows (0 or 1); in dense datasets (>40 items), cluster colliding timestamps
+  // into compact stack cards so simultaneous dates (e.g. 40 sites at >=600 CE) never pile up.
+  const positionedCards = useMemo<TimelineClusterEntry[]>(() => {
     const laneRightEdge = [-Infinity, -Infinity];
     const cardWidth = 196;
     const gap = 14;
 
-    return filteredItems.map((item, idx) => {
+    if (!isDenseDataset) {
+      return filteredItems.map((item, idx) => {
+        const xStart = layout.timeToX(item.start);
+        const xEnd = item.end && item.end > item.start ? layout.timeToX(item.end) : xStart;
+        const barWidth = Math.max(0, xEnd - xStart);
+
+        const preferred = idx % 2;
+        let lane = preferred;
+        if (xStart < laneRightEdge[preferred]) {
+          const other = preferred === 0 ? 1 : 0;
+          lane = xStart >= laneRightEdge[other] ? other : laneRightEdge[0] <= laneRightEdge[1] ? 0 : 1;
+        }
+        laneRightEdge[lane] = xStart + cardWidth + gap;
+
+        return { key: item.id, items: [item], xStart, xEnd, barWidth, lane };
+      });
+    }
+
+    // Group temporally colliding items within 104px into chronological cluster stacks
+    const clusterRadiusPx = 104;
+    const groups: Array<{ items: TimelineItem[]; xStart: number; xEnd: number }> = [];
+    for (const item of filteredItems) {
       const xStart = layout.timeToX(item.start);
       const xEnd = item.end && item.end > item.start ? layout.timeToX(item.end) : xStart;
-      const barWidth = Math.max(0, xEnd - xStart);
+      const prev = groups[groups.length - 1];
+      if (prev && xStart - prev.xStart < clusterRadiusPx) {
+        prev.items.push(item);
+        if (xEnd > prev.xEnd) prev.xEnd = xEnd;
+      } else {
+        groups.push({ items: [item], xStart, xEnd });
+      }
+    }
 
-      // Prefer alternating row, or whichever lane has room
+    return groups.map((group, idx) => {
       const preferred = idx % 2;
       let lane = preferred;
-      if (xStart < laneRightEdge[preferred]) {
+      if (group.xStart < laneRightEdge[preferred]) {
         const other = preferred === 0 ? 1 : 0;
-        lane = xStart >= laneRightEdge[other] ? other : laneRightEdge[0] <= laneRightEdge[1] ? 0 : 1;
+        lane =
+          group.xStart >= laneRightEdge[other]
+            ? other
+            : laneRightEdge[0] <= laneRightEdge[1]
+              ? 0
+              : 1;
       }
-      laneRightEdge[lane] = xStart + cardWidth + gap;
+      laneRightEdge[lane] = group.xStart + cardWidth + gap;
 
-      return { item, xStart, xEnd, barWidth, lane };
+      return {
+        key: group.items[0].id,
+        items: group.items,
+        xStart: group.xStart,
+        xEnd: group.xEnd,
+        barWidth: Math.max(0, group.xEnd - group.xStart),
+        lane,
+      };
     });
-  }, [filteredItems, layout]);
+  }, [filteredItems, isDenseDataset, layout]);
+
+  // Viewport virtualization for dense timelines: mount only cards & ticks near the visible window
+  const visibleWindow = useMemo(() => {
+    const buffer = 520;
+    return {
+      minX: scrollLeftPos - buffer,
+      maxX: scrollLeftPos + viewportWidth + buffer,
+    };
+  }, [scrollLeftPos, viewportWidth]);
+
+  const visibleTicks = useMemo(() => {
+    if (!isDenseDataset) return rulerTicks;
+    return rulerTicks.filter((t) => t.x >= visibleWindow.minX && t.x <= visibleWindow.maxX);
+  }, [isDenseDataset, rulerTicks, visibleWindow]);
+
+  const visibleCards = useMemo(() => {
+    if (!isDenseDataset) return positionedCards;
+    return positionedCards.filter(
+      (c) =>
+        (c.xStart >= visibleWindow.minX - 220 && c.xStart <= visibleWindow.maxX + 220) ||
+        (activeItem && c.items.some((it) => it.id === activeItem.id)),
+    );
+  }, [activeItem, isDenseDataset, positionedCards, visibleWindow]);
+
+  useEffect(() => {
+    return () => {
+      if (scrollRafRef.current !== null) {
+        cancelAnimationFrame(scrollRafRef.current);
+      }
+    };
+  }, []);
 
   const scrollToX = useCallback((targetX: number, behavior: ScrollBehavior = 'smooth') => {
     const vp = viewportRef.current;
     if (!vp) return;
     const desiredScrollLeft = Math.max(0, targetX - vp.clientWidth / 2);
+    setScrollLeftPos(desiredScrollLeft);
 
     isProgrammaticScrollRef.current = true;
     if (programmaticTimerRef.current) {
@@ -267,10 +358,20 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
     return () => window.clearInterval(timer);
   }, [isAutoPlaying, filteredItems.length]);
 
-  // Handle manual timeline scroll (scrubbing)
+  // Handle manual timeline scroll (scrubbing + virtualized window tracking)
   const handleScroll = () => {
     const vp = viewportRef.current;
     if (!vp) return;
+
+    if (isDenseDataset && scrollRafRef.current === null) {
+      scrollRafRef.current = window.requestAnimationFrame(() => {
+        scrollRafRef.current = null;
+        if (viewportRef.current) {
+          setScrollLeftPos(viewportRef.current.scrollLeft);
+        }
+      });
+    }
+
     const centerX = vp.scrollLeft + vp.clientWidth / 2;
     const centerMs = layout.xToTime(centerX);
     const centerYear = new Date(centerMs).getUTCFullYear();
@@ -278,14 +379,17 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
 
     if (isProgrammaticScrollRef.current) return;
 
-    // Find item nearest to center playhead needle
+    // Find cluster/item nearest to center playhead needle
     let nearest: TimelineItem | null = null;
     let bestDist = Infinity;
     for (const card of positionedCards) {
       const dist = Math.abs(card.xStart - centerX);
       if (dist < bestDist) {
         bestDist = dist;
-        nearest = card.item;
+        const activeInCluster = activeItemRef.current
+          ? card.items.find((it) => it.id === activeItemRef.current!.id)
+          : undefined;
+        nearest = activeInCluster ?? card.items[0];
       }
     }
 
@@ -516,7 +620,7 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
           {FILTER_OPTIONS.map((opt) => {
             const count = counts[opt.id] ?? 0;
             const active = activeFilter === opt.id;
-            const dotColor = opt.id === 'all' ? '#6366f1' : MEDIA_TYPE_COLORS[opt.id].hex;
+            const dotColor = opt.id === 'all' ? 'var(--chrono-accent, #6366f1)' : MEDIA_TYPE_COLORS[opt.id].hex;
             return (
               <button
                 key={opt.id}
@@ -544,8 +648,16 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
           })}
         </div>
 
-        {/* Zoom -/+ Scale Controls */}
+        {/* Zoom -/+ Scale Controls (+ compact cluster indicator on dense datasets) */}
         <div role="group" aria-label="Timeline zoom controls" className="flex items-center gap-1">
+          {isDenseDataset && (
+            <span
+              data-testid="chrono-cluster-summary"
+              className="hidden md:inline-flex items-center rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 font-mono text-[10px] font-medium text-indigo-700 dark:text-indigo-300"
+            >
+              {positionedCards.length} clusters
+            </span>
+          )}
           <Tooltip content="Zoom out timeline scale" placement="top" align="end">
             <button
               type="button"
@@ -622,7 +734,7 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
           <div className="relative h-full" style={{ width: `${layout.totalWidth}px` }}>
             {/* Decade / Year Ruler Bar */}
             <div className="relative h-7 border-b border-slate-200 dark:border-slate-800/80 bg-slate-100/80 dark:bg-slate-950/60">
-              {rulerTicks.map((tick) => (
+              {visibleTicks.map((tick) => (
                 <div
                   key={tick.year}
                   className="absolute bottom-0 flex flex-col items-center"
@@ -646,7 +758,7 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
 
             {/* Vertical grid lines for major ticks */}
             <div className="pointer-events-none absolute inset-x-0 top-7 bottom-0">
-              {rulerTicks
+              {visibleTicks
                 .filter((t) => t.isMajor)
                 .map((tick) => (
                   <div
@@ -657,22 +769,27 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
                 ))}
             </div>
 
-            {/* Duration Bars & Staggered Event Cards */}
+            {/* Duration Bars & Staggered Event / Cluster Cards */}
             <div className="relative h-[calc(100%-1.75rem)]">
               {positionedCards.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-xs text-slate-500">
                   No records match the selected media filter.
                 </div>
               ) : (
-                positionedCards.map(({ item, xStart, barWidth, lane }) => {
-                  const isActive = activeItem?.id === item.id;
+                visibleCards.map(({ key, items: clusterItems, xStart, barWidth, lane }) => {
+                  const activeIndexInCluster = activeItem
+                    ? clusterItems.findIndex((it) => it.id === activeItem.id)
+                    : -1;
+                  const isActive = activeIndexInCluster !== -1;
+                  const item = isActive ? clusterItems[activeIndexInCluster] : clusterItems[0];
+                  const extraCount = clusterItems.length - 1;
                   const style = MEDIA_TYPE_COLORS[item.media.type];
                   const badge = getItemBadgeKind(item);
                   const topOffset = lane === 0 ? 10 : 62;
                   const avProg = avProgressMap[item.id] ?? 0;
 
                   return (
-                    <React.Fragment key={item.id}>
+                    <React.Fragment key={key}>
                       {/* Duration Bar (start -> end) */}
                       {barWidth > 6 && (
                         <div
@@ -697,15 +814,26 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
                         </div>
                       )}
 
-                      {/* Staggered Event Card */}
+                      {/* Staggered Event or Temporal Cluster Stack Card */}
                       <button
                         type="button"
                         aria-current={isActive ? 'true' : undefined}
                         onClick={() => {
                           if (didDragMoveRef.current) return;
                           setIsAutoPlaying(false);
-                          lastScrubbedIdRef.current = item.id;
-                          emitChronoSelect(item, 'timeline');
+                          const targetItem =
+                            extraCount > 0 && isActive
+                              ? clusterItems[(activeIndexInCluster + 1) % clusterItems.length]
+                              : item;
+                          lastScrubbedIdRef.current = targetItem.id;
+                          emitChronoSelect(targetItem, 'timeline');
+                          if (extraCount > 0) {
+                            const nextPos =
+                              (isActive ? (activeIndexInCluster + 1) % clusterItems.length : 0) + 1;
+                            setTimelineStatus(
+                              `Cluster item ${nextPos} of ${clusterItems.length}: ${targetItem.title}.`,
+                            );
+                          }
                         }}
                         style={{
                           left: `${xStart}px`,
@@ -714,15 +842,27 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
                         className={`group absolute flex min-h-11 w-[196px] flex-col rounded-lg border px-2.5 py-1.5 text-left transition ${
                           isActive
                             ? 'z-10 border-2 border-indigo-600 dark:border-indigo-400 bg-white dark:bg-slate-900/95 shadow-[0_0_0_2px_rgba(99,102,241,0.35),0_8px_20px_rgba(15,23,42,0.18)] dark:shadow-[0_0_0_2px_rgba(99,102,241,0.35),0_8px_20px_rgba(0,0,0,0.6)]'
-                            : 'border-slate-300 dark:border-slate-700 bg-white/95 dark:bg-slate-900/80 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/90 shadow-xs'
+                            : extraCount > 0
+                              ? 'border-slate-300 dark:border-slate-700 bg-white/95 dark:bg-slate-900/85 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/90 shadow-[3px_3px_0_0_rgba(148,163,184,0.45)] dark:shadow-[3px_3px_0_0_rgba(51,65,85,0.75)]'
+                              : 'border-slate-300 dark:border-slate-700 bg-white/95 dark:bg-slate-900/80 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/90 shadow-xs'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-1.5">
-                          <span
-                            className={`inline-flex items-center rounded px-1.5 py-[1px] text-[9px] font-bold tracking-wider uppercase border ${style.bg} ${style.text} ${style.border}`}
-                          >
-                            {badge}
-                          </span>
+                          <div className="flex items-center gap-1 min-w-0">
+                            <span
+                              className={`inline-flex shrink-0 items-center rounded px-1.5 py-[1px] text-[9px] font-bold tracking-wider uppercase border ${style.bg} ${style.text} ${style.border}`}
+                            >
+                              {badge === 'LINKED-PLACES' ? 'LP' : badge}
+                            </span>
+                            {extraCount > 0 && (
+                              <span
+                                title={`${clusterItems.length} records in this period — click to cycle or zoom in to expand`}
+                                className="inline-flex shrink-0 items-center rounded bg-indigo-600/15 dark:bg-indigo-500/25 px-1 py-[1px] font-mono text-[9px] font-semibold text-indigo-700 dark:text-indigo-200"
+                              >
+                                +{extraCount}
+                              </span>
+                            )}
+                          </div>
                           <span className="truncate font-mono text-[10px] text-slate-600 dark:text-slate-400">
                             {item.displayDate}
                           </span>

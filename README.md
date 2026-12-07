@@ -112,10 +112,13 @@ npm install
 # Start local Vite dev server (http://127.0.0.1:5173/)
 npm run dev
 
-# Run adapter & prop-resolution unit tests
+# Run unit, accessibility & packaging tests (Vitest + axe-core)
 npm test
 
-# Build publishable npm library bundle (dist/chrono-manifest.js, .css & .d.ts)
+# Run real Chromium E2E tests (Playwright — deep links, theming, ingestion & Shadow DOM)
+npm run test:e2e
+
+# Build publishable npm library bundle (dist/chrono-manifest.js, .css, maplibre-worker-source.js, web-component.js & .d.ts)
 npm run build
 
 # Sync multi-page documentation site (docs/guide/) from README.md
@@ -136,19 +139,23 @@ Import `ChronoManifest` (or `App`) from `src/index.ts` and pass any supported da
 
 ### Props Reference
 
-When installed from npm (`@micropasts/chrono-manifest`), `<ChronoManifest />` ships with **zero hardcoded demo datasets** and starts with a minimal empty state (`EMPTY_DATASET`) ready to be driven by your `initialData` / `initialUrl` props or the interactive Ingestion Modal. The standalone demo (`npm run dev` / `npm run build:docs`) passes its curated showcase & 21-entry Museum/PAS Atlas presets via props in `src/main.tsx`.
+When installed from npm (`@micropasts/chrono-manifest`), `<ChronoManifest />` ships with **zero hardcoded demo datasets** and starts with a minimal empty state (`EMPTY_DATASET`) ready to be driven by your `initialData` / `initialUrl` props or the interactive Ingestion Modal. The standalone demo (`npm run dev` / `npm run build:docs`) passes its curated showcase, Historic England, British Museum, and 21-entry Museum/PAS Atlas presets via props in `src/main.tsx`.
 
 | Prop | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `initialData` | `InitialDataInput` | `EMPTY_DATASET` | Initial dataset in any supported format: a ready `ChronoDataset`, `TimelineItem[]`, IIIF Presentation 2/3 Manifest object, Linked Art JSON-LD object/array, or raw CSV/JSON string. Normalized synchronously before first render. |
 | `initialUrl` | `string` | `undefined` | Remote CORS-enabled URL (IIIF Manifest, Linked Art JSON-LD, CSV, or JSON) to fetch and ingest on mount. Displays a non-blocking loading banner while fetching. |
-| `formatHint` | `'auto' \| 'iiif' \| 'linked-art' \| 'csv' \| 'json'` | `'auto'` | Explicit format hint for `initialData` or `initialUrl`. Leave as `'auto'` for automatic detection. |
+| `formatHint` | `'auto' \| 'iiif' \| 'linked-art' \| 'linked-places' \| 'csv' \| 'json'` | `'auto'` | Explicit format hint for `initialData` or `initialUrl`. Leave as `'auto'` for automatic detection. |
 | `title` | `string` | Dataset title | Overrides the dataset title shown in the top header bar. |
 | `subtitle` | `string` | Dataset subtitle | Overrides the dataset subtitle shown in the top header bar. |
 | `initialItemId` | `string` | First item in dataset | ID of the `TimelineItem` to select and focus on startup. |
 | `initialFilter` | `MediaType \| 'all'` | `'all'` | Initial media-type filter pill (`'all'`, `'iiif'`, `'3d'`, `'av'`, `'map'`, `'linked-art'`). |
 | `initialDrawerOpen` | `boolean` | `false` | Opens the slide-over Manifest & Provenance Summary Drawer on mount when `true`. |
 | `initialTheme` | `'dark' \| 'light'` | Saved `localStorage` or `'dark'` | Sets the initial Light/Dark color theme for ChronoManifest and all embedded viewers. |
+| `theme` | `'dark' \| 'light'` | `undefined` | Optional controlled/reactive theme prop. Updating it immediately syncs ChronoManifest and all embedded viewers. |
+| `accent` | `ChronoAccent` (`'indigo' \| 'emerald' \| 'amber' \| 'rose' \| 'sky' \| 'violet' \| 'teal' \| 'slate'` or any CSS color) | `'indigo'` | Re-themes primary buttons, playhead, focus rings, popups, and the MapLibre trajectory line via scoped Tailwind v4 `--color-indigo-*` & `--chrono-accent-*` CSS variables. |
+| `themeTokens` | `ChronoThemeTokens` | `undefined` | Fine-grained design tokens (`accent`, `accentStrong`, `accentSoft`, `fontSans`, `fontMono`, `surfaceBg`, `panelBg`, `borderColor`, `radius`, `cssVars`). |
+| `customCss` | `string` | `undefined` | Scoped CSS string injected inside `.chrono-manifest-root` (or the ShadowRoot when using `<chrono-manifest>`). |
 | `presets` | `ChronoPresetOption[]` | `[]` | Optional custom preset cards shown in a **Presets** tab inside the Ingestion Modal (omitted when empty). |
 | `pasteSamples` | `Array<{ label: string; content: string }>` | `[]` | Optional quick-fill sample buttons shown in the **Paste Set** tab of the Ingestion Modal. |
 | `sampleUrls` | `Array<{ label: string; url: string }>` | `[]` | Optional quick-test URL shortcuts shown in the **Fetch URL** tab of the Ingestion Modal. |
@@ -230,19 +237,72 @@ export function CuratedExhibition({ dataUrl }: { dataUrl: string }) {
 }
 ```
 
-#### 4. Deep Linking & Standalone / Self-Hosted Setup (URL Query Parameters & Global Config)
+#### 4. Customizing Theme, Accent Colors & CSS Tokens
+
+Pass `accent` (any of the 8 built-in WCAG-tested presets or any brand hex/CSS color), `themeTokens`, `customCss`, or override `--chrono-*` CSS custom properties directly on `.chrono-manifest-root` (or `<chrono-manifest>`):
+
+```tsx
+import { ChronoManifest } from '@micropasts/chrono-manifest';
+import '@micropasts/chrono-manifest/style.css';
+
+export function BrandedExhibition({ dataUrl }: { dataUrl: string }) {
+  return (
+    <ChronoManifest
+      initialUrl={dataUrl}
+      theme="light"
+      accent="#8b1e3f" // Or 'emerald' | 'amber' | 'rose' | 'sky' | 'violet' | 'teal' | 'slate'
+      themeTokens={{
+        fontSans: '"Source Sans 3", system-ui, sans-serif',
+        fontMono: '"JetBrains Mono", monospace',
+        radius: '0.5rem',
+      }}
+      customCss=".chrono-manifest-root header { border-bottom-width: 2px; }"
+      disableIngest
+      fullViewport={false}
+    />
+  );
+}
+```
+
+#### 5. Shadow DOM Web Component (`@micropasts/chrono-manifest/web-component`)
+
+For CMS embeds, legacy pages, or host sites with aggressive global CSS, import the self-contained Shadow DOM custom element. It encapsulates the single-layer stylesheet inside an open ShadowRoot (no separate CSS import needed), hoists Tailwind v4 `@property` declarations once into `document.head`, and emits composed CustomEvents (`chrono-select`, `chrono-dataset-change`, `chrono-theme-change`, `chrono-error`):
+
+```html
+<script type="module">
+  import '@micropasts/chrono-manifest/web-component';
+
+  const el = document.querySelector('chrono-manifest');
+  el.styles = '.chrono-manifest-root { letter-spacing: 0.01em; }';
+  el.addEventListener('chrono-select', (e) => {
+    console.log('Selected item:', e.detail.item.title);
+  });
+</script>
+
+<chrono-manifest
+  style="height: 680px;"
+  initial-url="https://micropasts.github.io/chrono-manifest/examples/historic-england-heritage.chronomanifest.json"
+  theme="light"
+  accent="emerald"
+  font-sans="'Georgia', serif"
+  disable-ingest
+></chrono-manifest>
+```
+
+#### 6. Deep Linking & Standalone / Self-Hosted Setup (URL Query Parameters & Global Config)
 
 When hosted statically (for example on GitHub Pages via `docs/`), [src/main.tsx](./src/main.tsx) and [src/demo/deepLink.ts](./src/demo/deepLink.ts) read URL query parameters (or hash parameters such as `#preset=british-museum&item=bm-03-rosetta-stone-iiif&theme=light`) and `window.__CHRONOMANIFEST_CONFIG__`, forward them as `ChronoManifestProps`, and keep the browser URL live-synced via `history.replaceState` as users switch presets, select records, or toggle Light/Dark mode. A one-click **Share** button in the header copies the active deep link (including `?theme=light|dark`) straight to the clipboard.
 
 - **Query parameters:**
-  - `?preset=<slug>` (or `?timeline=<slug>`) → loads a built-in example timeline as `initialData` (accepts kebab-case, camelCase, or short aliases: `historic-england` / `he`, `british-museum` / `bm`, `museum-atlas` / `pas`, `showcase`, `iiif`, `iiif-wkt`, `linked-art`, `csv`, `json`)
-  - `?manifest=<url>` (or `?url=<url>` or `?data=<url>`) → `initialUrl` (loads any remote JSON, IIIF Manifest, Linked Art JSON-LD, or CSV)
+  - `?preset=<slug>` (or `?timeline=<slug>`) → loads a built-in example timeline as `initialData` (accepts kebab-case, camelCase, or short aliases: `historic-england` / `he`, `british-museum` / `bm`, `museum-atlas` / `pas`, `early-monasteries` / `linked-places` / `lp`, `showcase`, `iiif`, `iiif-wkt`, `linked-art`, `csv`, `json`)
+  - `?manifest=<url>` (or `?url=<url>` or `?data=<url>`) → `initialUrl` (loads any remote JSON, GeoJSON, IIIF Manifest, Linked Art JSON-LD, Linked Places GeoJSON, or CSV)
   - `?item=<id>` → `initialItemId` (jumps straight to a specific record on load)
-  - `?format=iiif|linked-art|csv|json` → `formatHint`
+  - `?format=iiif|linked-art|linked-places|csv|json` → `formatHint`
   - `?title=...` / `?subtitle=...` → `title` / `subtitle`
   - `?filter=all|iiif|3d|av|map|linked-art` → `initialFilter`
   - `?drawer=1|true` → opens the Manifest & Provenance drawer on startup (`initialDrawerOpen: true`)
   - `?theme=light|dark` → `initialTheme`
+  - `?accent=<preset-or-color>` → `accent` (e.g. `?accent=emerald` or `?accent=%238b1e3f`)
   - `?ingest=0|false` or `?disableIngest=1|true` → disables the **Ingest Data** button and modal (`showIngest: false` / `disableIngest: true`)
   - `?export=0|false` → hides the **Export JSON** button (`showExport: false`)
   - `?themeToggle=0|false` → hides the Light/Dark theme toggle (`showThemeToggle: false`)
@@ -254,6 +314,7 @@ When hosted statically (for example on GitHub Pages via `docs/`), [src/main.tsx]
   - [British Museum Timeline (1753–2017, read-only)](https://micropasts.github.io/chrono-manifest/?preset=british-museum&ingest=0)
   - [British Museum — Rosetta Stone IIIF](https://micropasts.github.io/chrono-manifest/?preset=british-museum&item=bm-03-rosetta-stone-iiif)
   - [Museum 3D, IIIF, MicroPasts & PAS Atlas](https://micropasts.github.io/chrono-manifest/?preset=museum-atlas)
+  - [Early Monasteries — Peripleo Linked Places GeoJSON (350–855 CE)](https://micropasts.github.io/chrono-manifest/?preset=early-monasteries)
 
 - **Global config before script execution (lock down your own hosted deployment in `index.html`):**
   ```html
@@ -675,15 +736,23 @@ csv-2,"Bodleian Folio (Inferred IIIF)",1898-03-12,,51.7540,-1.2544,,https://iiif
 csv-3,"Egyptian Coffin (Inferred 3D)",1915-07-04,1919-09-01,30.0478,31.2336,,https://museologi.st/static/d68462e1ea1bd220c1537e6ea913297b/garlanded_cartonnage_with_coffin_base.glb,"GLB URL inferred as 3D."
 ```
 
-### 4. Normalized JSON (`parseNormalizedJSON`) & Flexible Date Parsing
+### 4. Linked Places GeoJSON (`parseLinkedPlaces` / Peripleo & Locolligo)
+
+Implemented in [src/adapters/linkedPlaces.ts](./src/adapters/linkedPlaces.ts).
+
+Supports both **Peripleo / Locolligo** Linked Places GeoJSON (`@context: "...linkedplaces.jsonld"`, `indexing` Schema.org Dataset metadata, `properties.when: ">=730"`, `types[]`, `links[]`, nullable `geometry`) and **Linked Places 1.1** (`when.timespans[]`, `names[]`, `geometries[]`, `depictions[]`):
+- Undated features anchor cleanly inside the collection's `indexing.temporalCoverage` (or median dated year) instead of distorting the timeline span.
+- **Dense Gazetteer Performance (> 40 / > 60 places):** When loading large Linked Places collections (e.g. 72–500+ sites), `SlidingTimeline` automatically enables **viewport virtualization** and **temporal cluster stacking** (`+N` click-to-cycle badges, expanding as you zoom in), while `SpatialMap` switches to **MapLibre GL WebGL point clustering** with click-to-zoom clusters and a single highlighted active marker (omitting spiderweb trajectory lines).
+
+### 5. Normalized JSON (`parseNormalizedJSON`) & Flexible Date Parsing
 
 Implemented in [src/adapters/index.ts](./src/adapters/index.ts) and [src/adapters/utils.ts](./src/adapters/utils.ts).
 
 Accepts either a bare `TimelineItem[]` array or a `{ title, subtitle?, items: TimelineItem[] }` wrapper. `parseFlexibleDate()` accepts:
 - Unix millisecond timestamps (`-2556057600000`)
 - ISO-8601 dates (`"1889-04-04"`, `"1874-06-10T00:00:00Z"`) and negative ISO years (`"-0450-01-01"`)
-- Plain years (`1892`, `"1892"`)
-- Year ranges (`"1889 – 1894"`, `"1889-1894"`)
+- Plain years (`1892`, `"1892"`) and Peripleo/Linked Places qualifiers (`">=730"`, `"<=800"`, `"~680"`, `"350/855"`)
+- Year ranges (`"1889 – 1894"`, `"1889-1894"`, `"-500/-200"`)
 - BCE dates (`"450 BCE"`, `"c. 1200 BC"`)
 
 ---
@@ -731,6 +800,7 @@ Available in the **Ingest Data → Sample Presets** modal or programmatically vi
 | `'iiif'` | [Open `?preset=iiif`](https://micropasts.github.io/chrono-manifest/?preset=iiif) | IIIF Presentation 3.0 multi-canvas manifest with `navDate` and GeoJSON `navPlace` Point & Polygon footprints. |
 | `'iiifWkt'` | [Open `?preset=iiif-wkt`](https://micropasts.github.io/chrono-manifest/?preset=iiif-wkt) | Live Laocoön IIIF v3 manifest demonstrating WKT `POLYGON` and `POINT` `navPlace` parsing across Getty Center & National Gallery of Art. |
 | `'linkedArt'` | [Open `?preset=linked-art`](https://micropasts.github.io/chrono-manifest/?preset=linked-art) | Linked Art JSON-LD collection demonstrating WKT geometry parsing and automatic routing to 3D GLB, IIIF, and Linked Art views. |
+| `'earlyMonasteries'` | [Open `?preset=early-monasteries`](https://micropasts.github.io/chrono-manifest/?preset=early-monasteries) | **72-place Early Monasteries (350–855 CE · Peripleo / Locolligo Linked Places GeoJSON)**: curated gazetteer across Britain & north-western Europe (Leif Isaksen, CC-BY 4.0) demonstrating `>=year` dates, Getty AAT types, `seeAlso` links, temporal timeline clustering, and MapLibre GPU point clustering. Standalone GeoJSON: `./examples/early-monasteries-linkedplaces.geojson`. |
 | `'csv'` | [Open `?preset=csv`](https://micropasts.github.io/chrono-manifest/?preset=csv) | Tabular CSV dataset with quoted commas and automatic extension-based media routing. |
 | `'json'` | [Open `?preset=json`](https://micropasts.github.io/chrono-manifest/?preset=json) | Direct normalized `{ title, items: TimelineItem[] }` wrapper example. |
 

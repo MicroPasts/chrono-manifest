@@ -6,6 +6,19 @@ process.env.VITEST_SKIP_INSTALL_CHECKS ??= '1';
 
 export default defineConfig({
   plugins: [
+    {
+      name: 'vitest-virtual-chrono-css',
+      resolveId(id) {
+        if (id === 'virtual:chrono-manifest-css') return '\0virtual:chrono-manifest-css';
+        return null;
+      },
+      load(id) {
+        if (id === '\0virtual:chrono-manifest-css') {
+          return 'export default "@property --tw-border-style{syntax:\\"*\\";inherits:false;initial-value:solid}.chrono-manifest-root{display:flex}";';
+        }
+        return null;
+      },
+    },
     react({
       babel: {
         browserslistConfigFile: false,

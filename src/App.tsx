@@ -17,6 +17,7 @@ import {
   resolveInitialDataset,
 } from './adapters';
 import { emitChronoSelect, onChronoSelect } from './events';
+import { resolveChronoThemeStyles } from './theme';
 import { HeaderBar } from './components/HeaderBar';
 import { PolymorphicStage } from './components/PolymorphicStage';
 import { SpatialMap } from './components/SpatialMap';
@@ -48,6 +49,10 @@ export function App({
   initialFilter = 'all',
   initialDrawerOpen = false,
   initialTheme,
+  theme: controlledTheme,
+  accent,
+  themeTokens,
+  customCss,
   presets,
   pasteSamples,
   sampleUrls,
@@ -76,6 +81,7 @@ export function App({
   onErrorRef.current = onError;
 
   const [theme, setTheme] = useState<AppTheme>(() => {
+    if (controlledTheme === 'light' || controlledTheme === 'dark') return controlledTheme;
     if (initialTheme === 'light' || initialTheme === 'dark') return initialTheme;
     if (typeof window !== 'undefined') {
       const saved = window.localStorage.getItem('chronomanifest:theme');
@@ -83,6 +89,26 @@ export function App({
     }
     return 'dark';
   });
+
+  useEffect(() => {
+    if (controlledTheme === 'light' || controlledTheme === 'dark') {
+      setTheme(controlledTheme);
+    }
+  }, [controlledTheme]);
+
+  const resolvedTheme = useMemo(
+    () => resolveChronoThemeStyles(accent, themeTokens),
+    [accent, themeTokens],
+  );
+
+  const rootStyle = useMemo<React.CSSProperties | undefined>(() => {
+    const hasVars = Object.keys(resolvedTheme.cssVars).length > 0;
+    if (!hasVars && !style) return undefined;
+    return {
+      ...(resolvedTheme.cssVars as React.CSSProperties),
+      ...style,
+    };
+  }, [resolvedTheme.cssVars, style]);
 
   useEffect(() => {
     if (syncDocumentTheme && typeof document !== 'undefined') {
@@ -284,9 +310,13 @@ export function App({
 
   return (
     <div
-      style={style}
+      style={rootStyle}
+      data-chrono-theme={theme}
+      data-chrono-accent={resolvedTheme.accentName}
+      part="root"
       className={`chrono-manifest-root ${theme === 'dark' ? 'dark' : ''} ${sizeClasses} overflow-hidden flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors ${className}`}
     >
+      {customCss ? <style data-chrono-custom-css="">{customCss}</style> : null}
       {/* Zone 1: Top Header Bar (h-14 shrink-0) */}
       <HeaderBar
         dataset={dataset}
@@ -457,6 +487,7 @@ export function App({
             items={filteredItems}
             activeItem={activeItem}
             theme={theme}
+            accentColor={resolvedTheme.accentHex}
             visible={mobilePane === 'map'}
           />
         </div>

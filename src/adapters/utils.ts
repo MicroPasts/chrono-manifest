@@ -87,6 +87,32 @@ export function parseFlexibleDate(
     return { start: num, displayDate: formatTimestamp(num) };
   }
 
+  // Linked Places / Peripleo qualifier operators: ">=730", "<=800", ">650", "<700", "~680", "c. 680 CE"
+  const qualifiedYear = raw.match(/^(>=|<=|>|<|~|≈|c\.?\s*)?\s*(-?\d{1,4})\s*(BCE|BC|CE|AD)?$/i);
+  if (qualifiedYear && (qualifiedYear[1] || qualifiedYear[3])) {
+    const op = (qualifiedYear[1] || '').trim().toLowerCase();
+    const rawNum = Number(qualifiedYear[2]);
+    const era = (qualifiedYear[3] || '').toUpperCase();
+    const yr = era === 'BCE' || era === 'BC' ? -Math.abs(rawNum) : rawNum;
+    const baseLabel = formatYear(yr);
+    const prefix =
+      op === '>='
+        ? '≥ '
+        : op === '<='
+          ? '≤ '
+          : op === '>'
+            ? '> '
+            : op === '<'
+              ? '< '
+              : op === '~' || op === '≈' || op.startsWith('c')
+                ? 'c. '
+                : '';
+    return {
+      start: yearToUtcMs(yr),
+      displayDate: `${prefix}${baseLabel}${era === 'CE' || era === 'AD' ? ` ${era}` : ''}`,
+    };
+  }
+
   // BCE / BC explicit year e.g. "450 BCE" or "c. 1200 BC"
   const bceMatch = raw.match(/(?:c\.\s*)?(\d{1,4})\s*(BCE|BC)\b/i);
   if (bceMatch) {
@@ -94,8 +120,8 @@ export function parseFlexibleDate(
     return { start: yearToUtcMs(yr), displayDate: raw };
   }
 
-  // Year range e.g. "1889 - 1894", "1889–1894", "1889 / 1894"
-  const rangeMatch = raw.match(/^(-?\d{3,4})\s*[–—\-/]\s*(-?\d{3,4})$/);
+  // Year range e.g. "1889 - 1894", "1889–1894", "350/855", "-500/-200"
+  const rangeMatch = raw.match(/^(-?\d{1,4})\s*[–—\-/]\s*(-?\d{1,4})$/);
   if (rangeMatch) {
     const y1 = Number(rangeMatch[1]);
     const y2 = Number(rangeMatch[2]);

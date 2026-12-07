@@ -3,10 +3,12 @@ import { ingestPayload } from '../adapters';
 import { MUSEUM_PAS_ATLAS_DATASET } from './museumAtlasPreset';
 import { BRITISH_MUSEUM_TIMELINE_DATASET } from './britishMuseumPreset';
 import { HISTORIC_ENGLAND_TIMELINE_DATASET } from './historicEnglandPreset';
+import { EARLY_MONASTERIES_LINKED_PLACES_DATASET } from './earlyMonasteriesPreset';
 
 export { MUSEUM_PAS_ATLAS_DATASET } from './museumAtlasPreset';
 export { BRITISH_MUSEUM_TIMELINE_DATASET } from './britishMuseumPreset';
 export { HISTORIC_ENGLAND_TIMELINE_DATASET } from './historicEnglandPreset';
+export { EARLY_MONASTERIES_LINKED_PLACES_DATASET } from './earlyMonasteriesPreset';
 
 const SAMPLE_VTT_TRANSCRIPT = `WEBVTT
 
@@ -756,6 +758,64 @@ csv-2,"York Minster Archival Plate (Inferred IIIF)",1898-03-12,,53.9623,-1.0819,
 csv-3,"Sutton Hoo Survey Lantern (Inferred 3D)",1915-07-04,1919-09-01,52.0910,1.3408,,https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Lantern/glTF-Binary/Lantern.glb,"GLB URL automatically inferred as @micropasts/glb-model-viewer."
 csv-4,"Avebury Circle Field Footage (Inferred AV)",1928-08-19,1932-05-01,51.4286,-1.8542,,https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4,"MP4 URL automatically inferred as HTML5 AV player."`,
 
+  linkedPlaces: JSON.stringify(
+    {
+      '@id': 'https://w3id.org/locolligo/early-monasteries',
+      type: 'FeatureCollection',
+      '@context': 'https://w3id.org/locolligo/contexts/linkedplaces.jsonld',
+      features: [
+        {
+          type: 'Feature',
+          '@id': 'https://w3id.org/locolligo/early-monasteries/12',
+          properties: { title: 'Whitby', when: '>=657', founder: 'Oswiu' },
+          types: [
+            {
+              identifier: 'http://vocab.getty.edu/aat/300443474',
+              label: 'monasteries (institutions)',
+              sourceLabels: ['Monastery'],
+            },
+          ],
+          geometry: { type: 'Point', coordinates: [-0.608, 54.489], certainty: 'certain' },
+          links: [{ identifier: 'https://en.wikipedia.org/wiki/Whitby_Abbey', type: 'seeAlso' }],
+        },
+        {
+          type: 'Feature',
+          '@id': 'https://w3id.org/locolligo/early-monasteries/25',
+          properties: {
+            title: 'Jarrow',
+            diocese: 'Hexham?',
+            when: '>=684',
+            founder: 'Ecgfrith/Benedict Biscop',
+          },
+          types: [
+            {
+              identifier: 'http://vocab.getty.edu/aat/300443474',
+              label: 'monasteries (institutions)',
+              sourceLabels: ['Monastery'],
+            },
+          ],
+          geometry: { type: 'Point', coordinates: [-1.4722, 54.9804], certainty: 'certain' },
+          links: [
+            {
+              identifier: 'https://en.wikipedia.org/wiki/Monkwearmouth%E2%80%93Jarrow_Abbey',
+              type: 'seeAlso',
+            },
+          ],
+        },
+      ],
+      indexing: {
+        '@context': 'https://schema.org/',
+        '@type': 'Dataset',
+        name: 'Early Monasteries (Linked Places Sample)',
+        description: 'Peripleo / Locolligo Linked Places GeoJSON sample.',
+        license: 'https://creativecommons.org/licenses/by/4.0/',
+        temporalCoverage: '350/855',
+      },
+    },
+    null,
+    2,
+  ),
+
   json: JSON.stringify(
     {
       title: 'Normalized ChronoManifest JSON Sample',
@@ -808,6 +868,7 @@ export type PresetKey =
   | 'museumAtlas'
   | 'britishMuseum'
   | 'historicEngland'
+  | 'earlyMonasteries'
   | 'iiif'
   | 'iiifWkt'
   | 'linkedArt'
@@ -819,6 +880,7 @@ export function loadPresetDataset(presetKey: PresetKey): ChronoDataset {
   if (presetKey === 'museumAtlas') return MUSEUM_PAS_ATLAS_DATASET;
   if (presetKey === 'britishMuseum') return BRITISH_MUSEUM_TIMELINE_DATASET;
   if (presetKey === 'historicEngland') return HISTORIC_ENGLAND_TIMELINE_DATASET;
+  if (presetKey === 'earlyMonasteries') return EARLY_MONASTERIES_LINKED_PLACES_DATASET;
   if (presetKey === 'iiif') return ingestPayload(SAMPLE_RAW_PAYLOADS.iiif, { formatHint: 'iiif' });
   if (presetKey === 'iiifWkt') {
     return ingestPayload(SAMPLE_RAW_PAYLOADS.iiifWktNavPlace, { formatHint: 'iiif' });
@@ -908,6 +970,15 @@ export const DEMO_PRESET_OPTIONS: ChronoPresetOption[] = [
     load: () => loadPresetDataset('linkedArt'),
   },
   {
+    id: 'earlyMonasteries',
+    badge: '72 PLACES · LINKED PLACES',
+    accentClass: 'text-teal-700 dark:text-teal-300 border-teal-500/40 bg-teal-500/10',
+    title: 'Early Monasteries (350–855 CE · Peripleo Linked Places)',
+    description:
+      '72 early medieval monasteries across Britain & north-western Europe (Locolligo / Leif Isaksen LP-JSON), demonstrating temporal stack clustering and GPU map clustering.',
+    load: () => loadPresetDataset('earlyMonasteries'),
+  },
+  {
     id: 'csv',
     badge: 'CSV TABULAR ADAPTER',
     accentClass: 'text-emerald-700 dark:text-emerald-300 border-emerald-500/40 bg-emerald-500/10',
@@ -931,6 +1002,7 @@ export const DEMO_PASTE_SAMPLES: Array<{ label: string; content: string }> = [
   { label: 'IIIF', content: SAMPLE_RAW_PAYLOADS.iiif },
   { label: 'IIIF WKT', content: SAMPLE_RAW_PAYLOADS.iiifWktNavPlace },
   { label: 'Linked Art', content: SAMPLE_RAW_PAYLOADS.linkedArt },
+  { label: 'Linked Places', content: SAMPLE_RAW_PAYLOADS.linkedPlaces },
   { label: 'CSV', content: SAMPLE_RAW_PAYLOADS.csv },
   { label: 'JSON', content: SAMPLE_RAW_PAYLOADS.json },
 ];

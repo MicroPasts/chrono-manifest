@@ -38,7 +38,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/chrono-manifest.js"
     },
-    "./style.css": "./dist/chrono-manifest.css"
+    "./style.css": "./dist/chrono-manifest.css",
+    "./web-component": {
+      "types": "./dist/web-component.d.ts",
+      "import": "./dist/web-component.js"
+    }
   },
   "files": [
     "dist",
@@ -55,13 +59,14 @@
   "scripts": {
     "dev": "vite",
     "build": "npm run build:lib",
-    "build:lib": "tsc -p tsconfig.build.json && vite build --config vite.lib.config.ts",
+    "build:lib": "tsc -p tsconfig.build.json && vite build --config vite.lib.config.ts && vite build --config vite.web-component.config.ts",
     "docs:sync": "node scripts/build-docs-pages.mjs",
     "build:docs": "tsc && vite build --base=./ --outDir docs --emptyOutDir && node scripts/build-docs-pages.mjs && touch docs/.nojekyll",
     "preview": "vite preview",
     "preview:docs": "vite preview --outDir docs",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
     "prepublishOnly": "npm test && npm run build:lib"
   },
   "peerDependencies": {
@@ -78,6 +83,7 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.1.0",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
