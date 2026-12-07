@@ -13,7 +13,7 @@ import {
 } from './demo/deepLink';
 import { destroyDemoTour, hasSeenDemoTour, startDemoTour } from './demo/tour';
 import { Tooltip } from './components/Tooltip';
-import type { ChronoDataset, ChronoManifestProps, ChronoPresetOption, TimelineItem } from './types';
+import type { AppTheme, ChronoDataset, ChronoManifestProps, ChronoPresetOption, TimelineItem } from './types';
 import './index.css';
 import './demo.css';
 
@@ -35,23 +35,43 @@ function resolveGuideHref(): string {
   return `${pathname}/guide/index.html`;
 }
 
+function resolveInitialTheme(initialTheme?: AppTheme): AppTheme {
+  if (initialTheme === 'light' || initialTheme === 'dark') return initialTheme;
+  if (typeof window !== 'undefined') {
+    try {
+      const saved = window.localStorage.getItem('chronomanifest:theme');
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch {
+      // Ignore storage restrictions
+    }
+  }
+  return 'dark';
+}
+
 const DemoShell: React.FC<{ boot: DeepLinkBootResult }> = ({ boot }) => {
   const guideHref = resolveGuideHref();
   const activePresetRef = useRef<PresetKey | null>(boot.activePresetKey);
   const pendingPresetRef = useRef<PresetKey | null>(null);
   const activeItemIdRef = useRef<string | null>(boot.props.initialItemId ?? null);
+  const activeThemeRef = useRef<AppTheme>(resolveInitialTheme(boot.props.initialTheme));
 
   const [linkCopied, setLinkCopied] = useState(false);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
 
   const syncBrowserUrl = useCallback(
-    (presetKey: PresetKey | null | undefined, itemId: string | null | undefined, clearRemoteUrl = false) => {
+    (
+      presetKey: PresetKey | null | undefined,
+      itemId: string | null | undefined,
+      theme: AppTheme | null | undefined = activeThemeRef.current,
+      clearRemoteUrl = false,
+    ) => {
       if (typeof window === 'undefined' || !window.history?.replaceState) return;
       try {
         const nextUrl = buildDeepLinkUrl({
           currentHref: window.location.href,
           presetKey,
           itemId,
+          theme,
           clearRemoteUrl,
         });
         if (nextUrl !== window.location.href) {
@@ -84,7 +104,7 @@ const DemoShell: React.FC<{ boot: DeepLinkBootResult }> = ({ boot }) => {
       activePresetRef.current = nextPreset;
       const firstItemId = dataset.items[0]?.id ?? null;
       activeItemIdRef.current = firstItemId;
-      syncBrowserUrl(nextPreset, firstItemId, nextPreset !== null);
+      syncBrowserUrl(nextPreset, firstItemId, activeThemeRef.current, nextPreset !== null);
       boot.props.onDatasetChange?.(dataset);
     },
     [boot.props, syncBrowserUrl],
@@ -93,8 +113,17 @@ const DemoShell: React.FC<{ boot: DeepLinkBootResult }> = ({ boot }) => {
   const handleSelectItem = useCallback(
     (item: TimelineItem, source: Parameters<NonNullable<ChronoManifestProps['onSelectItem']>>[1]) => {
       activeItemIdRef.current = item.id;
-      syncBrowserUrl(activePresetRef.current, item.id);
+      syncBrowserUrl(activePresetRef.current, item.id, activeThemeRef.current);
       boot.props.onSelectItem?.(item, source);
+    },
+    [boot.props, syncBrowserUrl],
+  );
+
+  const handleThemeChange = useCallback(
+    (nextTheme: AppTheme) => {
+      activeThemeRef.current = nextTheme;
+      syncBrowserUrl(activePresetRef.current, activeItemIdRef.current, nextTheme);
+      boot.props.onThemeChange?.(nextTheme);
     },
     [boot.props, syncBrowserUrl],
   );
@@ -104,6 +133,7 @@ const DemoShell: React.FC<{ boot: DeepLinkBootResult }> = ({ boot }) => {
       currentHref: window.location.href,
       presetKey: activePresetRef.current,
       itemId: activeItemIdRef.current,
+      theme: activeThemeRef.current,
     });
     try {
       if (window.history?.replaceState && shareUrl !== window.location.href) {
@@ -147,6 +177,7 @@ const DemoShell: React.FC<{ boot: DeepLinkBootResult }> = ({ boot }) => {
         presets={trackedPresets}
         onDatasetChange={handleDatasetChange}
         onSelectItem={handleSelectItem}
+        onThemeChange={handleThemeChange}
         headerActions={
           <>
             <Tooltip content="Copy shareable deep link to this timeline and active record" placement="bottom" align="start">

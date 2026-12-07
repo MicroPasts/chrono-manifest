@@ -119,6 +119,8 @@ export interface ChronoManifestProps {
   onSelectItem?: (item: TimelineItem, source: SelectSource) => void;
   /** Callback fired whenever the active dataset changes (via props or the Ingestion Modal). */
   onDatasetChange?: (dataset: ChronoDataset) => void;
+  /** Callback fired whenever the user toggles between `'dark'` and `'light'` theme. */
+  onThemeChange?: (theme: AppTheme) => void;
   /** Callback fired if initialData or initialUrl fails to parse or fetch. */
   onError?: (error: Error) => void;
 }

@@ -249,8 +249,14 @@ describe('ChronoManifest Component Integration', () => {
 
   it('isolates dark/light theme toggling to .chrono-manifest-root by default and syncs document when syncDocumentTheme={true}', async () => {
     const user = userEvent.setup();
+    const onThemeChange = vi.fn();
     const { container, unmount } = render(
-      <ChronoManifest initialData={TEST_DATASET} initialTheme="dark" syncDocumentTheme={false} />,
+      <ChronoManifest
+        initialData={TEST_DATASET}
+        initialTheme="dark"
+        syncDocumentTheme={false}
+        onThemeChange={onThemeChange}
+      />,
     );
 
     const root = container.querySelector('.chrono-manifest-root');
@@ -259,6 +265,7 @@ describe('ChronoManifest Component Integration', () => {
 
     await user.click(screen.getByRole('button', { name: /switch to light theme/i }));
     expect(root).not.toHaveClass('dark');
+    expect(onThemeChange).toHaveBeenCalledWith('light');
     expect(mapSpies.iiifSetTheme).toHaveBeenCalledWith('light');
     expect(mapSpies.linkedArtSetTheme).toHaveBeenCalledWith('light');
     expect(mapSpies.provenanceSetTheme).toHaveBeenCalledWith('light');

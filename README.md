@@ -160,6 +160,7 @@ When installed from npm (`@micropasts/chrono-manifest`), `<ChronoManifest />` sh
 | `className` / `style` | `string` / `React.CSSProperties` | `undefined` | Custom styling applied to the outer `.chrono-manifest-root` container. |
 | `onSelectItem` | `(item: TimelineItem, source: SelectSource) => void` | `undefined` | Fired whenever an item is selected from `'timeline'`, `'scrub'`, `'map'`, `'stage'`, or `'av'`. |
 | `onDatasetChange` | `(dataset: ChronoDataset) => void` | `undefined` | Fired whenever a dataset is loaded via props or the interactive Ingestion Modal. |
+| `onThemeChange` | `(theme: AppTheme) => void` | `undefined` | Fired whenever the user toggles between `'dark'` and `'light'` theme (useful for syncing `?theme=` deep links). |
 | `onError` | `(error: Error) => void` | `undefined` | Fired if `initialData` parsing or `initialUrl` fetching fails (also shown as a dismissible banner). |
 
 ### React Usage Examples
@@ -229,7 +230,7 @@ export function CuratedExhibition({ dataUrl }: { dataUrl: string }) {
 
 #### 4. Deep Linking & Standalone / Self-Hosted Setup (URL Query Parameters & Global Config)
 
-When hosted statically (for example on GitHub Pages via `docs/`), [src/main.tsx](./src/main.tsx) and [src/demo/deepLink.ts](./src/demo/deepLink.ts) read URL query parameters (or hash parameters such as `#preset=british-museum&item=bm-03-rosetta-stone-iiif`) and `window.__CHRONOMANIFEST_CONFIG__`, forward them as `ChronoManifestProps`, and keep the browser URL live-synced via `history.replaceState` as users switch presets or select records. A one-click **Share** button in the header copies the active deep link straight to the clipboard.
+When hosted statically (for example on GitHub Pages via `docs/`), [src/main.tsx](./src/main.tsx) and [src/demo/deepLink.ts](./src/demo/deepLink.ts) read URL query parameters (or hash parameters such as `#preset=british-museum&item=bm-03-rosetta-stone-iiif&theme=light`) and `window.__CHRONOMANIFEST_CONFIG__`, forward them as `ChronoManifestProps`, and keep the browser URL live-synced via `history.replaceState` as users switch presets, select records, or toggle Light/Dark mode. A one-click **Share** button in the header copies the active deep link (including `?theme=light|dark`) straight to the clipboard.
 
 - **Query parameters:**
   - `?preset=<slug>` (or `?timeline=<slug>`) → loads a built-in example timeline as `initialData` (accepts kebab-case, camelCase, or short aliases: `historic-england` / `he`, `british-museum` / `bm`, `museum-atlas` / `pas`, `showcase`, `iiif`, `iiif-wkt`, `linked-art`, `csv`, `json`)

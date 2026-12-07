@@ -24,7 +24,7 @@ Use this skill when asked to build, scaffold, extend, audit, or package a spatio
   - Package metadata (`package.json`): `"author": "Daniel Pett"`, `"publishConfig": { "access": "public" }`, `"exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/chrono-manifest.js" }, "./style.css": "./dist/chrono-manifest.css" }`, `"files": ["dist", "README.md", "LICENSE.md"]`, `"prepublishOnly": "npm test && npm run build:lib"`.
 - **Standalone Demo & Self-Hosted Shell (`src/main.tsx` + `src/demo/deepLink.ts` + `src/demo.css` + `vite.config.ts`):**
   - Passes `DEFAULT_SHOWCASE_DATASET`, `DEMO_PRESET_OPTIONS` (all 9 presets including the 19-entry Historic England timeline, 14-entry British Museum timeline, and 21-entry Museum/PAS Atlas), `DEMO_PASTE_SAMPLES`, `DEMO_SAMPLE_URLS`, `DEMO_LOGO`, `fullViewport={true}`, `syncDocumentTheme={true}`, and custom `headerActions` (**Share** deep-link copy button + **Docs** link `./guide/index.html` + Driver.js **Tour** launcher).
-  - Supports rich bidirectional deep linking via query or hash parameters (`?preset=historic-england|british-museum|museum-atlas|showcase|iiif|iiif-wkt|linked-art|csv|json` or `?timeline=` with kebab/camel/short aliases `he`/`bm`/`pas`, `?url=`/`?manifest=`/`?data=`, `?item=`, `?format=`, `?title=`, `?subtitle=`, `?filter=`, `?drawer=1`, `?theme=`, `?ingest=0|1`, `?disableIngest=1`, `?export=0|1`, `?themeToggle=0|1`, `?tour=1|0`) plus `window.__CHRONOMANIFEST_CONFIG__`, live-syncing `?preset=...&item=...` via `history.replaceState` as users navigate and suppressing the first-visit tour on deep-linked URLs.
+  - Supports rich bidirectional deep linking via query or hash parameters (`?preset=historic-england|british-museum|museum-atlas|showcase|iiif|iiif-wkt|linked-art|csv|json` or `?timeline=` with kebab/camel/short aliases `he`/`bm`/`pas`, `?url=`/`?manifest=`/`?data=`, `?item=`, `?format=`, `?title=`, `?subtitle=`, `?filter=`, `?drawer=1`, `?theme=light|dark`, `?ingest=0|1`, `?disableIngest=1`, `?export=0|1`, `?themeToggle=0|1`, `?tour=1|0`) plus `window.__CHRONOMANIFEST_CONFIG__`, live-syncing `?preset=...&item=...&theme=light|dark` via `history.replaceState` as users navigate or toggle theme and suppressing the first-visit tour on deep-linked URLs.
 
 ### B. Three-Zone Layout & Responsive Mobile Contract
 Structure `<ChronoManifest />` as a flexible Tailwind CSS v4 container (`h-dvh w-screen` when `fullViewport={true}`, or `h-full w-full min-h-[540px]` when `fullViewport={false}`), using dynamic viewport height (`100dvh`) + `viewport-fit=cover` + `pb-[env(safe-area-inset-bottom)]` on the timeline footer so mobile browser bars never clip the bottom timeline:
@@ -112,6 +112,7 @@ export interface ChronoManifestProps {
   style?: React.CSSProperties;
   onSelectItem?: (item: TimelineItem, source: SelectSource) => void;
   onDatasetChange?: (dataset: ChronoDataset) => void;
+  onThemeChange?: (theme: AppTheme) => void;
   onError?: (error: Error) => void;
 }
 ```

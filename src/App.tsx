@@ -63,13 +63,16 @@ export function App({
   style,
   onSelectItem,
   onDatasetChange,
+  onThemeChange,
   onError,
 }: ChronoManifestProps = {}) {
   const onSelectItemRef = useRef(onSelectItem);
   const onDatasetChangeRef = useRef(onDatasetChange);
+  const onThemeChangeRef = useRef(onThemeChange);
   const onErrorRef = useRef(onError);
   onSelectItemRef.current = onSelectItem;
   onDatasetChangeRef.current = onDatasetChange;
+  onThemeChangeRef.current = onThemeChange;
   onErrorRef.current = onError;
 
   const [theme, setTheme] = useState<AppTheme>(() => {
@@ -294,7 +297,13 @@ export function App({
         showExport={showExport}
         showThemeToggle={showThemeToggle}
         headerActions={headerActions}
-        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        onToggleTheme={() =>
+          setTheme((prev) => {
+            const next: AppTheme = prev === 'dark' ? 'light' : 'dark';
+            onThemeChangeRef.current?.(next);
+            return next;
+          })
+        }
         onToggleDrawer={() => setDrawerOpen((prev) => !prev)}
         onOpenIngest={() => {
           if (ingestEnabled) setIngestOpen(true);

@@ -52,11 +52,12 @@ describe('Standalone Deep Linking (deepLink.ts)', () => {
     expect(boot.props.disableIngest).toBe(true);
   });
 
-  it('builds shareable deep-link URLs preserving flags while updating preset and item', () => {
+  it('builds shareable deep-link URLs preserving flags while updating preset, item, and light/dark theme', () => {
     const next = buildDeepLinkUrl({
-      currentHref: 'https://micropasts.github.io/chrono-manifest/?theme=light&ingest=0&timeline=bm',
+      currentHref: 'https://micropasts.github.io/chrono-manifest/?theme=dark&ingest=0&timeline=bm',
       presetKey: 'historicEngland',
       itemId: 'he-04-raf-stonehenge-aerial-iiif',
+      theme: 'light',
       clearRemoteUrl: true,
     });
 
@@ -67,13 +68,15 @@ describe('Standalone Deep Linking (deepLink.ts)', () => {
     expect(parsed.searchParams.get('ingest')).toBe('0');
     expect(parsed.searchParams.get('timeline')).toBeNull();
 
-    // Clearing preset removes ?preset= cleanly when switching to a custom ingested dataset
+    // Toggling back to dark updates ?theme=dark while clearing preset removes ?preset=
     const custom = buildDeepLinkUrl({
       currentHref: next,
       presetKey: null,
       itemId: 'custom-1',
+      theme: 'dark',
     });
     expect(new URL(custom).searchParams.get('preset')).toBeNull();
     expect(new URL(custom).searchParams.get('item')).toBe('custom-1');
+    expect(new URL(custom).searchParams.get('theme')).toBe('dark');
   });
 });

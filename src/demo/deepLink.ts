@@ -1,4 +1,4 @@
-import type { ChronoManifestProps, MediaType } from '../types';
+import type { AppTheme, ChronoManifestProps, MediaType } from '../types';
 import {
   DEFAULT_SHOWCASE_DATASET,
   DEMO_LOGO,
@@ -186,17 +186,19 @@ export interface BuildDeepLinkOptions {
   currentHref: string;
   presetKey?: PresetKey | null;
   itemId?: string | null;
+  theme?: AppTheme | null;
   clearRemoteUrl?: boolean;
 }
 
 /**
- * Builds a shareable deep-link URL preserving unrelated flags (`theme`, `ingest`, `export`, etc.)
- * while updating `preset` and `item` cleanly.
+ * Builds a shareable deep-link URL preserving unrelated flags (`ingest`, `export`, etc.)
+ * while updating `preset`, `item`, and `theme` (`'light' | 'dark'`) cleanly.
  */
 export function buildDeepLinkUrl({
   currentHref,
   presetKey,
   itemId,
+  theme,
   clearRemoteUrl = false,
 }: BuildDeepLinkOptions): string {
   const url = new URL(currentHref);
@@ -217,6 +219,12 @@ export function buildDeepLinkUrl({
     url.searchParams.set('item', itemId);
   } else if (itemId === null) {
     url.searchParams.delete('item');
+  }
+
+  if (theme === 'light' || theme === 'dark') {
+    url.searchParams.set('theme', theme);
+  } else if (theme === null) {
+    url.searchParams.delete('theme');
   }
 
   return url.toString();
