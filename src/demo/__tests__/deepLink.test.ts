@@ -19,11 +19,53 @@ describe('Standalone Deep Linking (deepLink.ts)', () => {
     expect(resolvePresetKey('pas')).toBe('museumAtlas');
     expect(resolvePresetKey('iiif-wkt')).toBe('iiifWkt');
     expect(resolvePresetKey('linked-art')).toBe('linkedArt');
+    expect(resolvePresetKey('roman-nomisma')).toBe('romanNomisma');
+    expect(resolvePresetKey('nomisma')).toBe('romanNomisma');
+    expect(resolvePresetKey('roman')).toBe('romanNomisma');
+    expect(resolvePresetKey('ancient-egypt')).toBe('ancientEgypt');
+    expect(resolvePresetKey('egypt')).toBe('ancientEgypt');
     expect(resolvePresetKey('unknown-slug')).toBeNull();
 
     expect(getPresetSlug('historicEngland')).toBe('historic-england');
     expect(getPresetSlug('britishMuseum')).toBe('british-museum');
+    expect(getPresetSlug('romanNomisma')).toBe('roman-nomisma');
+    expect(getPresetSlug('ancientEgypt')).toBe('ancient-egypt');
     expect(resolvePresetKeyFromDatasetId('historic-england-heritage-timeline')).toBe('historicEngland');
+    expect(resolvePresetKeyFromDatasetId('roman-nomisma-world-timeline')).toBe('romanNomisma');
+    expect(resolvePresetKeyFromDatasetId('ancient-egypt-heritage-timeline')).toBe('ancientEgypt');
+  });
+
+  it('loads the 60-item Roman Nomisma and 40-item Ancient Egypt multi-modal presets cleanly', () => {
+    const romanBoot = parseDeepLinkBoot('?preset=roman-nomisma');
+    const romanData = romanBoot.props.initialData as { id: string; items: Array<{ start: number; media: { type: string; sourceUrl: string } }> };
+    expect(romanBoot.activePresetKey).toBe('romanNomisma');
+    expect(romanData.id).toBe('roman-nomisma-world-timeline');
+    expect(romanData.items).toHaveLength(60);
+
+    const romanTypes = new Set(romanData.items.map((it) => it.media.type));
+    expect(romanTypes).toEqual(new Set(['map', 'linked-art', 'iiif', '3d', 'av']));
+    expect(romanData.items.some((it) => it.media.sourceUrl.includes('nomisma.org/id/'))).toBe(true);
+    expect(romanData.items.some((it) => it.media.sourceUrl.includes('data.getty.edu/museum/collection/object/'))).toBe(true);
+    expect(romanData.items.some((it) => it.media.sourceUrl.includes('finds.org.uk'))).toBe(true);
+    for (let i = 1; i < romanData.items.length; i++) {
+      expect(romanData.items[i].start).toBeGreaterThanOrEqual(romanData.items[i - 1].start);
+    }
+
+    const egyptBoot = parseDeepLinkBoot('?preset=egypt');
+    const egyptData = egyptBoot.props.initialData as { id: string; items: Array<{ start: number; media: { type: string; sourceUrl: string } }> };
+    expect(egyptBoot.activePresetKey).toBe('ancientEgypt');
+    expect(egyptData.id).toBe('ancient-egypt-heritage-timeline');
+    expect(egyptData.items).toHaveLength(40);
+
+    const egyptTypes = new Set(egyptData.items.map((it) => it.media.type));
+    expect(egyptTypes).toEqual(new Set(['map', 'linked-art', 'iiif', '3d', 'av']));
+    expect(egyptData.items.some((it) => it.media.sourceUrl.includes('hatshepsut.glb'))).toBe(true);
+    expect(egyptData.items.some((it) => it.media.sourceUrl.includes('rosetta-stone-manifest.json'))).toBe(true);
+    expect(egyptData.items.some((it) => it.media.sourceUrl.includes('data.getty.edu/museum/collection/object/'))).toBe(true);
+    expect(egyptData.items.some((it) => it.media.sourceUrl.includes('nomisma.org/id/'))).toBe(true);
+    for (let i = 1; i < egyptData.items.length; i++) {
+      expect(egyptData.items[i].start).toBeGreaterThanOrEqual(egyptData.items[i - 1].start);
+    }
   });
 
   it('boots directly into a deep-linked preset, item, drawer, and read-only ingest lockdown', () => {

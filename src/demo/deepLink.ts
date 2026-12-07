@@ -10,6 +10,8 @@ import {
 } from '../data/presets';
 
 export const PRESET_CANONICAL_SLUGS: Record<PresetKey, string> = {
+  romanNomisma: 'roman-nomisma',
+  ancientEgypt: 'ancient-egypt',
   historicEngland: 'historic-england',
   britishMuseum: 'british-museum',
   museumAtlas: 'museum-atlas',
@@ -23,6 +25,18 @@ export const PRESET_CANONICAL_SLUGS: Record<PresetKey, string> = {
 };
 
 const PRESET_ALIAS_MAP: Record<string, PresetKey> = {
+  romannomisma: 'romanNomisma',
+  'roman-nomisma': 'romanNomisma',
+  roman_nomisma: 'romanNomisma',
+  roman: 'romanNomisma',
+  romans: 'romanNomisma',
+  nomisma: 'romanNomisma',
+
+  ancientegypt: 'ancientEgypt',
+  'ancient-egypt': 'ancientEgypt',
+  ancient_egypt: 'ancientEgypt',
+  egypt: 'ancientEgypt',
+
   historicengland: 'historicEngland',
   'historic-england': 'historicEngland',
   historic_england: 'historicEngland',
@@ -67,6 +81,8 @@ const PRESET_ALIAS_MAP: Record<string, PresetKey> = {
 };
 
 const DATASET_ID_TO_PRESET: Record<string, PresetKey> = {
+  'roman-nomisma-world-timeline': 'romanNomisma',
+  'ancient-egypt-heritage-timeline': 'ancientEgypt',
   'historic-england-heritage-timeline': 'historicEngland',
   'british-museum-history-timeline': 'britishMuseum',
   'museum-pas-micropasts-atlas': 'museumAtlas',

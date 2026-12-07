@@ -4,11 +4,15 @@ import { MUSEUM_PAS_ATLAS_DATASET } from './museumAtlasPreset';
 import { BRITISH_MUSEUM_TIMELINE_DATASET } from './britishMuseumPreset';
 import { HISTORIC_ENGLAND_TIMELINE_DATASET } from './historicEnglandPreset';
 import { EARLY_MONASTERIES_LINKED_PLACES_DATASET } from './earlyMonasteriesPreset';
+import { ROMAN_NOMISMA_TIMELINE_DATASET } from './romanNomismaPreset';
+import { ANCIENT_EGYPT_TIMELINE_DATASET } from './ancientEgyptPreset';
 
 export { MUSEUM_PAS_ATLAS_DATASET } from './museumAtlasPreset';
 export { BRITISH_MUSEUM_TIMELINE_DATASET } from './britishMuseumPreset';
 export { HISTORIC_ENGLAND_TIMELINE_DATASET } from './historicEnglandPreset';
 export { EARLY_MONASTERIES_LINKED_PLACES_DATASET } from './earlyMonasteriesPreset';
+export { ROMAN_NOMISMA_TIMELINE_DATASET } from './romanNomismaPreset';
+export { ANCIENT_EGYPT_TIMELINE_DATASET } from './ancientEgyptPreset';
 
 const SAMPLE_VTT_TRANSCRIPT = `WEBVTT
 
@@ -869,6 +873,8 @@ export type PresetKey =
   | 'britishMuseum'
   | 'historicEngland'
   | 'earlyMonasteries'
+  | 'romanNomisma'
+  | 'ancientEgypt'
   | 'iiif'
   | 'iiifWkt'
   | 'linkedArt'
@@ -881,6 +887,8 @@ export function loadPresetDataset(presetKey: PresetKey): ChronoDataset {
   if (presetKey === 'britishMuseum') return BRITISH_MUSEUM_TIMELINE_DATASET;
   if (presetKey === 'historicEngland') return HISTORIC_ENGLAND_TIMELINE_DATASET;
   if (presetKey === 'earlyMonasteries') return EARLY_MONASTERIES_LINKED_PLACES_DATASET;
+  if (presetKey === 'romanNomisma') return ROMAN_NOMISMA_TIMELINE_DATASET;
+  if (presetKey === 'ancientEgypt') return ANCIENT_EGYPT_TIMELINE_DATASET;
   if (presetKey === 'iiif') return ingestPayload(SAMPLE_RAW_PAYLOADS.iiif, { formatHint: 'iiif' });
   if (presetKey === 'iiifWkt') {
     return ingestPayload(SAMPLE_RAW_PAYLOADS.iiifWktNavPlace, { formatHint: 'iiif' });
@@ -906,6 +914,24 @@ export const DEMO_LOGO: ChronoLogoConfig = {
 };
 
 export const DEMO_PRESET_OPTIONS: ChronoPresetOption[] = [
+  {
+    id: 'romanNomisma',
+    badge: '60 ENTRIES · NOMISMA · GETTY · PAS',
+    accentClass: 'text-red-700 dark:text-red-300 border-red-500/40 bg-red-500/10',
+    title: 'Roman World — Nomisma.org, Getty, PAS & 3D (269 BCE–476 CE)',
+    description:
+      '60 curated entries harvested from Nomisma.org SPARQL (Roman emperors, mints & monetary reforms) augmented with live Getty Linked Art & IIIF, Portable Antiquities Scheme hoards (Frome, Hoxne, Crosby Garrett), MicroPasts 3D GLB scans, Wikipedia & Smarthistory/British Museum video.',
+    load: () => loadPresetDataset('romanNomisma'),
+  },
+  {
+    id: 'ancientEgypt',
+    badge: '40 ENTRIES · 3100 BCE–2025',
+    accentClass: 'text-amber-700 dark:text-amber-300 border-amber-500/40 bg-amber-500/10',
+    title: 'Ancient & Historical Egypt — Nile Valley, Museums & Linked Heritage',
+    description:
+      '40 multi-modal entries from the Narmer Palette & Giza to the Grand Egyptian Museum: MicroPasts/Cairo 3D GLBs (Hatshepsut, Cartonnage Coffin, Scarab EA74), Rosetta Stone/Getty Herakleides/Bodleian Fatimid IIIF, live Getty Linked Art, Nomisma Ptolemaic mints, UNESCO & video.',
+    load: () => loadPresetDataset('ancientEgypt'),
+  },
   {
     id: 'historicEngland',
     badge: '19 ENTRIES · 1882–2026',
