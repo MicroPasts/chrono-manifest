@@ -1,28 +1,6 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-@layer base {
-  html,
-  body,
-  #root {
-    height: 100%;
-    height: 100dvh;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    background-color: #f8fafc;
-    color: #0f172a;
-  }
-
-  html.dark,
-  html.dark body,
-  html.dark #root {
-    background-color: #020617;
-    color: #f1f5f9;
-  }
-}
-
 /* Adaptive Light & Dark MapLibre GL JS Popups */
 .chrono-popup .maplibregl-popup-content {
   background: rgba(255, 255, 255, 0.96);
@@ -33,7 +11,7 @@
   box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18);
   backdrop-filter: blur(10px);
 }
-html.dark .chrono-popup .maplibregl-popup-content {
+.dark .chrono-popup .maplibregl-popup-content {
   background: rgba(9, 13, 24, 0.95);
   color: #f1f5f9;
   border: 1px solid rgba(99, 102, 241, 0.45);
@@ -50,10 +28,10 @@ html.dark .chrono-popup .maplibregl-popup-content {
   color: #0f172a;
   background: rgba(226, 232, 240, 0.85);
 }
-html.dark .chrono-popup .maplibregl-popup-close-button {
+.dark .chrono-popup .maplibregl-popup-close-button {
   color: #94a3b8;
 }
-html.dark .chrono-popup .maplibregl-popup-close-button:hover {
+.dark .chrono-popup .maplibregl-popup-close-button:hover {
   color: #ffffff;
   background: rgba(51, 65, 85, 0.6);
 }
@@ -71,57 +49,57 @@ html.dark .chrono-popup .maplibregl-popup-close-button:hover {
   border-left-color: rgba(255, 255, 255, 0.96);
 }
 
-html.dark .chrono-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+.dark .chrono-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
   border-top-color: rgba(9, 13, 24, 0.95);
 }
-html.dark .chrono-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip {
+.dark .chrono-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip {
   border-bottom-color: rgba(9, 13, 24, 0.95);
 }
-html.dark .chrono-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+.dark .chrono-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip {
   border-right-color: rgba(9, 13, 24, 0.95);
 }
-html.dark .chrono-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+.dark .chrono-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip {
   border-left-color: rgba(9, 13, 24, 0.95);
 }
 
-/* High-contrast MapLibre Navigation & Attribution Controls (readable over Dark, Positron & Liberty) */
-.maplibregl-ctrl-group {
+/* High-contrast MapLibre Navigation & Attribution Controls (scoped inside ChronoManifest) */
+.chrono-manifest-root .maplibregl-ctrl-group {
   background: rgba(2, 6, 23, 0.94) !important;
   border: 1px solid rgba(100, 116, 139, 0.85) !important;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important;
   backdrop-filter: blur(8px);
 }
-.maplibregl-ctrl-group button {
+.chrono-manifest-root .maplibregl-ctrl-group button {
   background: transparent !important;
 }
-.maplibregl-ctrl-group button:hover {
+.chrono-manifest-root .maplibregl-ctrl-group button:hover {
   background: rgba(30, 41, 59, 0.95) !important;
 }
-.maplibregl-ctrl-group button + button {
+.chrono-manifest-root .maplibregl-ctrl-group button + button {
   border-top: 1px solid rgba(71, 85, 105, 0.85) !important;
 }
-.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+.chrono-manifest-root .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
   filter: invert(1) brightness(1.1);
 }
 
-.maplibregl-ctrl-attrib {
+.chrono-manifest-root .maplibregl-ctrl-attrib {
   background: rgba(2, 6, 23, 0.92) !important;
   color: #e2e8f0 !important;
   border: 1px solid rgba(100, 116, 139, 0.65);
   border-radius: 6px;
 }
-.maplibregl-ctrl-attrib a {
+.chrono-manifest-root .maplibregl-ctrl-attrib a {
   color: #93c5fd !important;
 }
-.maplibregl-ctrl-attrib a:hover {
+.chrono-manifest-root .maplibregl-ctrl-attrib a:hover {
   color: #ffffff !important;
   text-decoration: underline;
 }
-.maplibregl-ctrl-attrib-button {
+.chrono-manifest-root .maplibregl-ctrl-attrib-button {
   background-color: #f1f5f9 !important;
   filter: invert(1);
 }
-.maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button {
+.chrono-manifest-root .maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button {
   background-color: #e2e8f0 !important;
   filter: invert(1);
 }
@@ -140,13 +118,13 @@ html.dark .chrono-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip {
 .chrono-timeline-scroll::-webkit-scrollbar-thumb:hover {
   background: #4f46e5;
 }
-html.dark .chrono-timeline-scroll::-webkit-scrollbar-track {
+.dark .chrono-timeline-scroll::-webkit-scrollbar-track {
   background: #020617;
 }
-html.dark .chrono-timeline-scroll::-webkit-scrollbar-thumb {
+.dark .chrono-timeline-scroll::-webkit-scrollbar-thumb {
   background: #1e293b;
 }
-html.dark .chrono-timeline-scroll::-webkit-scrollbar-thumb:hover {
+.dark .chrono-timeline-scroll::-webkit-scrollbar-thumb:hover {
   background: #4f46e5;
 }
 
@@ -173,4 +151,28 @@ html.dark .chrono-timeline-scroll::-webkit-scrollbar-thumb:hover {
 .linked-art-host > * {
   height: 100% !important;
   min-height: 100% !important;
+}
+
+/* High-contrast keyboard focus indicators (WCAG 2.4.7 & 2.4.11) */
+.chrono-manifest-root :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #4f46e5;
+  outline-offset: 2px;
+  scroll-margin-top: 4rem;
+  scroll-margin-bottom: 1.5rem;
+}
+
+.chrono-manifest-root.dark :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline-color: #818cf8;
+}
+
+.chrono-manifest-root .chrono-map-marker:focus-visible {
+  outline: 3px solid #4f46e5;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.92), 0 4px 16px rgba(0, 0, 0, 0.65) !important;
+  z-index: 20;
+}
+
+.chrono-manifest-root.dark .chrono-map-marker:focus-visible {
+  outline-color: #a5b4fc;
+  box-shadow: 0 0 0 6px rgba(15, 23, 42, 0.95), 0 4px 16px rgba(0, 0, 0, 0.85) !important;
 }

@@ -1,4 +1,4 @@
-import type { ChronoDataset } from '../types';
+import type { ChronoDataset, ChronoLogoConfig, ChronoPresetOption } from '../types';
 import { ingestPayload } from '../adapters';
 import { MUSEUM_PAS_ATLAS_DATASET } from './museumAtlasPreset';
 
@@ -826,3 +826,101 @@ export function loadPresetDataset(presetKey: PresetKey): ChronoDataset {
   }
   return ingestPayload(SAMPLE_RAW_PAYLOADS.json, { formatHint: 'json' });
 }
+
+export const DEMO_LOGO: ChronoLogoConfig = {
+  src: 'https://micropasts.org/static/a6f6fbeb8c296b607de13a09a47603a7/cbcd2/MP_SOCIALMEDIA.webp',
+  alt: 'MicroPasts',
+  href: 'https://micropasts.org/',
+  width: 36,
+  height: 36,
+};
+
+export const DEMO_PRESET_OPTIONS: ChronoPresetOption[] = [
+  {
+    id: 'museumAtlas',
+    badge: '21 ENTRIES · MUSEUM & PAS',
+    accentClass: 'text-rose-700 dark:text-rose-300 border-rose-500/40 bg-rose-500/10',
+    title: 'Museum 3D, IIIF, MicroPasts & PAS Atlas',
+    description:
+      '21 curated entries (1600 BCE–2026): MicroPasts/Cairo/BM GLB scans, Bodleian/V&A/Wellcome/Rosetta IIIF, live Getty Linked Art & PAS finds.',
+    load: () => loadPresetDataset('museumAtlas'),
+  },
+  {
+    id: 'showcase',
+    badge: 'ALL 5 MODALITIES',
+    accentClass: 'text-indigo-700 dark:text-indigo-300 border-indigo-500/40 bg-indigo-500/10',
+    title: 'Mediterranean & London Showcase',
+    description:
+      'Synchronized tour combining IIIF v3, 3D GLB meshes, AV + WebVTT, CSV trench log, and Linked Art.',
+    load: () => loadPresetDataset('showcase'),
+  },
+  {
+    id: 'iiif',
+    badge: 'IIIF v3 ADAPTER',
+    accentClass: 'text-sky-700 dark:text-sky-300 border-sky-500/40 bg-sky-500/10',
+    title: 'IIIF v3 Archival Expedition Ledger',
+    description:
+      'Multi-canvas manifest with per-canvas navDate and GeoJSON navPlace Point/Polygon footprints.',
+    load: () => loadPresetDataset('iiif'),
+  },
+  {
+    id: 'iiifWkt',
+    badge: 'IIIF WKT navPlace',
+    accentClass: 'text-cyan-700 dark:text-cyan-300 border-cyan-500/40 bg-cyan-500/10',
+    title: 'Laocoön — IIIF v3 with WKT navPlace',
+    description:
+      'Live ImageService3 canvases (Getty Center & National Gallery of Art) parsed from WKT POLYGON & POINT navPlace.',
+    load: () => loadPresetDataset('iiifWkt'),
+  },
+  {
+    id: 'linkedArt',
+    badge: 'LINKED ART JSON-LD',
+    accentClass: 'text-amber-700 dark:text-amber-300 border-amber-500/40 bg-amber-500/10',
+    title: 'CIDOC-CRM Linked Art Collection',
+    description:
+      'Tests WKT POINT/POLYGON parsing and automatic routing to 3D GLB, IIIF, and Linked Art cards.',
+    load: () => loadPresetDataset('linkedArt'),
+  },
+  {
+    id: 'csv',
+    badge: 'CSV TABULAR ADAPTER',
+    accentClass: 'text-emerald-700 dark:text-emerald-300 border-emerald-500/40 bg-emerald-500/10',
+    title: 'British Archaeological Sites (CSV)',
+    description:
+      'Quoted CSV fields with automatic media type inference (.json → IIIF, .glb → 3D, .mp4 → AV).',
+    load: () => loadPresetDataset('csv'),
+  },
+  {
+    id: 'json',
+    badge: 'NORMALIZED JSON',
+    accentClass: 'text-violet-700 dark:text-violet-300 border-violet-500/40 bg-violet-500/10',
+    title: 'Direct TimelineItem[] Wrapper',
+    description:
+      'Tests direct normalized JSON ingestion with polygon footprints, IIIF, and 3D GLB items.',
+    load: () => loadPresetDataset('json'),
+  },
+];
+
+export const DEMO_PASTE_SAMPLES: Array<{ label: string; content: string }> = [
+  { label: 'IIIF', content: SAMPLE_RAW_PAYLOADS.iiif },
+  { label: 'IIIF WKT', content: SAMPLE_RAW_PAYLOADS.iiifWktNavPlace },
+  { label: 'Linked Art', content: SAMPLE_RAW_PAYLOADS.linkedArt },
+  { label: 'CSV', content: SAMPLE_RAW_PAYLOADS.csv },
+  { label: 'JSON', content: SAMPLE_RAW_PAYLOADS.json },
+];
+
+export const DEMO_SAMPLE_URLS: Array<{ label: string; url: string }> = [
+  { label: 'IIIF Cookbook Book', url: 'https://iiif.io/api/cookbook/recipe/0009-book-1/manifest.json' },
+  {
+    label: 'Bodleian Library MS (IIIF)',
+    url: 'https://iiif.bodleian.ox.ac.uk/iiif/manifest/e32a277e-91e2-4a6d-8ba6-cc4bad230410.json',
+  },
+  {
+    label: 'IIIF navPlace (Laocoön)',
+    url: 'https://iiif.io/api/cookbook/recipe/0240-navPlace-on-canvases/manifest.json',
+  },
+  {
+    label: 'IIIF ImageService3',
+    url: 'https://iiif.io/api/cookbook/recipe/0005-image-service/manifest.json',
+  },
+];

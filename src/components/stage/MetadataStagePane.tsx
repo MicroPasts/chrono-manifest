@@ -111,9 +111,10 @@ export const MetadataStagePane: React.FC<MetadataStagePaneProps> = ({
             <button
               type="button"
               onClick={onOpenProvenance}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/60 bg-indigo-600/10 dark:bg-indigo-500/20 px-3 py-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-200 transition hover:bg-indigo-600/20 dark:hover:bg-indigo-500/30"
+              aria-haspopup="dialog"
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-indigo-500/60 bg-indigo-600/10 dark:bg-indigo-500/20 px-3 py-1.5 text-xs font-medium text-indigo-800 dark:text-indigo-200 transition hover:bg-indigo-600/20 dark:hover:bg-indigo-500/30"
             >
-              <FileJson className="h-3.5 w-3.5" />
+              <FileJson className="h-3.5 w-3.5" aria-hidden="true" />
               Inspect Full Provenance &amp; Raw JSON
             </button>
 
@@ -122,10 +123,10 @@ export const MetadataStagePane: React.FC<MetadataStagePaneProps> = ({
                 href={item.media.sourceUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 transition hover:border-slate-400 dark:hover:border-slate-500 hover:text-slate-950 dark:hover:text-white"
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 transition hover:border-slate-400 dark:hover:border-slate-500 hover:text-slate-950 dark:hover:text-white"
               >
                 <span>Open Source URI</span>
-                <ExternalLink className="h-3.5 w-3.5" />
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             )}
           </div>
@@ -134,7 +135,7 @@ export const MetadataStagePane: React.FC<MetadataStagePaneProps> = ({
         {/* Structured Attribute Table */}
         {fields.length > 0 && (
           <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-sm">
-            <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/90 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/90 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
               Structured Archival Attributes
             </div>
             <dl className="divide-y divide-slate-200 dark:divide-slate-800/70">
@@ -143,7 +144,7 @@ export const MetadataStagePane: React.FC<MetadataStagePaneProps> = ({
                   key={row.key}
                   className="grid grid-cols-1 gap-1 px-4 py-2.5 sm:grid-cols-3 sm:gap-3"
                 >
-                  <dt className="font-mono text-[11px] font-medium text-slate-500 dark:text-slate-400 break-all">
+                  <dt className="font-mono text-[11px] font-medium text-slate-600 dark:text-slate-300 break-all">
                     {row.key}
                   </dt>
                   <dd className="text-xs text-slate-800 dark:text-slate-200 sm:col-span-2 break-words">

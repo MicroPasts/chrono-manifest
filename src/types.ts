@@ -1,3 +1,5 @@
+import type * as React from 'react';
+
 export type MediaType = 'iiif' | '3d' | 'av' | 'map' | 'linked-art';
 
 export type AppTheme = 'dark' | 'light';
@@ -51,8 +53,25 @@ export type InitialDataInput =
   | Record<string, any>
   | string;
 
+export interface ChronoPresetOption {
+  id: string;
+  badge: string;
+  title: string;
+  description: string;
+  accentClass?: string;
+  load: () => ChronoDataset;
+}
+
+export interface ChronoLogoConfig {
+  src: string;
+  alt?: string;
+  href?: string;
+  width?: number;
+  height?: number;
+}
+
 export interface ChronoManifestProps {
-  /** Initial dataset in any supported format: ChronoDataset, TimelineItem[], IIIF Manifest, Linked Art JSON-LD, or CSV string. */
+  /** Initial dataset in any supported format: ChronoDataset, TimelineItem[], IIIF Manifest, Linked Art JSON-LD, or CSV string. Defaults to a minimal empty dataset when omitted. */
   initialData?: InitialDataInput;
   /** Optional remote URL to fetch & ingest on mount (IIIF Manifest, Linked Art JSON-LD, CSV, or Normalized JSON). */
   initialUrl?: string;
@@ -70,6 +89,30 @@ export interface ChronoManifestProps {
   initialDrawerOpen?: boolean;
   /** Initial interface color theme ('dark' | 'light', default: 'dark'). */
   initialTheme?: AppTheme;
+  /** Optional preset datasets shown in a Presets tab inside the Ingestion Modal (none bundled by default in the npm library). */
+  presets?: ChronoPresetOption[];
+  /** Optional raw sample snippets shown as quick-fill buttons in the Paste tab of the Ingestion Modal. */
+  pasteSamples?: Array<{ label: string; content: string }>;
+  /** Optional quick-test CORS URLs shown in the Fetch URL tab of the Ingestion Modal. */
+  sampleUrls?: Array<{ label: string; url: string }>;
+  /** Optional brand logo displayed inside the 3D GLB viewer TopBar. */
+  logo?: ChronoLogoConfig | null;
+  /** Render full viewport (`h-dvh w-screen`, default: true). Set `false` when embedding inside a sized parent container (`h-full w-full`). */
+  fullViewport?: boolean;
+  /** Sync `.dark` class on `document.documentElement` when toggling theme (default: false when embedded, true in standalone app). */
+  syncDocumentTheme?: boolean;
+  /** Show the Ingest Data button & modal (default: true). */
+  showIngest?: boolean;
+  /** Show the Export JSON button in the header (default: true). */
+  showExport?: boolean;
+  /** Show the Light/Dark theme toggle in the header (default: true). */
+  showThemeToggle?: boolean;
+  /** Optional custom controls rendered inside the top header action bar (e.g., a demo tour launcher). */
+  headerActions?: React.ReactNode;
+  /** Optional custom class name on the outer ChronoManifest container. */
+  className?: string;
+  /** Optional inline styles on the outer ChronoManifest container. */
+  style?: React.CSSProperties;
   /** Callback fired whenever an item is selected from the timeline, map, scrub, stage, or AV player. */
   onSelectItem?: (item: TimelineItem, source: SelectSource) => void;
   /** Callback fired whenever the active dataset changes (via props or the Ingestion Modal). */

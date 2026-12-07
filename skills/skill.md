@@ -1,41 +1,55 @@
 ---
 name: chronomanifest-stitcher
-description: Stitches together a synchronized, multi-modal ChronoManifest web application combining MapLibre GL JS (OpenFreeMap API-key-free vector tiles), a sliding Tailwind CSS v4 timeline with Light/Dark theming, @micropasts/iiif-viewer, @micropasts/glb-model-viewer, @micropasts/linked-art-viewer, @micropasts/provenance-timeline, AV players with WebVTT captions, multi-source data ingestion (IIIF Presentation 2/3 with GeoJSON & WKT navPlace, CSV, Normalized JSON, and Linked Art JSON-LD), incremental timeline building, JSON export, and GitHub Pages static builds.
+description: Stitches together a production-grade, WCAG 2.1 AA accessible, multi-modal ChronoManifest React component library (@micropasts/chrono-manifest) and standalone GitHub Pages demo combining MapLibre GL JS (OpenFreeMap API-key-free vector tiles), a sliding Tailwind CSS v4 timeline with Light/Dark theming, @micropasts/iiif-viewer, @micropasts/glb-model-viewer, @micropasts/linked-art-viewer, @micropasts/provenance-timeline, AV players with WebVTT captions, multi-source ingestion (IIIF 2/3 + GeoJSON/WKT navPlace, Linked Art JSON-LD, CSV, Normalized JSON), JSON export, Driver.js demo tour, auto-synced README-to-docs pages, and a full Vitest + Testing Library + axe-core test suite.
 ---
 
-# ChronoManifest Multi-Modal Application Stitcher
+# ChronoManifest Multi-Modal Application & Component Library Stitcher
 
-Use this skill when asked to build, scaffold, or integrate a spatio-temporal archival viewer ("ChronoManifest") that synchronizes a sliding timeline and MapLibre map with MicroPasts cultural heritage viewers (`@micropasts/iiif-viewer`, `@micropasts/glb-model-viewer`, `@micropasts/linked-art-viewer`, `@micropasts/provenance-timeline`), Audio/Video streams, and heterogeneous cultural heritage data sources (IIIF Manifests, CSV, Normalized JSON, Linked Art JSON-LD).
+Use this skill when asked to build, scaffold, extend, audit, or package a spatio-temporal archival viewer (**ChronoManifest** / `@micropasts/chrono-manifest`) that ships BOTH:
+
+1. A **lean, publishable public npm React component library** (`dist/chrono-manifest.js`, `dist/chrono-manifest.css`, `dist/**/*.d.ts`) starting with minimal empty state (`EMPTY_DATASET`), zero bundled demo datasets, scoped CSS, and full prop-driven overrideability.
+2. A **standalone interactive demo & auto-synced documentation site** (`docs/index.html` + `docs/guide/`) with curated cultural heritage presets (including a 21-entry Museum 3D / IIIF / MicroPasts / Portable Antiquities Scheme Atlas), a responsive **Driver.js** walkthrough tour, and multi-page HTML docs synced automatically from `README.md`.
 
 ---
 
-## 1. Core Architecture, Layout & Theming Contract
+## 1. Core Architecture, Library vs. Demo Separation & Theming Contract
 
-Always structure the application as a full-viewport (`h-dvh w-screen overflow-hidden flex flex-col`, using dynamic viewport height `100dvh` + `viewport-fit=cover` and `pb-[env(safe-area-inset-bottom)]` on the timeline footer so mobile browser bars never clip the bottom timeline) Tailwind CSS v4 workspace supporting synchronized **Light and Dark themes**, divided into three zones:
+### A. Library vs. Demo Separation (Zero Demo Bloat in `dist/`)
+- **Library Entrypoint (`src/index.ts` + `vite.lib.config.ts` + `tsconfig.build.json`):**
+  - Default `initialData` to `EMPTY_DATASET` (`items: []`), `presets = []`, `pasteSamples = []`, `sampleUrls = []`, `logo = null`, `syncDocumentTheme = false`.
+  - Never import `src/data/*`, `src/demo/*`, `driver.js`, or `axe-core` from `src/App.tsx` or `src/index.ts`.
+  - Exclude `src/data/**`, `src/demo/**`, `src/main.tsx`, `src/test/**`, and `src/**/__tests__/**` in `tsconfig.build.json`.
+  - Keep `react` and `react-dom` in `peerDependencies` (`^18.0.0 || ^19.0.0`) and externalize them (plus `@micropasts/*`, `maplibre-gl`, `three`, `lucide-react`) in `vite.lib.config.ts`.
+  - Keep `src/index.css` strictly scoped to `.chrono-manifest-root` (never set global `html, body, #root { overflow: hidden }` in library CSS—put page-shell rules in `src/demo.css` for the standalone demo only).
+  - Package metadata (`package.json`): `"author": "Daniel Pett"`, `"publishConfig": { "access": "public" }`, `"exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/chrono-manifest.js" }, "./style.css": "./dist/chrono-manifest.css" }`, `"files": ["dist", "README.md", "LICENSE.md"]`, `"prepublishOnly": "npm test && npm run build:lib"`.
+- **Standalone Demo & GitHub Pages Shell (`src/main.tsx` + `src/demo.css` + `vite.config.ts`):**
+  - Passes `DEFAULT_SHOWCASE_DATASET`, `DEMO_PRESET_OPTIONS` (all 7 presets including the 21-entry Museum/PAS Atlas), `DEMO_PASTE_SAMPLES`, `DEMO_SAMPLE_URLS`, `DEMO_LOGO`, `fullViewport={true}`, `syncDocumentTheme={true}`, and custom `headerActions` (**Docs** link `./guide/index.html` + Driver.js **Tour** launcher).
+  - Supports URL query configuration (`?url=` / `?manifest=` / `?data=`, `?format=`, `?title=`, `?subtitle=`, `?item=`, `?filter=`, `?theme=`, `?tour=1|0`) and `window.__CHRONOMANIFEST_CONFIG__`.
+
+### B. Three-Zone Layout & Responsive Mobile Contract
+Structure `<ChronoManifest />` as a flexible Tailwind CSS v4 container (`h-dvh w-screen` when `fullViewport={true}`, or `h-full w-full min-h-[540px]` when `fullViewport={false}`), using dynamic viewport height (`100dvh`) + `viewport-fit=cover` + `pb-[env(safe-area-inset-bottom)]` on the timeline footer so mobile browser bars never clip the bottom timeline:
 
 - **Tailwind CSS v4 Class-Based Dark Mode:**
   - Declare `@custom-variant dark (&:where(.dark, .dark *));` in `src/index.css`.
-  - Default to `'dark'`, persist user choice in `localStorage` (`chronomanifest:theme`), toggle `.dark` on `document.documentElement`, and propagate the active `theme` (`'dark' | 'light'`) into every embedded viewer (`IIIFViewer.setTheme`, `GlbModelViewer`, `LinkedArtViewer.setTheme`, `ProvenanceTimeline.setTheme`, and MapLibre basemap/popups).
-
+  - Toggle `.dark` on `.chrono-manifest-root` (and on `document.documentElement` ONLY when `syncDocumentTheme={true}`), persist in `localStorage` (`chronomanifest:theme`), and propagate `theme` (`'dark' | 'light'`) into `IIIFViewer.setTheme`, `<glb-model-viewer>`, `LinkedArtViewer.setTheme`, `ProvenanceTimeline.setTheme`, and MapLibre basemaps/popups.
 1. **Top Header Bar (`h-14 shrink-0`):**
-   - Application title, record count badge, active dataset subtitle, live active-item modality badge (`IIIF | 3D | AV | CSV | LINKED-ART | MAP`), Light/Dark theme toggle button, **Ingest Data** modal trigger, **Export JSON** download button, and toggle button for the slide-over **Manifest & Provenance Summary Drawer**.
+   - Brand, record count, dataset title/subtitle, active modality badge, optional `headerActions` slot, Light/Dark theme toggle (`showThemeToggle`), **Ingest Data** button (`showIngest`), **Export JSON** button (`showExport`), and **Manifest & Provenance** drawer toggle (`aria-expanded`, `aria-controls`).
 2. **Split-Screen Main Stage (`flex-1 min-h-0 overflow-hidden lg:grid lg:grid-cols-12`):**
-   - **Mobile & Tablet (`< lg`) Graceful Tab Switcher:** Never stack the Polymorphic Media Stage and MapLibre map vertically inside a fixed `h-screen` grid on small screens (which squishes the map into an unusable sliver). Instead, render a compact `lg:hidden` segmented **Media Stage | Spatial Map** tab bar so each panel occupies 100% of the main stage height when active, and trigger `map.resize()` + `map.jumpTo(activeItem.location)` (and `window.dispatchEvent(new Event('resize'))` for media viewers) when toggling panes.
-   - **Left/Center Polymorphic Media Stage (`lg:col-span-7`):** Dynamically switches or mounts the active renderer based on `item.media.type`:
+   - **Mobile & Tablet (`< lg`) Graceful Tab Switcher:** Never stack the Media Stage and MapLibre map vertically inside a fixed viewport (which squishes the map to a sliver). Render an accessible `lg:hidden` segmented `role="tablist"` (**Media Stage | Spatial Map**) with `ArrowLeft`/`ArrowRight` keyboard switching so each panel occupies 100% height when active, calling `map.resize()` + `map.jumpTo(activeItem.location)` and dispatching `window.dispatchEvent(new Event('resize'))` on toggle.
+   - **Left/Center Polymorphic Media Stage (`lg:col-span-7`):**
      - `iiif` → `@micropasts/iiif-viewer`
      - `3d` → `@micropasts/glb-model-viewer`
-     - `linked-art` → tabbed pane combining `@micropasts/linked-art-viewer` (Graph/Tree/JSON/N-Quads), `@micropasts/provenance-timeline` (chain of custody & gap detection), and a structured Summary Card
-     - `av` → HTML5 `<video>`/`<audio>` with WebVTT `<track>` captions, `#t=start,end` fragment seeking, and interactive transcript cues
+     - `linked-art` → tabbed `LinkedArtStagePane` (`@micropasts/linked-art-viewer` + `@micropasts/provenance-timeline` + Summary Card)
+     - `av` → HTML5 `<video>`/`<audio>` + WebVTT `<track>` captions + `#t=start,end` fragment seeking + interactive transcript cues
      - `map` / CSV → structured archival metadata card
-   - **Right Spatial Stage (`lg:col-span-5`):** Live MapLibre GL JS instance with OpenFreeMap API-key-free vector basemaps (`Dark`, `Positron`, `Liberty`), 2.5D pitch toggle (`55°` vs `0°`), full-stage **Fullscreen** toggle (`Maximize` / `Minimize`), distinct **Fit Bounds** button (`LocateFixed` — never use a 4-corner bracket icon next to Fullscreen), chronological `LineString` trajectory, clickable site `Polygon` footprints, color-coded DOM markers, and adaptive light/dark popups.
-3. **Bottom Sliding Timeline (`h-52 shrink-0`):**
-   - Transport controls (`Prev`, `Auto-Play` guided tour, `Next`), media-type filter pills with live counts, zoom `-`/`+` scale controls, fixed center indigo playhead needle, dynamic decade/year ruler ticks, duration bars (`start` to `end`) with AV progress overlay, and staggered event cards with pointer drag-to-scroll inertia physics.
+     - Empty state → clean onboarding prompt with quick **Ingest Data** action
+   - **Right Spatial Stage (`lg:col-span-5`):** MapLibre GL JS with API-key-free **OpenFreeMap** vector basemaps (`Dark`, `Positron`, `Liberty`), 2.5D pitch toggle (`55°` vs `0°`), fullscreen toggle (`Maximize`/`Minimize`), fit-bounds (`LocateFixed`), chronological `LineString` trajectory, clickable `Polygon` footprints, accessible color-coded DOM marker buttons, and adaptive Light/Dark popups.
+3. **Bottom Sliding Timeline (`h-[220px] sm:h-52 shrink-0`):**
+   - Transport controls (`Previous`, `Guided Tour` auto-play, `Next`), media-type filter pills with live counts, zoom scale controls (`50%`–`800%`), fixed center indigo playhead needle, dynamic BCE–CE ruler ticks, duration bars (`start`–`end`) with AV progress overlay, pointer drag inertia physics, and keyboard track navigation (`ArrowLeft`, `ArrowRight`, `Home`, `End`).
 
 ---
 
-## 2. Normalized `TimelineItem`, `ChronoDataset` & `ChronoManifestProps` Schema
-
-All ingested data (IIIF, CSV, JSON, Linked Art) MUST be normalized into this unified TypeScript structure before rendering:
+## 2. Normalized Data Schema & `ChronoManifestProps`
 
 ```ts
 export type MediaType = 'iiif' | '3d' | 'av' | 'map' | 'linked-art';
@@ -45,22 +59,16 @@ export type SelectSource = 'timeline' | 'scrub' | 'map' | 'stage' | 'av';
 export interface TimelineItem {
   id: string;
   title: string;
-  displayDate: string;          // Human-readable date or range (e.g., "1889 – 1894")
-  start: number;                // Unix timestamp in milliseconds
+  displayDate: string;          // e.g. "950 BCE", "1889 – 1894"
+  start: number;                // Unix timestamp (ms; negative for BCE)
   end?: number;                 // Optional end timestamp (ms) for duration bars
   summary?: string;
-  location?: {
-    lng: number;
-    lat: number;
-    zoom?: number;
-    pitch?: number;
-    bearing?: number;
-  };
+  location?: { lng: number; lat: number; zoom?: number; pitch?: number; bearing?: number };
   footprint?: number[][];       // Optional GeoJSON Polygon ring [[lng, lat], ...]
   media: {
     type: MediaType;
-    sourceUrl: string;          // IIIF Manifest URL, .glb/.gltf URL, AV URL, or Linked Art URI
-    targetId?: string;          // Specific IIIF Canvas ID, #xywh region, or #t=start,end fragment
+    sourceUrl: string;
+    targetId?: string;          // IIIF Canvas ID, #xywh region, or #t=start,end fragment
     rights?: string;
     requiredStatement?: string;
     vttUrl?: string;
@@ -68,7 +76,7 @@ export interface TimelineItem {
     posterUrl?: string;
     mimeType?: string;
   };
-  raw?: Record<string, any>;    // Original source payload for Provenance Drawer, 3D paradata & Linked Art viewers
+  raw?: Record<string, any>;    // Original payload for Provenance Drawer, 3D paradata & Linked Art viewers
 }
 
 export interface ChronoDataset {
@@ -79,10 +87,8 @@ export interface ChronoDataset {
   items: TimelineItem[];
 }
 
-export type InitialDataInput = ChronoDataset | TimelineItem[] | Record<string, any> | string;
-
 export interface ChronoManifestProps {
-  initialData?: InitialDataInput;
+  initialData?: ChronoDataset | TimelineItem[] | Record<string, any> | string;
   initialUrl?: string;
   formatHint?: 'auto' | 'iiif' | 'linked-art' | 'csv' | 'json';
   title?: string;
@@ -91,116 +97,121 @@ export interface ChronoManifestProps {
   initialFilter?: MediaType | 'all';
   initialDrawerOpen?: boolean;
   initialTheme?: AppTheme;
+  presets?: ChronoPresetOption[];
+  pasteSamples?: Array<{ label: string; content: string }>;
+  sampleUrls?: Array<{ label: string; url: string }>;
+  logo?: ChronoLogoConfig | null;
+  fullViewport?: boolean;
+  syncDocumentTheme?: boolean;
+  showIngest?: boolean;
+  showExport?: boolean;
+  showThemeToggle?: boolean;
+  headerActions?: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
   onSelectItem?: (item: TimelineItem, source: SelectSource) => void;
   onDatasetChange?: (dataset: ChronoDataset) => void;
   onError?: (error: Error) => void;
 }
 ```
 
-### Instantiation & Bootstrapping
-- Provide `resolveInitialDataset(initialData, fallbackDataset, options)` so `<ChronoManifest initialData={...} />` normalizes any of the four formats synchronously before first render without flashing the fallback preset.
-- Keep all interactive controls (**Ingest Data** modal, **Export JSON**, **Manifest & Provenance** drawer) active even when instantiated with props.
-- In `src/main.tsx`, support standalone URL query params (`?manifest=` / `?url=` / `?data=`, `?format=`, `?title=`, `?subtitle=`, `?item=`, `?filter=`, `?theme=`) and `window.__CHRONOMANIFEST_CONFIG__` so static GitHub Pages deployments can be configured via URL or inline script.
+Use `resolveInitialDataset(initialData, EMPTY_DATASET, options)` to normalize any format synchronously before first render.
 
 ---
 
-## 3. Component Integration Rules (`@micropasts/*` & MapLibre)
+## 3. Viewer Integration Rules (`@micropasts/*` & MapLibre)
 
-### A. `@micropasts/iiif-viewer` Integration
-- Import `IIIFViewer` from `@micropasts/iiif-viewer` and instantiate `new IIIFViewer(containerEl, options)` inside a persistent `IIIFStagePane`.
-- Pass `theme`, `height: '100%'`, `showUrlInput: false`, `showSidebar: false`, and OpenFreeMap `mapStyle` / `baseMaps`.
-- When `item.media.type === 'iiif'`:
-  - Call `viewer.loadManifest(item.media.sourceUrl)` (skip re-fetch when the same manifest URL is already loaded).
-  - If `loadManifest()` fails and `item.raw.__rawManifest` exists (pasted inline manifest), fall back to `viewer.setManifest(item.raw.__rawManifest)`.
-  - Parse `item.media.targetId` into canvas URI + optional `#xywh=x,y,w,h` spatial selector and call `viewer.goToCanvas(canvasIndex, xywh ? { focusRegion: xywh } : undefined)`.
-  - Use `onManifestLoad(parsedManifest, raw)` to populate the slide-over **Manifest & Provenance Summary Drawer** with live `label`, `summary`, `rights`, `attribution`, and `metadata`.
-  - Sync theme changes via `viewer.setTheme(theme)`.
-- Always verify sample IIIF manifests include a real CORS-enabled IIIF Image API tile service (`info.json`), e.g. Bodleian Library (`e32a277e-91e2-4a6d-8ba6-cc4bad230410.json`), IIIF Cookbook `0009-book-1`, `0005-image-service`, or `0240-navPlace-on-canvases` (avoid static-PNG-only recipes like `0001-mvm-image`).
-
-### B. `@micropasts/glb-model-viewer` Integration
-- Import `defineGlbModelViewer` from `@micropasts/glb-model-viewer/web-component` to register the Shadow-DOM `<glb-model-viewer>` custom element (preventing Tailwind CSS collisions with the host app).
-- Configure via `el.setAttribute('model-url', sourceUrl)` and `el.props = { modelUrl, title, subtitle, initialTheme, initialBackground, showHeader: true, showBottomToolbar: true, showScaleBar: true, showParadata: true, desktopRailControls: true, knownMaxDimensionMm, paradata, logo, onLoad }`.
-  - Note: `logo` renders inside the viewer's built-in `TopBar`, so set `showHeader: true` when displaying a brand logo.
-- Dock ChronoManifest's Camera presets (`Top`, `Isometric`, `Detail`), Wireframe, and Lighting toggles in a `shrink-0` bar **above** the `<glb-model-viewer>` container (rather than floating over `top-3 left-3`) so they never overlap the TopBar or logo.
-- **React 19 / StrictMode Unmount Safety:** `<glb-model-viewer>` creates an internal React root in `connectedCallback()` and calls `reactRoot.unmount()` synchronously in `disconnectedCallback()`. In `useEffect` cleanup, NEVER clear `wrapper.innerHTML = ''` synchronously—instead hide `el.style.display = 'none'` and defer `el.remove()` inside `window.setTimeout(() => { if (el.isConnected) el.remove(); }, 0)` so the nested root unmounts safely after React finishes committing.
-- Attach a `ResizeObserver` and dispatch `window.dispatchEvent(new Event('resize'))` when switching from hidden to visible so the WebGL canvas resizes cleanly.
-
-### C. `@micropasts/linked-art-viewer` & `@micropasts/provenance-timeline` Integration
-- Import `LinkedArtViewer` + `@micropasts/linked-art-viewer/style.css` and `ProvenanceTimeline` + `@micropasts/provenance-timeline/style.css` (add TypeScript declarations in `src/types/micropasts.d.ts` since neither package ships `.d.ts` files).
-- Strip internal `__*` keys (such as `__sourceFormat`) via `extractCleanLinkedArtJson(item)` before passing data to `setData()`, falling back to `loadUrl(sourceUrl)` when only a URI is provided.
-- **Dedicated `LinkedArtStagePane` (`media.type === 'linked-art'`):** Mount three tabs wired to `chronomanifest:select`:
-  1. **Linked Art Graph** (`@micropasts/linked-art-viewer` — D3 force-directed CIDOC-CRM graph, Node Inspector, collapsible tree, raw JSON, RDF N-Quads).
-  2. **Provenance Timeline** (`@micropasts/provenance-timeline` — `produced_by` → `changed_ownership_through` → `current_owner` with `showGaps: true`).
-  3. **Summary Card** (`MetadataStagePane`).
-- **Provenance Drawer Integration:** Whenever ANY active item contains Linked Art JSON-LD in `item.raw` (even if its primary stage routed to `3d`, `iiif`, or `av`), embed `@micropasts/provenance-timeline` directly in the drawer alongside an **Open Linked Art Graph Modal** button powered by `new LinkedArtViewer(host, { modal: true, ... })`.
-- Sync theme changes via `viewer.setTheme(theme)` and `timeline.setTheme(theme)`.
-
-### D. MapLibre GL JS Resilience, OpenFreeMap Layers & Accessible Controls
-- Use **API-key-free OpenFreeMap vector styles** (no API key, no registration, 3D buildings in 2.5D mode):
-  - Dark: `https://tiles.openfreemap.org/styles/dark`
-  - Positron (Light): `https://tiles.openfreemap.org/styles/positron`
-  - Liberty (OSM + 3D buildings): `https://tiles.openfreemap.org/styles/liberty`
-- Import `maplibre-gl` as a namespace (`import * as maplibregl from 'maplibre-gl'`) and explicitly bind the worker URL so it works in Vite dev, production, and GitHub Pages subpaths:
-  ```ts
-  import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-  maplibregl.setWorkerUrl(
-    typeof window !== 'undefined'
-      ? new URL(maplibreWorkerUrl, window.location.href).href
-      : maplibreWorkerUrl,
-  );
-  ```
-- Pass `collectResourceTiming: false` and `transformRequest: (url: string) => ({ url })` to prevent sandboxed `blob:` iframe `SecurityError`.
-- Re-attach custom GeoJSON trajectory & footprint sources/layers on `map.on('style.load')` whenever the basemap switches.
-- **Accessible Contrast Over Light & Dark Basemaps:**
-  - Never use low-opacity pastel pills (`bg-indigo-500/20 text-indigo-200`) over map tiles—they become unreadable on `Positron` and `Liberty`. Use high-opacity `bg-slate-950/95 text-slate-100 border-slate-600/90` for inactive HUD controls and solid `bg-indigo-600 text-white border-indigo-400` for active toggles (`Dark`/`Positron`/`Liberty`, `2.5D · 55°`, `Fullscreen`).
-  - Style `.maplibregl-ctrl-group`, `.maplibregl-ctrl-attrib`, and `.maplibregl-ctrl-attrib a` with high-contrast dark surfaces and light text; on `.maplibregl-ctrl-attrib-button` use a light background (`#f1f5f9`) with `filter: invert(1)` so its dark SVG `i` icon inverts cleanly to white-on-dark.
-- Target the full `<section>` wrapper for **Fullscreen** (`requestFullscreen` / `webkitRequestFullscreen`) and call `map.resize()` on `fullscreenchange`.
+1. **`@micropasts/iiif-viewer` (`IIIFStagePane.tsx`):**
+   - Mount once (`new IIIFViewer(host, { theme, height: '100%', showUrlInput: false, showSidebar: false, mapStyle, baseMaps, onManifestLoad })`).
+   - Load via `loadManifest(sourceUrl)`, fall back to `setManifest(raw.__rawManifest)` for inline pasted manifests, navigate `#xywh=` regions via `goToCanvas(idx, { focusRegion })`, sync theme via `setTheme(theme)`, and expose `role="status"` loading / `role="alert"` error overlays.
+   - Use CORS-enabled IIIF Image API manifests (e.g., Bodleian, British Museum/V&A/Wellcome, IIIF Cookbook `0009-book-1`, `0005-image-service`, `0240-navPlace-on-canvases`).
+2. **`@micropasts/glb-model-viewer` (`GlbStagePane.tsx`):**
+   - Register Shadow-DOM custom element via `defineGlbModelViewer()` from `@micropasts/glb-model-viewer/web-component`.
+   - Dock Camera presets (`Top`, `Isometric`, `Detail`), `Wireframe: On/Off`, and `Lighting: Studio/Bright` in a `shrink-0` `role="toolbar"` **above** the `<glb-model-viewer>` mount so controls never overlap its TopBar or logo.
+   - **React 19 StrictMode Unmount Safety:** Never clear `wrapper.innerHTML = ''` synchronously during cleanup; hide `el.style.display = 'none'` and defer `el.remove()` via `window.setTimeout(..., 0)` so the custom element's internal React root unmounts safely after React finishes committing.
+3. **`@micropasts/linked-art-viewer` & `@micropasts/provenance-timeline` (`LinkedArtStagePane.tsx` & `ProvenanceDrawer.tsx`):**
+   - Provide ambient `.d.ts` declarations in `src/types/micropasts.d.ts`.
+   - Strip internal `__*` fields via `extractCleanLinkedArtJson(item)` before calling `setData()` (fallback to `loadUrl()`).
+   - Embed `@micropasts/provenance-timeline` and a modal-mode `LinkedArtViewer` trigger inside `ProvenanceDrawer` for ANY record carrying Linked Art JSON-LD, even when its main stage routes to `3d`, `iiif`, or `av`.
+4. **MapLibre GL JS (`SpatialMap.tsx`):**
+   - Use OpenFreeMap API-key-free vector styles (`dark`, `positron`, `liberty`).
+   - Bind worker URL explicitly in `src/main.tsx` (`maplibregl.setWorkerUrl(new URL(maplibreWorkerUrl, window.location.href).href)`).
+   - Pass `collectResourceTiming: false` and `transformRequest: (url) => ({ url })` for sandbox resilience; re-sync GeoJSON layers on `map.on('style.load')`.
+   - Enforce high-contrast HUD controls (`bg-slate-950/95 text-slate-100` inactive, solid `bg-indigo-600 text-white` active) over both light and dark basemaps.
 
 ---
 
-## 4. Data Ingestion Adapters, Incremental Building & Export
+## 4. Data Ingestion, Curated 21-Entry Museum/PAS Atlas & Export
 
-Implement modular, pure-TypeScript adapters in `src/adapters/`:
-
-1. **IIIF Presentation 2.0 & 3.0 (`parseIIIF`):**
-   - Extract `navDate` (fallback to `metadata` date fields) and `navPlace` via `extractNavPlaceSpatial()`, supporting **both GeoJSON-LD** (`Point`, `Polygon`, `MultiPolygon`, `LineString`, `Feature`, `FeatureCollection`) **and WKT `navPlace`** (direct WKT string, `wkt`, `defined_by`, `properties.wkt`, or `features[].defined_by`). Store extracted WKT in `raw.navPlaceWkt` for display in the Provenance Drawer.
-   - Map each Canvas to a `TimelineItem` with `media.type = 'iiif'` and `media.targetId = canvas.id` (or `#xywh=` annotation target).
-2. **Linked Art JSON-LD (`parseLinkedArt`):**
-   - Detect `@context` containing `linked.art` or CIDOC-CRM types (`HumanMadeObject`, `Activity`, `DigitalObject`, `Place`, etc.); support single objects, arrays, `orderedItems`, and `@graph`.
-   - Extract title (`_label` / `identified_by` `Name`), timespan (`begin_of_the_begin` / `end_of_the_end`), spatial (`took_place_at` / `current_location` WKT `defined_by` or GeoJSON), and route media (`iiif.io/api/presentation` → `iiif`, `model/gltf-binary` or `.glb`/`.gltf` → `3d`, `audio/*`/`video/*` → `av`, else `linked-art`).
-3. **CSV Tabular Data (`parseCSV`):**
-   - RFC-4180 quoted CSV parser with case-insensitive header aliases (`id`, `title`, `start`, `end`, `lat`, `lng`, `type`, `url`/`sourceUrl`, `targetId`, `summary`, `footprint`/`wkt`, `rights`, `requiredStatement`). Infer `media.type` from `type` or URL extension; tag `raw.__sourceFormat = 'csv'`.
-4. **Normalized JSON (`parseNormalizedJSON`) & Flexible Dates (`parseFlexibleDate`):**
-   - Accept `TimelineItem[]` or `{ title, subtitle?, items }` with ISO dates, plain years, year ranges (`"1889 – 1894"`), BCE years (`"450 BCE"`), and epoch ms.
-5. **Incremental Multi-Modal Timeline Building (`IngestionModal`):**
-   - Provide a **`Replace` / `Append`** toggle across **Paste Set**, **Fetch URL**, **Add Item**, and **Upload** so curators can combine multiple IIIF manifests, Linked Art records, CSV files, and single resources incrementally (deduplicating IDs and re-sorting chronologically).
-   - Provide an **Add Item** single-resource builder form supporting auto-detected URL types, start/end dates, lat/lng, and WKT `POINT`/`POLYGON`.
-6. **Timeline JSON Export (`src/adapters/export.ts`):**
-   - Provide `buildExportableDataset()`, `serializeTimelineJSON(dataset, { pretty?, includeRaw? })`, and `downloadTimelineJSON(dataset, { filename?, pretty?, includeRaw? })` that sort items chronologically, strip internal `__rawManifest` caches, and round-trip cleanly back through `ingestPayload()`. Wire to an **Export JSON** button in the top header bar.
+1. **Adapters (`src/adapters/`):**
+   - `parseIIIF` — Presentation 2/3, `navDate`, GeoJSON + WKT `navPlace` (`raw.navPlaceWkt`), `#xywh=` annotation targets.
+   - `parseLinkedArt` — CIDOC-CRM single objects, arrays, `orderedItems`, `@graph`, `identified_by`, WKT `defined_by`, automatic media routing (`iiif` / `3d` / `av` / `linked-art`).
+   - `parseCSV` — RFC-4180 parser with UTF-8 BOM stripping, escaped quotes, case-insensitive headers, WKT footprints, and URL-extension media inference.
+   - `parseNormalizedJSON` & `parseFlexibleDate` — ISO, plain years, ranges (`"1889 – 1894"`), BCE (`"1470 BCE"`), epoch ms.
+2. **Incremental Multi-Modal Building (`IngestionModal.tsx`):**
+   - **Replace / Append** mode toggle across **Paste Set**, **Fetch URL**, **Add Item**, and **Upload** (deduplicating IDs and re-sorting chronologically).
+   - Hide the **Presets** tab automatically when `presets` is empty (library default).
+3. **21-Entry Museum 3D, IIIF, MicroPasts & PAS Atlas (`src/data/museumAtlasPreset.ts` + `public/examples/museum-pas-atlas.chronomanifest.json`):**
+   - Combines verified museum `.glb` scans (Hatshepsut, Cairo garlanded coffin, Erechtheion Caryatid, British Museum scarab EA74, statue of A'a), live IIIF manifests (Rosetta Stone, V&A, Bodleian, Wellcome, Laocoön WKT `navPlace`), live Getty Museum Linked Art JSON-LD endpoints, Portable Antiquities Scheme & MicroPasts Arreton Down Hoard records, and synchronized AV.
+4. **Timeline JSON Export (`src/adapters/export.ts`):**
+   - `buildExportableDataset()`, `serializeTimelineJSON()`, and `downloadTimelineJSON()` sort chronologically, strip `__rawManifest`, and round-trip cleanly back through `ingestPayload()`.
 
 ---
 
 ## 5. Bidirectional Event Bus (Loop Prevention)
 
-Synchronize all components via `window` custom events (`chronomanifest:select` carrying `{ item, source }` and `chronomanifest:av-progress` carrying `{ itemId, currentTime, duration, progress }`), where `source` is `'timeline' | 'scrub' | 'map' | 'stage' | 'av'`:
+Synchronize views via `window` custom events (`chronomanifest:select` with `{ item, source }` and `chronomanifest:av-progress` with `{ itemId, currentTime, duration, progress }`):
 
-- `source !== 'map'`: Call `map.flyTo({ center: [lng, lat], zoom, pitch, bearing })` and open the MapLibre Popup.
-- `source === 'map'`: Smoothly center the timeline track on the selected card (`viewport.scrollTo({ behavior: 'smooth' })`) without calling `map.flyTo` again.
-- `source === 'scrub'`: Update the active stage viewer and map without re-triggering timeline scroll.
-- `chronomanifest:av-progress`: Advance the timeline playhead proportionally across the active AV item's duration bar without interrupting `<audio>`/`<video>` playback.
+- `source !== 'map'` → `map.flyTo(...)` + open MapLibre Popup.
+- `source === 'map'` → smooth-scroll timeline to active card without re-calling `map.flyTo`.
+- `source === 'scrub'` → update stage & map without re-scrolling timeline or spamming polite screen-reader live regions.
+- `chronomanifest:av-progress` → advance AV duration progress bar without interrupting playback.
 
 ---
 
-## 6. Vite, Testing & GitHub Pages Build Checklist
+## 6. Accessibility Contract (WCAG 2.1 AA & WAI-ARIA 1.2)
 
-When scaffolding or maintaining a Vite/React/TypeScript ChronoManifest project:
+All library components MUST uphold these accessibility guarantees:
 
-1. **Prevent `browserslist` Sandbox `EPERM` 500 Errors:**
-   - Add `"browserslist": ["last 2 versions", "not dead"]` to `package.json` AND configure `react({ babel: { browserslistConfigFile: false } })` in `vite.config.ts` so `vite:react-babel` never walks up past the project root.
-2. **Prevent MapLibre Worker & OpenSeadragon ESM Errors in Vite Dev:**
-   - Configure `optimizeDeps: { exclude: ['maplibre-gl', '@micropasts/iiif-viewer'], include: ['openseadragon', 'three'] }` in `vite.config.ts` so MapLibre and IIIF worker URLs stay intact while UMD/CJS `openseadragon` is pre-bundled with a valid ESM `default` export.
-3. **GitHub Pages Static Deployment Scripts:**
-   - Add `"build:docs": "tsc && vite build --base=./ --outDir docs --emptyOutDir && touch docs/.nojekyll"` and `"preview:docs": "vite preview --outDir docs"` to `package.json`.
-4. **Automated Verification:**
-   - Write Vitest unit tests covering `parseIIIF` (v2, v3, GeoJSON & WKT `navPlace`), `parseLinkedArt` (WKT & media routing), `parseCSV`, `parseNormalizedJSON`, `resolveInitialDataset`, `serializeTimelineJSON` round-tripping, and all built-in sample presets.
-   - Verify `npm test`, `npm run build`, and `npm run build:docs` all pass with zero TypeScript or bundler errors.
+1. **WAI-ARIA Tooltip Pattern (`src/components/Tooltip.tsx`, exported from `src/index.ts`):**
+   - Opens on both pointer hover and keyboard focus; stays open while hovering the tooltip bubble (120ms close buffer); links via `aria-describedby` to `role="tooltip"`; never traps focus; dismisses on `Escape` (stopping propagation so ancestor dialogs stay open) without moving focus away from the trigger. Never rely on raw `title` attributes as the sole tooltip or accessible label.
+2. **Dialog Focus Management (`src/hooks/useFocusTrap.ts`):**
+   - Apply to `IngestionModal` and `ProvenanceDrawer` (`role="dialog"`, `aria-modal="true"`, `aria-labelledby`): moves focus inside on open, cycles `Tab`/`Shift+Tab` inside the dialog, closes on `Escape`, and restores focus to the triggering control on close.
+3. **ARIA Roles, States & Non-Spammy Live Regions:**
+   - `GlbStagePane`: `role="toolbar"`, `role="group"` (`3D camera presets`), `aria-pressed` on camera presets / wireframe / lighting toggles, non-color state text (`Wireframe: On/Off`, `Lighting: Studio/Bright`), `role="region"` viewport label, and polite `role="status" aria-live="polite"` announcements.
+   - `SlidingTimeline`: `aria-label` on all icon buttons, `aria-pressed` on Guided Tour & filter pills (`role="group"`), `aria-current="true"` on active card, focusable track (`tabIndex={0}`, `ArrowLeft`/`ArrowRight`/`Home`/`End`), polite status announcer.
+   - `SpatialMap`: accessible `aria-label` + `aria-pressed` on DOM marker buttons, high-contrast `.chrono-map-marker:focus-visible` ring, polite live announcements for basemap / 2.5D / fit-bounds.
+   - WAI-ARIA `tablist`/`tab`/`tabpanel` with `ArrowLeft`/`ArrowRight` keyboard switching across `IngestionModal`, `LinkedArtStagePane`, and mobile Stage/Map tabs.
+   - Explicit `htmlFor`/`id` form labels, keyboard-reachable `sr-only` file upload input (never `display: none`), `role="alert"` on error banners, `tabIndex={0}` on scrollable `<pre>` blocks, and explicit `aria-hidden="true"` on decorative icons.
+4. **Focus Visibility, Contrast & Target Sizes:**
+   - Scoped `.chrono-manifest-root :focus-visible` high-contrast outline (`#4f46e5` light / `#818cf8` dark, `2px solid`, `outline-offset: 2px`, `scroll-margin-top: 4rem`), text contrast ≥ 4.5:1 (≥ 3:1 non-text/UI), and interactive hit targets ≥ 24×24 CSS px (`min-h-6`/`min-h-7`/`min-h-8`).
+
+---
+
+## 7. Interactive Demo Tour (Driver.js) & Auto-Synced README Documentation Site
+
+1. **Driver.js Demo Walkthrough (`src/demo/tour.ts`, `driver.js` in `devDependencies` only):**
+   - 8-step tour anchored to `data-tour="..."` landmarks (`stage-pane`, `map-pane` on desktop or `mobile-switcher` on `< lg` mobile, `timeline`, `timeline-filters`, `ingest-button`, `provenance-button`, `export-button`).
+   - Styled in `src/demo.css` via `.chrono-driver-popover` for both Light and Dark themes.
+   - Auto-starts once on first visit (`localStorage` key `chronomanifest:demo-tour-seen:v1`), respects `?tour=1` / `?tour=0`, and replays anytime via the **Tour** header button.
+2. **README-Driven Multi-Page Documentation (`scripts/build-docs-pages.mjs` → `docs/guide/`):**
+   - Zero-dependency Node ESM generator parses `README.md` dynamically at top-level `## ` sections (ignoring `#` inside fenced code blocks) into linked HTML pages (`docs/guide/index.html`, per-section `.html` pages, `docs.css`, `docs.js`, and `search-index.json`), sharing `chronomanifest:theme`, supporting instant `/` search, copy-code buttons, TOC, prev/next pagination, and pruning deleted sections automatically.
+   - **Auto-Sync Hooks:**
+     - **Vite Dev & Build Plugin (`vite.config.ts`):** Watches `README.md` during `npm run dev`, regenerates `docs/guide/` on every save, serves `/guide/*` live alongside the dev app, and regenerates `docs/guide/` on `closeBundle`.
+     - **Scripts (`package.json`):** `"docs:sync": "node scripts/build-docs-pages.mjs"` and `"build:docs": "tsc && vite build --base=./ --outDir docs --emptyOutDir && node scripts/build-docs-pages.mjs && touch docs/.nojekyll"`.
+     - **GitHub Actions (`.github/workflows/sync-docs.yml`):** Automatically runs `npm run docs:sync` and commits updated `docs/guide/` pages whenever `README.md` is pushed to `main`.
+
+---
+
+## 8. Vite, Testing & Release Verification Checklist
+
+1. **Prevent `browserslist` Sandbox `EPERM` Errors:** Set `"browserslist": ["last 2 versions", "not dead"]` in `package.json` and `babel: { browserslistConfigFile: false }` in `vite.config.ts`, `vite.lib.config.ts`, and `vitest.config.ts`.
+2. **Prevent MapLibre Worker & OpenSeadragon ESM Issues:** Configure `optimizeDeps: { exclude: ['maplibre-gl', '@micropasts/iiif-viewer'], include: ['openseadragon', 'three'] }` in `vite.config.ts`.
+3. **Avoid `vitest.config.ts` / `vite.config.ts` Pitfalls:**
+   - Do not put `#!/usr/bin/env node` on line 1 of `.mjs` helper scripts imported by `vite.config.ts` (esbuild config bundling fails on mid-bundle shebangs).
+   - In `vitest.config.ts`, set `process.env.VITEST_SKIP_INSTALL_CHECKS ??= '1'` so `jsdom` resolves locally without walking parent directories in restricted sandboxes.
+   - Keep `@testing-library/jest-dom` compatible with Vitest 3 (`^6.x`).
+4. **Full Verification Suite (must all pass with 0 errors):**
+   - `npm test` — Vitest + Testing Library + `axe-core` suite covering utils, all adapters, JSON export round-trips, event bus, stage/timeline components, IngestionModal, full `ChronoManifest` integration, Driver.js tour, WCAG 2.1 AA / `axe-core` accessibility audits, and README-to-docs generator sync/pruning.
+   - `rm -rf dist && npm run build:lib && npm pack --dry-run` — verify clean `dist/` JS, CSS, and `.d.ts` output with zero demo data, test files, `driver.js`, `axe-core`, or `docs/` leaked into the npm tarball.
+   - `npm run build:docs` — verify full `tsc`, GitHub Pages demo (`docs/index.html`), synced multi-page guide (`docs/guide/`), and `docs/.nojekyll`.

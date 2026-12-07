@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  EMPTY_DATASET,
+  ingestFromUrl,
   ingestPayload,
   parseCSV,
   parseFlexibleDate,
@@ -227,5 +229,130 @@ describe('ChronoManifest Ingestion Adapters', () => {
     // Verify JSON export round-trip
     const roundTripped = ingestPayload(serializeTimelineJSON(atlas));
     expect(roundTripped.items).toHaveLength(21);
+  });
+
+  it('defaults to minimal EMPTY_DATASET in library mode when initialData is omitted', () => {
+    const empty = resolveInitialDataset(undefined);
+    expect(empty.id).toBe(EMPTY_DATASET.id);
+    expect(empty.items).toHaveLength(0);
+
+    const titled = resolveInitialDataset(undefined, undefined, { title: 'My Museum Viewer' });
+    expect(titled.title).toBe('My Museum Viewer');
+    expect(titled.items).toHaveLength(0);
+  });
+
+  it('handles IIIF manifest without canvases and extracts #xywh annotation target selectors', () => {
+    const noCanvas = parseIIIF({
+      '@context': 'http://iiif.io/api/presentation/3/context.json',
+      id: 'https://example.org/manifest-empty.json',
+      type: 'Manifest',
+      label: { en: ['Manifest Without Canvases'] },
+      navDate: '1905-01-01T00:00:00Z',
+    });
+    expect(noCanvas.items).toHaveLength(1);
+    expect(noCanvas.items[0].title).toBe('Manifest Without Canvases');
+
+    const withXywh = parseIIIF({
+      '@context': 'http://iiif.io/api/presentation/3/context.json',
+      id: 'https://example.org/manifest-anno.json',
+      type: 'Manifest',
+      label: { en: ['Annotated Plate'] },
+      items: [
+        {
+          id: 'https://example.org/canvas/1',
+          type: 'Canvas',
+          label: { en: ['Detail Canvas'] },
+          annotations: [
+            {
+              type: 'AnnotationPage',
+              items: [
+                {
+                  type: 'Annotation',
+                  target: 'https://example.org/canvas/1#xywh=10,20,300,400',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    expect(withXywh.items[0].media.targetId).toBe(
+      'https://example.org/canvas/1#xywh=10,20,300,400',
+    );
+    expect(() => parseIIIF({ type: 'NotAManifest' })).toThrow();
+  });
+
+  it('handles Linked Art @graph, orderedItems, and identified_by Name extraction', () => {
+    const graphDs = parseLinkedArt({
+      '@context': 'https://linked.art/ns/v1/linked-art.json',
+      '@graph': [
+        {
+          id: 'https://example.org/obj/1',
+          type: 'HumanMadeObject',
+          identified_by: [{ type: 'Name', content: 'Named via identified_by' }],
+          current_location: {
+            type: 'Place',
+            geometry: { type: 'Point', coordinates: [2.3382, 48.8678] },
+          },
+          timespan: { begin_of_the_begin: '1880-01-01T00:00:00Z' },
+        },
+      ],
+    });
+    expect(graphDs.items).toHaveLength(1);
+    expect(graphDs.items[0].title).toBe('Named via identified_by');
+    expect(graphDs.items[0].location).toMatchObject({ lng: 2.3382, lat: 48.8678 });
+
+    const orderedDs = parseLinkedArt({
+      '@context': 'https://linked.art/ns/v1/linked-art.json',
+      _label: 'Ordered Linked Art Set',
+      orderedItems: [
+        {
+          id: 'https://example.org/obj/2',
+          type: 'Activity',
+          _label: 'Field Excavation',
+          timespan: { begin_of_the_begin: '1901-01-01T00:00:00Z' },
+        },
+      ],
+    });
+    expect(orderedDs.title).toBe('Field Excavation');
+    expect(() => parseLinkedArt({ foo: 'bar' })).toThrow();
+  });
+
+  it('handles CSV BOM, escaped quotes, WKT/JSON footprints, and rejects invalid CSV', () => {
+    const csvWithBom =
+      '\uFEFFID,Label,Year,Latitude,Longitude,WKT,Summary\r\n' +
+      'r1,"Site ""Alpha"", Trench 1",1910,51.5,-0.12,"POLYGON((-0.13 51.49, -0.11 51.49, -0.11 51.51, -0.13 51.51, -0.13 51.49))","Notes, with ""quotes"""';
+    const ds = parseCSV(csvWithBom);
+    expect(ds.items).toHaveLength(1);
+    expect(ds.items[0].title).toBe('Site "Alpha", Trench 1');
+    expect(ds.items[0].summary).toBe('Notes, with "quotes"');
+    expect(ds.items[0].footprint).toHaveLength(5);
+
+    expect(() => parseCSV('title,start')).toThrow();
+    expect(() => parseCSV('foo,bar\n1,2')).toThrow();
+  });
+
+  it('fetches and normalizes remote URLs via ingestFromUrl and surfaces HTTP errors', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      text: async () => SAMPLE_RAW_PAYLOADS.csv,
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const ds = await ingestFromUrl('https://example.org/data/sites.csv', 'csv');
+    expect(ds.format).toBe('csv');
+    expect(ds.items).toHaveLength(4);
+    expect(ds.title).toBe('sites');
+
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      status: 404,
+      statusText: 'Not Found',
+      text: async () => '',
+    });
+    await expect(ingestFromUrl('https://example.org/missing.json')).rejects.toThrow(/404/);
+    await expect(ingestFromUrl('   ')).rejects.toThrow(/valid URL/i);
+
+    vi.unstubAllGlobals();
   });
 });

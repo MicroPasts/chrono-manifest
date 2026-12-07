@@ -10,8 +10,12 @@ import {
   type MediaType,
   type TimelineItem,
 } from './types';
-import { DEFAULT_SHOWCASE_DATASET } from './data/presets';
-import { downloadTimelineJSON, ingestFromUrl, resolveInitialDataset } from './adapters';
+import {
+  EMPTY_DATASET,
+  downloadTimelineJSON,
+  ingestFromUrl,
+  resolveInitialDataset,
+} from './adapters';
 import { emitChronoSelect, onChronoSelect } from './events';
 import { HeaderBar } from './components/HeaderBar';
 import { PolymorphicStage } from './components/PolymorphicStage';
@@ -44,6 +48,18 @@ export function App({
   initialFilter = 'all',
   initialDrawerOpen = false,
   initialTheme,
+  presets,
+  pasteSamples,
+  sampleUrls,
+  logo = null,
+  fullViewport = true,
+  syncDocumentTheme = false,
+  showIngest = true,
+  showExport = true,
+  showThemeToggle = true,
+  headerActions,
+  className = '',
+  style,
   onSelectItem,
   onDatasetChange,
   onError,
@@ -65,20 +81,22 @@ export function App({
   });
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
+    if (syncDocumentTheme && typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+    }
     try {
       window.localStorage.setItem('chronomanifest:theme', theme);
     } catch {
       // Ignore storage restrictions
     }
-  }, [theme]);
+  }, [theme, syncDocumentTheme]);
 
   const [bootError, setBootError] = useState<string | null>(null);
   const [urlLoading, setUrlLoading] = useState<boolean>(Boolean(initialUrl));
 
   const [dataset, setDataset] = useState<ChronoDataset>(() => {
     try {
-      return resolveInitialDataset(initialData, DEFAULT_SHOWCASE_DATASET, {
+      return resolveInitialDataset(initialData, EMPTY_DATASET, {
         formatHint,
         title,
         subtitle,
@@ -87,7 +105,7 @@ export function App({
       const errorObj = err instanceof Error ? err : new Error(String(err));
       setBootError(errorObj.message);
       onError?.(errorObj);
-      return DEFAULT_SHOWCASE_DATASET;
+      return EMPTY_DATASET;
     }
   });
 
@@ -99,6 +117,7 @@ export function App({
   const [ingestOpen, setIngestOpen] = useState<boolean>(false);
   const [mobilePane, setMobilePane] = useState<'stage' | 'map'>('stage');
   const [liveIiifManifest, setLiveIiifManifest] = useState<ParsedManifest | null>(null);
+  const [globalAnnouncement, setGlobalAnnouncement] = useState<string>('');
 
   // Ensure MapLibre, OpenSeadragon, Three.js, and D3 recalculate canvas size on mobile pane toggle
   useEffect(() => {
@@ -128,7 +147,7 @@ export function App({
     }
     if (initialData === undefined) return;
     try {
-      const next = resolveInitialDataset(initialData, DEFAULT_SHOWCASE_DATASET, {
+      const next = resolveInitialDataset(initialData, EMPTY_DATASET, {
         formatHint,
         title,
         subtitle,
@@ -182,6 +201,11 @@ export function App({
     return onChronoSelect(({ item, source }) => {
       setActiveItem(item);
       onSelectItemRef.current?.(item, source);
+      if (source !== 'scrub') {
+        setGlobalAnnouncement(
+          `Selected ${getItemBadgeKind(item)} record: ${item.title} (${item.displayDate}).`,
+        );
+      }
     });
   }, []);
 
@@ -244,41 +268,62 @@ export function App({
     setLiveIiifManifest(manifest);
   }, []);
 
+  const sizeClasses = fullViewport ? 'h-dvh w-screen' : 'h-full w-full min-h-[540px]';
+
   return (
-    <div className="h-dvh w-screen overflow-hidden flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors">
+    <div
+      style={style}
+      className={`chrono-manifest-root ${theme === 'dark' ? 'dark' : ''} ${sizeClasses} overflow-hidden flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors ${className}`}
+    >
       {/* Zone 1: Top Header Bar (h-14 shrink-0) */}
       <HeaderBar
         dataset={dataset}
         activeItem={activeItem}
         drawerOpen={drawerOpen}
         theme={theme}
+        showIngest={showIngest}
+        showExport={showExport}
+        showThemeToggle={showThemeToggle}
+        headerActions={headerActions}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
         onToggleDrawer={() => setDrawerOpen((prev) => !prev)}
         onOpenIngest={() => setIngestOpen(true)}
         onExportJson={() => downloadTimelineJSON(dataset)}
       />
 
+      {/* Global polite live announcer for record & dataset updates (avoids scrub drag spam) */}
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {globalAnnouncement}
+      </div>
+
       {/* Non-blocking status banners for initialUrl loading or initialData/URL errors */}
       {urlLoading && (
-        <div className="flex shrink-0 items-center justify-center gap-2 border-b border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-950/60 px-4 py-1.5 text-xs text-indigo-800 dark:text-indigo-200">
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-600 dark:text-indigo-400" />
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex shrink-0 items-center justify-center gap-2 border-b border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-950/60 px-4 py-1.5 text-xs text-indigo-800 dark:text-indigo-200"
+        >
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
           <span>Fetching and normalizing dataset from {initialUrl}…</span>
         </div>
       )}
 
       {bootError && (
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-rose-200 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-950/70 px-4 py-1.5 text-xs text-rose-800 dark:text-rose-200">
+        <div
+          role="alert"
+          className="flex shrink-0 items-center justify-between gap-2 border-b border-rose-200 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-950/70 px-4 py-1.5 text-xs text-rose-800 dark:text-rose-200"
+        >
           <div className="flex items-center gap-2 min-w-0">
-            <AlertCircle className="h-3.5 w-3.5 shrink-0 text-rose-600 dark:text-rose-400" />
+            <AlertCircle className="h-3.5 w-3.5 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
             <span className="truncate">Initial data error: {bootError}</span>
           </div>
           <button
             type="button"
             onClick={() => setBootError(null)}
-            className="rounded p-0.5 text-rose-600 dark:text-rose-300 hover:bg-rose-200/60 dark:hover:bg-rose-900/60"
+            className="flex min-h-6 min-w-6 items-center justify-center rounded p-1 text-rose-700 dark:text-rose-300 hover:bg-rose-200/60 dark:hover:bg-rose-900/60"
             aria-label="Dismiss error"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
       )}
@@ -287,20 +332,34 @@ export function App({
       <div
         role="tablist"
         aria-label="Mobile workspace view"
+        data-tour="mobile-switcher"
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const next = mobilePane === 'stage' ? 'map' : 'stage';
+            setMobilePane(next);
+            setGlobalAnnouncement(next === 'map' ? 'Switched to Spatial Map view.' : 'Switched to Media Stage view.');
+          }
+        }}
         className="lg:hidden shrink-0 grid grid-cols-2 gap-1 border-b border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900/90 p-1.5"
       >
         <button
+          id="chrono-mobile-tab-stage"
           type="button"
           role="tab"
           aria-selected={mobilePane === 'stage'}
-          onClick={() => setMobilePane('stage')}
-          className={`flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+          aria-controls="chrono-stage-panel"
+          onClick={() => {
+            setMobilePane('stage');
+            setGlobalAnnouncement('Switched to Media Stage view.');
+          }}
+          className={`flex min-h-8 items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
             mobilePane === 'stage'
               ? 'bg-indigo-600 text-white shadow-sm'
               : 'bg-white/80 dark:bg-slate-950/70 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'
           }`}
         >
-          <Layers className="h-3.5 w-3.5" />
+          <Layers className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Media Stage</span>
           {activeItem && (
             <span
@@ -316,23 +375,28 @@ export function App({
         </button>
 
         <button
+          id="chrono-mobile-tab-map"
           type="button"
           role="tab"
           aria-selected={mobilePane === 'map'}
-          onClick={() => setMobilePane('map')}
-          className={`flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+          aria-controls="chrono-map-panel"
+          onClick={() => {
+            setMobilePane('map');
+            setGlobalAnnouncement('Switched to Spatial Map view.');
+          }}
+          className={`flex min-h-8 items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
             mobilePane === 'map'
               ? 'bg-indigo-600 text-white shadow-sm'
               : 'bg-white/80 dark:bg-slate-950/70 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'
           }`}
         >
-          <MapIcon className="h-3.5 w-3.5" />
+          <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Spatial Map</span>
           <span
             className={`rounded px-1.5 py-0.25 font-mono text-[10px] ${
               mobilePane === 'map'
                 ? 'bg-white/20 text-white'
-                : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                : 'bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
             }`}
           >
             {filteredItems.filter((it) => it.location).length}
@@ -344,6 +408,8 @@ export function App({
       <main className="flex-1 min-h-0 overflow-hidden lg:grid lg:grid-cols-12">
         {/* Left/Center Polymorphic Media Stage (lg:col-span-7) */}
         <div
+          id="chrono-stage-panel"
+          data-tour="stage-pane"
           className={`min-h-0 h-full w-full overflow-hidden lg:col-span-7 lg:block ${
             mobilePane === 'stage' ? 'block' : 'hidden'
           }`}
@@ -351,13 +417,18 @@ export function App({
           <PolymorphicStage
             activeItem={activeItem}
             theme={theme}
+            logo={logo}
+            showIngestAction={showIngest}
             onManifestLoaded={handleManifestLoaded}
             onOpenProvenance={() => setDrawerOpen(true)}
+            onOpenIngest={() => setIngestOpen(true)}
           />
         </div>
 
         {/* Right Spatial Stage (lg:col-span-5) */}
         <div
+          id="chrono-map-panel"
+          data-tour="map-pane"
           className={`min-h-0 h-full w-full overflow-hidden lg:col-span-5 lg:block ${
             mobilePane === 'map' ? 'block' : 'hidden'
           }`}
@@ -390,11 +461,16 @@ export function App({
       />
 
       {/* Multi-Source Dataset Ingestion Modal */}
-      <IngestionModal
-        open={ingestOpen}
-        onClose={() => setIngestOpen(false)}
-        onDatasetLoaded={handleDatasetLoaded}
-      />
+      {showIngest && (
+        <IngestionModal
+          open={ingestOpen}
+          onClose={() => setIngestOpen(false)}
+          onDatasetLoaded={handleDatasetLoaded}
+          presets={presets}
+          pasteSamples={pasteSamples}
+          sampleUrls={sampleUrls}
+        />
+      )}
     </div>
   );
 }

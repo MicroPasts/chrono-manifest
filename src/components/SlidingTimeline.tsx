@@ -14,6 +14,7 @@ import {
   type TimelineItem,
 } from '../types';
 import { emitChronoSelect, onAvProgress, onChronoSelect } from '../events';
+import { Tooltip } from './Tooltip';
 
 interface SlidingTimelineProps {
   allItems: TimelineItem[];
@@ -47,6 +48,7 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
   const [isAutoPlaying, setIsAutoPlaying] = useState<boolean>(false);
   const [playheadDateLabel, setPlayheadDateLabel] = useState<string>('');
   const [avProgressMap, setAvProgressMap] = useState<Record<string, number>>({});
+  const [timelineStatus, setTimelineStatus] = useState<string>('');
 
   // Refs for drag physics and loop prevention
   const isProgrammaticScrollRef = useRef<boolean>(false);
@@ -383,8 +385,37 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
     setIsAutoPlaying(false);
     const current = activeIdx >= 0 ? activeIdx : 0;
     const nextIdx = (current + delta + filteredItems.length) % filteredItems.length;
-    lastScrubbedIdRef.current = filteredItems[nextIdx].id;
-    emitChronoSelect(filteredItems[nextIdx], 'timeline');
+    const nextItem = filteredItems[nextIdx];
+    lastScrubbedIdRef.current = nextItem.id;
+    emitChronoSelect(nextItem, 'timeline');
+    setTimelineStatus(
+      `Record ${nextIdx + 1} of ${filteredItems.length}: ${nextItem.title} (${nextItem.displayDate}).`,
+    );
+  };
+
+  const handleTrackKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (filteredItems.length === 0) return;
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      handleStep(1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      handleStep(-1);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setIsAutoPlaying(false);
+      const first = filteredItems[0];
+      lastScrubbedIdRef.current = first.id;
+      emitChronoSelect(first, 'timeline');
+      setTimelineStatus(`First record: ${first.title} (${first.displayDate}).`);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      setIsAutoPlaying(false);
+      const last = filteredItems[filteredItems.length - 1];
+      lastScrubbedIdRef.current = last.id;
+      emitChronoSelect(last, 'timeline');
+      setTimelineStatus(`Last record: ${last.title} (${last.displayDate}).`);
+    }
   };
 
   // Counts per media filter pill
@@ -399,54 +430,89 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
   return (
     <footer
       aria-label="Synchronized Sliding Timeline"
+      data-tour="timeline"
       className="h-[220px] sm:h-52 shrink-0 flex flex-col border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 pb-[env(safe-area-inset-bottom)] select-none transition-colors"
     >
+      {/* Polite live announcer for timeline navigation, filter, and zoom changes */}
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {timelineStatus}
+      </div>
+
       {/* Top Timeline Controls Bar */}
-      <div className="h-10 shrink-0 flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800/80 px-3 bg-slate-100/90 dark:bg-slate-900/70">
+      <div
+        role="toolbar"
+        aria-label="Timeline navigation, filters, and zoom"
+        className="h-10 shrink-0 flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800/80 px-3 bg-slate-100/90 dark:bg-slate-900/70"
+      >
         {/* Transport Controls */}
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => handleStep(-1)}
-            disabled={filteredItems.length === 0}
-            title="Previous record"
-            className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 transition hover:border-slate-400 dark:hover:border-slate-500 hover:text-slate-950 dark:hover:text-white disabled:opacity-40"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
+          <Tooltip content="Previous record" placement="top" align="start">
+            <button
+              type="button"
+              onClick={() => handleStep(-1)}
+              disabled={filteredItems.length === 0}
+              aria-label="Previous record"
+              className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 transition hover:border-slate-400 dark:hover:border-slate-500 hover:text-slate-950 dark:hover:text-white disabled:opacity-40"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </Tooltip>
 
-          <button
-            type="button"
-            onClick={() => setIsAutoPlaying((p) => !p)}
-            disabled={filteredItems.length <= 1}
-            title={isAutoPlaying ? 'Pause guided tour' : 'Start auto-play guided tour'}
-            className={`flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition disabled:opacity-40 ${
-              isAutoPlaying
-                ? 'border-indigo-500 bg-indigo-600 text-white'
-                : 'border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-slate-400 dark:hover:border-slate-500 hover:text-slate-950 dark:hover:text-white'
-            }`}
+          <Tooltip
+            content={isAutoPlaying ? 'Pause guided timeline tour' : 'Start auto-play guided timeline tour'}
+            placement="top"
           >
-            {isAutoPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            <span className="hidden sm:inline">{isAutoPlaying ? 'Touring' : 'Guided Tour'}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() =>
+                setIsAutoPlaying((p) => {
+                  const next = !p;
+                  setTimelineStatus(next ? 'Guided timeline tour started.' : 'Guided timeline tour paused.');
+                  return next;
+                })
+              }
+              disabled={filteredItems.length <= 1}
+              aria-pressed={isAutoPlaying}
+              aria-label={isAutoPlaying ? 'Pause guided tour' : 'Start auto-play guided tour'}
+              className={`flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition disabled:opacity-40 ${
+                isAutoPlaying
+                  ? 'border-indigo-500 bg-indigo-600 text-white'
+                  : 'border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-slate-400 dark:hover:border-slate-500 hover:text-slate-950 dark:hover:text-white'
+              }`}
+            >
+              {isAutoPlaying ? (
+                <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">{isAutoPlaying ? 'Touring' : 'Guided Tour'}</span>
+            </button>
+          </Tooltip>
 
-          <button
-            type="button"
-            onClick={() => handleStep(1)}
-            disabled={filteredItems.length === 0}
-            title="Next record"
-            className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 transition hover:border-slate-400 dark:hover:border-slate-500 hover:text-slate-950 dark:hover:text-white disabled:opacity-40"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
+          <Tooltip content="Next record" placement="top">
+            <button
+              type="button"
+              onClick={() => handleStep(1)}
+              disabled={filteredItems.length === 0}
+              aria-label="Next record"
+              className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 transition hover:border-slate-400 dark:hover:border-slate-500 hover:text-slate-950 dark:hover:text-white disabled:opacity-40"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </Tooltip>
 
-          <span className="ml-1 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+          <span className="ml-1 font-mono text-[11px] text-slate-700 dark:text-slate-300">
             {filteredItems.length > 0 ? `${Math.max(1, activeIdx + 1)} / ${filteredItems.length}` : '0 / 0'}
           </span>
         </div>
 
         {/* Media-Type Filter Pills */}
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-1">
+        <div
+          role="group"
+          aria-label="Filter timeline by media type"
+          data-tour="timeline-filters"
+          className="flex items-center gap-1 overflow-x-auto no-scrollbar py-1"
+        >
           {FILTER_OPTIONS.map((opt) => {
             const count = counts[opt.id] ?? 0;
             const active = activeFilter === opt.id;
@@ -455,45 +521,69 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
               <button
                 key={opt.id}
                 type="button"
-                onClick={() => onFilterChange(opt.id)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition ${
+                aria-pressed={active}
+                onClick={() => {
+                  onFilterChange(opt.id);
+                  setTimelineStatus(`Filtered timeline to ${opt.label} (${count} records).`);
+                }}
+                className={`flex min-h-6 shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition ${
                   active
-                    ? 'border-indigo-500 bg-indigo-600/15 dark:bg-indigo-500/20 text-indigo-900 dark:text-white'
-                    : 'border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:border-slate-400 dark:hover:border-slate-600 hover:text-slate-900 dark:hover:text-slate-200'
+                    ? 'border-indigo-600 bg-indigo-600/15 dark:bg-indigo-500/25 font-semibold text-indigo-950 dark:text-white'
+                    : 'border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-600 hover:text-slate-950 dark:hover:text-white'
                 }`}
               >
                 <span
+                  aria-hidden="true"
                   className="h-1.5 w-1.5 rounded-full"
                   style={{ backgroundColor: dotColor }}
                 />
                 <span>{opt.label}</span>
-                <span className="font-mono text-[10px] opacity-70">{count}</span>
+                <span className="font-mono text-[10px] opacity-80">{count}</span>
               </button>
             );
           })}
         </div>
 
         {/* Zoom -/+ Scale Controls */}
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.35).toFixed(2))))}
-            title="Zoom out timeline"
-            className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 transition hover:border-slate-400 dark:hover:border-slate-500 hover:text-slate-950 dark:hover:text-white"
+        <div role="group" aria-label="Timeline zoom controls" className="flex items-center gap-1">
+          <Tooltip content="Zoom out timeline scale" placement="top" align="end">
+            <button
+              type="button"
+              aria-label="Zoom out timeline"
+              onClick={() =>
+                setZoom((z) => {
+                  const next = Math.max(0.5, Number((z - 0.35).toFixed(2)));
+                  setTimelineStatus(`Timeline zoom ${Math.round(next * 100)}%.`);
+                  return next;
+                })
+              }
+              className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 transition hover:border-slate-400 dark:hover:border-slate-500 hover:text-slate-950 dark:hover:text-white"
+            >
+              <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </Tooltip>
+          <span
+            aria-label={`Current timeline zoom ${Math.round(zoom * 100)} percent`}
+            className="w-11 text-center font-mono text-[11px] text-slate-700 dark:text-slate-300"
           >
-            <ZoomOut className="h-3.5 w-3.5" />
-          </button>
-          <span className="w-11 text-center font-mono text-[11px] text-slate-600 dark:text-slate-400">
             {Math.round(zoom * 100)}%
           </span>
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.min(8.0, Number((z + 0.5).toFixed(2))))}
-            title="Zoom in timeline"
-            className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 transition hover:border-slate-400 dark:hover:border-slate-500 hover:text-slate-950 dark:hover:text-white"
-          >
-            <ZoomIn className="h-3.5 w-3.5" />
-          </button>
+          <Tooltip content="Zoom in timeline scale" placement="top" align="end">
+            <button
+              type="button"
+              aria-label="Zoom in timeline"
+              onClick={() =>
+                setZoom((z) => {
+                  const next = Math.min(8.0, Number((z + 0.5).toFixed(2)));
+                  setTimelineStatus(`Timeline zoom ${Math.round(next * 100)}%.`);
+                  return next;
+                })
+              }
+              className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 transition hover:border-slate-400 dark:hover:border-slate-500 hover:text-slate-950 dark:hover:text-white"
+            >
+              <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </Tooltip>
         </div>
       </div>
 
@@ -517,6 +607,10 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
         {/* Scrollable Track */}
         <div
           ref={viewportRef}
+          role="region"
+          tabIndex={0}
+          aria-label="Chronological timeline track. Use Left and Right arrow keys to step through records."
+          onKeyDown={handleTrackKeyDown}
           onScroll={handleScroll}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
@@ -606,6 +700,7 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
                       {/* Staggered Event Card */}
                       <button
                         type="button"
+                        aria-current={isActive ? 'true' : undefined}
                         onClick={() => {
                           if (didDragMoveRef.current) return;
                           setIsAutoPlaying(false);
@@ -616,10 +711,10 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
                           left: `${xStart}px`,
                           top: `${topOffset}px`,
                         }}
-                        className={`group absolute flex w-[196px] flex-col rounded-lg border px-2.5 py-1.5 text-left transition ${
+                        className={`group absolute flex min-h-11 w-[196px] flex-col rounded-lg border px-2.5 py-1.5 text-left transition ${
                           isActive
-                            ? 'z-10 border-indigo-500 dark:border-indigo-400 bg-white dark:bg-slate-900/95 shadow-[0_0_0_2px_rgba(99,102,241,0.35),0_8px_20px_rgba(15,23,42,0.18)] dark:shadow-[0_0_0_2px_rgba(99,102,241,0.35),0_8px_20px_rgba(0,0,0,0.6)]'
-                            : 'border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/80 hover:border-slate-400 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800/90 shadow-xs'
+                            ? 'z-10 border-2 border-indigo-600 dark:border-indigo-400 bg-white dark:bg-slate-900/95 shadow-[0_0_0_2px_rgba(99,102,241,0.35),0_8px_20px_rgba(15,23,42,0.18)] dark:shadow-[0_0_0_2px_rgba(99,102,241,0.35),0_8px_20px_rgba(0,0,0,0.6)]'
+                            : 'border-slate-300 dark:border-slate-700 bg-white/95 dark:bg-slate-900/80 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/90 shadow-xs'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-1.5">
@@ -628,7 +723,7 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
                           >
                             {badge}
                           </span>
-                          <span className="truncate font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                          <span className="truncate font-mono text-[10px] text-slate-600 dark:text-slate-400">
                             {item.displayDate}
                           </span>
                         </div>

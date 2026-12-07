@@ -1,0 +1,191 @@
+import React from 'react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { IngestionModal } from '../IngestionModal';
+import type { ChronoPresetOption } from '../../types';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('IngestionModal', () => {
+  it('hides the Presets tab in library mode when no presets are provided', () => {
+    render(<IngestionModal open={true} onClose={vi.fn()} onDatasetLoaded={vi.fn()} />);
+
+    expect(screen.queryByRole('tab', { name: /presets/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /paste set/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /fetch url/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /add item/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /upload/i })).toBeInTheDocument();
+  });
+
+  it('renders custom presets when provided and loads the clicked preset in replace mode', async () => {
+    const user = userEvent.setup();
+    const onDatasetLoaded = vi.fn();
+    const onClose = vi.fn();
+
+    const preset: ChronoPresetOption = {
+      id: 'custom-1',
+      badge: 'CUSTOM',
+      title: 'Custom Museum Dossier',
+      description: 'Test preset description',
+      load: () => ({
+        id: 'ds-custom',
+        title: 'Custom Museum Dossier',
+        subtitle: '1 item',
+        format: 'json',
+        items: [
+          {
+            id: 'c1',
+            title: 'Artifact One',
+            displayDate: '1900',
+            start: Date.UTC(1900, 0, 1),
+            media: { type: 'map', sourceUrl: 'urn:a1' },
+          },
+        ],
+      }),
+    };
+
+    render(
+      <IngestionModal
+        open={true}
+        onClose={onClose}
+        onDatasetLoaded={onDatasetLoaded}
+        presets={[preset]}
+      />,
+    );
+
+    await user.click(screen.getByText('Custom Museum Dossier'));
+
+    expect(onDatasetLoaded).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'ds-custom', title: 'Custom Museum Dossier' }),
+      'replace',
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('supports pasting CSV in Append mode and shows validation error on invalid JSON', async () => {
+    const user = userEvent.setup();
+    const onDatasetLoaded = vi.fn();
+    const onClose = vi.fn();
+
+    render(<IngestionModal open={true} onClose={onClose} onDatasetLoaded={onDatasetLoaded} />);
+
+    const textarea = screen.getByPlaceholderText(/paste iiif manifest/i);
+    await user.clear(textarea);
+    await user.type(textarea, '{{ broken: true');
+    await user.click(screen.getByRole('button', { name: /replace timeline/i }));
+
+    expect(screen.getByText(/invalid json syntax/i)).toBeInTheDocument();
+    expect(onDatasetLoaded).not.toHaveBeenCalled();
+
+    // Switch to Append and paste valid CSV
+    await user.click(screen.getByRole('button', { name: /^append$/i }));
+    await user.clear(textarea);
+    await user.paste(
+      'id,title,start,lat,lng,sourceUrl\nrow1,Bronze Axe,1885,51.5,-0.12,https://example.org/axe.glb',
+    );
+    await user.click(screen.getByRole('button', { name: /append to timeline/i }));
+
+    expect(onDatasetLoaded).toHaveBeenCalledWith(
+      expect.objectContaining({
+        format: 'csv',
+        items: [
+          expect.objectContaining({
+            id: 'row1',
+            title: 'Bronze Axe',
+            media: expect.objectContaining({ type: '3d' }),
+          }),
+        ],
+      }),
+      'append',
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('adds a single item via the Add Item form with WKT POINT and URL-inferred 3D media type', async () => {
+    const user = userEvent.setup();
+    const onDatasetLoaded = vi.fn();
+    const onClose = vi.fn();
+
+    render(<IngestionModal open={true} onClose={onClose} onDatasetLoaded={onDatasetLoaded} />);
+
+    await user.click(screen.getByRole('tab', { name: /add item/i }));
+
+    await user.type(screen.getByPlaceholderText(/bronze age axe/i), 'Egyptian Coffin Scan');
+    await user.type(
+      screen.getByPlaceholderText(/manifest\.json or https/i),
+      'https://example.org/models/coffin.glb',
+    );
+    const startInput = screen.getByPlaceholderText(/1892 or 450 bce/i);
+    await user.clear(startInput);
+    await user.type(startInput, '950 BCE');
+    await user.type(
+      screen.getByPlaceholderText(/POINT\(-0\.1269 51\.5194\)/i),
+      'POINT(31.2336 30.0478)',
+    );
+
+    await user.click(screen.getByRole('button', { name: /add item to timeline/i }));
+
+    expect(onDatasetLoaded).toHaveBeenCalledWith(
+      expect.objectContaining({
+        items: [
+          expect.objectContaining({
+            title: 'Egyptian Coffin Scan',
+            location: expect.objectContaining({ lng: 31.2336, lat: 30.0478 }),
+            media: expect.objectContaining({
+              type: '3d',
+              sourceUrl: 'https://example.org/models/coffin.glb',
+            }),
+          }),
+        ],
+      }),
+      'append',
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('fetches remote URLs cleanly and displays HTTP fetch errors', async () => {
+    const user = userEvent.setup();
+    const onDatasetLoaded = vi.fn();
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 500, statusText: 'Server Error', text: async () => '' })
+      .mockResolvedValueOnce({
+        ok: true,
+        text: async () =>
+          JSON.stringify([
+            {
+              id: 'u1',
+              title: 'Remote Item',
+              start: '1910',
+              media: { type: 'map', sourceUrl: 'urn:u1' },
+            },
+          ]),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<IngestionModal open={true} onClose={vi.fn()} onDatasetLoaded={onDatasetLoaded} />);
+
+    await user.click(screen.getByRole('tab', { name: /fetch url/i }));
+    const urlInput = screen.getByPlaceholderText(/example\.org\/iiif\/manifest/i);
+    await user.type(urlInput, 'https://example.org/dataset.json');
+    await user.click(screen.getByRole('button', { name: /fetch & replace/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/500 Server Error/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /fetch & replace/i }));
+    await waitFor(() => {
+      expect(onDatasetLoaded).toHaveBeenCalledWith(
+        expect.objectContaining({
+          items: [expect.objectContaining({ id: 'u1', title: 'Remote Item' })],
+        }),
+        'replace',
+      );
+    });
+  });
+});

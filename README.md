@@ -57,7 +57,10 @@ npm test
 # Build publishable npm library bundle (dist/chrono-manifest.js, .css & .d.ts)
 npm run build
 
-# Build static GitHub Pages bundle to docs/ (with relative paths + .nojekyll)
+# Sync multi-page documentation site (docs/guide/) from README.md
+npm run docs:sync
+
+# Build static GitHub Pages bundle + synced docs/guide/ into docs/ (with relative paths + .nojekyll)
 npm run build:docs
 
 # Preview the GitHub Pages static build locally
@@ -72,9 +75,11 @@ Import `ChronoManifest` (or `App`) from `src/index.ts` and pass any supported da
 
 ### Props Reference
 
+When installed from npm (`@micropasts/chrono-manifest`), `<ChronoManifest />` ships with **zero hardcoded demo datasets** and starts with a minimal empty state (`EMPTY_DATASET`) ready to be driven by your `initialData` / `initialUrl` props or the interactive Ingestion Modal. The standalone demo (`npm run dev` / `npm run build:docs`) passes its curated showcase & 21-entry Museum/PAS Atlas presets via props in `src/main.tsx`.
+
 | Prop | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `initialData` | `InitialDataInput` | `DEFAULT_SHOWCASE_DATASET` | Initial dataset in any supported format: a ready `ChronoDataset`, `TimelineItem[]`, IIIF Presentation 2/3 Manifest object, Linked Art JSON-LD object/array, or raw CSV/JSON string. Normalized synchronously before first render. |
+| `initialData` | `InitialDataInput` | `EMPTY_DATASET` | Initial dataset in any supported format: a ready `ChronoDataset`, `TimelineItem[]`, IIIF Presentation 2/3 Manifest object, Linked Art JSON-LD object/array, or raw CSV/JSON string. Normalized synchronously before first render. |
 | `initialUrl` | `string` | `undefined` | Remote CORS-enabled URL (IIIF Manifest, Linked Art JSON-LD, CSV, or JSON) to fetch and ingest on mount. Displays a non-blocking loading banner while fetching. |
 | `formatHint` | `'auto' \| 'iiif' \| 'linked-art' \| 'csv' \| 'json'` | `'auto'` | Explicit format hint for `initialData` or `initialUrl`. Leave as `'auto'` for automatic detection. |
 | `title` | `string` | Dataset title | Overrides the dataset title shown in the top header bar. |
@@ -83,6 +88,16 @@ Import `ChronoManifest` (or `App`) from `src/index.ts` and pass any supported da
 | `initialFilter` | `MediaType \| 'all'` | `'all'` | Initial media-type filter pill (`'all'`, `'iiif'`, `'3d'`, `'av'`, `'map'`, `'linked-art'`). |
 | `initialDrawerOpen` | `boolean` | `false` | Opens the slide-over Manifest & Provenance Summary Drawer on mount when `true`. |
 | `initialTheme` | `'dark' \| 'light'` | Saved `localStorage` or `'dark'` | Sets the initial Light/Dark color theme for ChronoManifest and all embedded viewers. |
+| `presets` | `ChronoPresetOption[]` | `[]` | Optional custom preset cards shown in a **Presets** tab inside the Ingestion Modal (omitted when empty). |
+| `pasteSamples` | `Array<{ label: string; content: string }>` | `[]` | Optional quick-fill sample buttons shown in the **Paste Set** tab of the Ingestion Modal. |
+| `sampleUrls` | `Array<{ label: string; url: string }>` | `[]` | Optional quick-test URL shortcuts shown in the **Fetch URL** tab of the Ingestion Modal. |
+| `logo` | `ChronoLogoConfig \| null` | `null` | Optional brand logo `{ src, alt, href, width, height }` displayed inside the 3D GLB viewer TopBar. |
+| `fullViewport` | `boolean` | `true` | Uses `h-dvh w-screen` when `true`. Set `false` to fill a sized parent container (`h-full w-full min-h-[540px]`) when embedding inside a host page. |
+| `syncDocumentTheme` | `boolean` | `false` | When `true`, also toggles `.dark` on `document.documentElement`. Defaults to `false` so embedded instances never alter the host page's theme. |
+| `showIngest` | `boolean` | `true` | Shows or hides the **Ingest Data** button and modal. |
+| `showExport` | `boolean` | `true` | Shows or hides the **Export JSON** button in the top header bar. |
+| `showThemeToggle` | `boolean` | `true` | Shows or hides the Light/Dark theme toggle button in the top header bar. |
+| `className` / `style` | `string` / `React.CSSProperties` | `undefined` | Custom styling applied to the outer `.chrono-manifest-root` container. |
 | `onSelectItem` | `(item: TimelineItem, source: SelectSource) => void` | `undefined` | Fired whenever an item is selected from `'timeline'`, `'scrub'`, `'map'`, `'stage'`, or `'av'`. |
 | `onDatasetChange` | `(dataset: ChronoDataset) => void` | `undefined` | Fired whenever a dataset is loaded via props or the interactive Ingestion Modal. |
 | `onError` | `(error: Error) => void` | `undefined` | Fired if `initialData` parsing or `initialUrl` fetching fails (also shown as a dismissible banner). |
@@ -623,10 +638,14 @@ Available in the **Ingest Data → Sample Presets** modal or programmatically vi
 
 ## Deploying to GitHub Pages
 
-1. Build the static bundle into `docs/`:
+1. Build the static bundle and synced documentation pages into `docs/`:
    ```bash
    npm run build:docs
    ```
-   This outputs relative-path assets (`./assets/...`), `docs/index.html`, and `docs/.nojekyll`.
-2. Commit and push `docs/`.
-3. In your GitHub repository go to **Settings → Pages → Build and deployment**, set **Source** to **Deploy from a branch**, and select your branch + **`/docs`**.
+   This outputs the interactive example at `docs/index.html` (with relative-path `./assets/...`), the multi-page documentation site generated from `README.md` at `docs/guide/`, and `docs/.nojekyll`.
+2. **Automatic README → Docs Synchronization:**
+   - **During local development (`npm run dev`):** Vite automatically watches `README.md`, regenerates `docs/guide/` on every save, and serves the documentation live at `/guide/index.html`.
+   - **On demand:** Run `npm run docs:sync` anytime to regenerate `docs/guide/` from `README.md` without rebuilding the Vite bundle.
+   - **On GitHub (`main` pushes):** `.github/workflows/sync-docs.yml` automatically runs `npm run docs:sync` whenever `README.md` is updated and commits any changed pages under `docs/guide/`.
+3. Commit and push `docs/`.
+4. In your GitHub repository go to **Settings → Pages → Build and deployment**, set **Source** to **Deploy from a branch**, and select your branch + **`/docs`**.

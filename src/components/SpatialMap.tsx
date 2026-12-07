@@ -5,6 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { Compass, Layers, LocateFixed, Maximize, Minimize, Mountain } from 'lucide-react';
 import { MEDIA_TYPE_COLORS, getItemBadgeKind, type AppTheme, type TimelineItem } from '../types';
 import { emitChronoSelect, onChronoSelect } from '../events';
+import { Tooltip } from './Tooltip';
 
 type BasemapId = 'dark' | 'light' | 'liberty';
 
@@ -84,6 +85,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
   const [is25D, setIs25D] = useState<boolean>(true);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [mapReady, setMapReady] = useState<boolean>(false);
+  const [mapStatus, setMapStatus] = useState<string>('');
 
   itemsRef.current = items;
   activeItemRef.current = activeItem;
@@ -331,6 +333,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
   // Switch basemap cleanly
   const handleBasemapChange = (next: BasemapId) => {
     setBasemap(next);
+    setMapStatus(`Map basemap changed to ${OPENFREEMAP_STYLES[next].label}.`);
     const map = mapRef.current;
     if (map) {
       map.setStyle(OPENFREEMAP_STYLES[next].url);
@@ -341,6 +344,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
   const handleTogglePitch = () => {
     const next = !is25D;
     setIs25D(next);
+    setMapStatus(next ? 'Map switched to 2.5D tilted perspective.' : 'Map switched to flat 2D perspective.');
     const map = mapRef.current;
     if (map) {
       map.easeTo({
@@ -410,6 +414,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
     const bounds = new maplibregl.LngLatBounds();
     locs.forEach((it) => bounds.extend([it.location!.lng, it.location!.lat]));
     map.fitBounds(bounds, { padding: 56, maxZoom: 14, duration: 900 });
+    setMapStatus(`Map fitted to all ${locs.length} geolocated sites.`);
   };
 
   // Re-render markers and GeoJSON layers whenever items or activeItem change
@@ -432,8 +437,12 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
 
       const el = document.createElement('button');
       el.type = 'button';
-      el.title = `${item.title} (${item.displayDate})`;
-      el.className = 'chrono-map-marker group relative flex items-center justify-center focus:outline-none';
+      el.setAttribute(
+        'aria-label',
+        `${item.title}, ${item.displayDate}${isActive ? ' (selected)' : ''}`,
+      );
+      el.setAttribute('aria-pressed', String(isActive));
+      el.className = 'chrono-map-marker group relative flex items-center justify-center';
       el.style.width = isActive ? '32px' : '24px';
       el.style.height = isActive ? '32px' : '24px';
       el.style.borderRadius = '9999px';
@@ -505,12 +514,17 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
     >
       <div ref={containerRef} className="h-full w-full" />
 
+      {/* Polite live announcer for map perspective, basemap, and bounds updates */}
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {mapStatus}
+      </div>
+
       {/* Top-Left Map Status Pill */}
       <div className="pointer-events-none absolute top-3 left-3 z-10 flex items-center gap-2">
         <div className="pointer-events-auto flex items-center gap-2 rounded-lg border border-slate-600/90 bg-slate-950/95 px-2.5 py-1.5 text-xs text-slate-100 backdrop-blur-md shadow-xl">
-          <Compass className="h-3.5 w-3.5 text-indigo-300" />
+          <Compass className="h-3.5 w-3.5 text-indigo-300" aria-hidden="true" />
           <span className="font-semibold text-white">Spatial Stage</span>
-          <span className="text-slate-400">·</span>
+          <span className="text-slate-400" aria-hidden="true">·</span>
           <span className="font-mono text-[11px] font-medium text-slate-200">
             {geolocatedCount} {geolocatedCount === 1 ? 'site' : 'sites'}
           </span>
@@ -518,7 +532,11 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
       </div>
 
       {/* Top-Right Basemap & 2.5D Controls */}
-      <div className="absolute top-3 right-3 z-10 flex flex-wrap items-center justify-end gap-1.5">
+      <div
+        role="toolbar"
+        aria-label="Spatial map controls"
+        className="absolute top-3 right-3 z-10 flex flex-wrap items-center justify-end gap-1.5"
+      >
         <div
           role="group"
           aria-label="Basemap layer selector"
@@ -531,7 +549,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
               type="button"
               aria-pressed={basemap === id}
               onClick={() => handleBasemapChange(id)}
-              className={`rounded-md px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+              className={`min-h-7 rounded-md px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide transition ${
                 basemap === id
                   ? 'bg-indigo-600 text-white shadow-sm'
                   : 'text-slate-200 hover:bg-slate-800 hover:text-white'
@@ -542,54 +560,61 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
           ))}
         </div>
 
-        <button
-          type="button"
-          aria-pressed={is25D}
-          onClick={handleTogglePitch}
-          title="Toggle 2.5D tilted perspective (pitch 55° vs 0°)"
-          className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold backdrop-blur-md shadow-xl transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
-            is25D
-              ? 'border-indigo-400 bg-indigo-600 text-white hover:bg-indigo-500'
-              : 'border-slate-600/90 bg-slate-950/95 text-slate-100 hover:bg-slate-800 hover:text-white'
-          }`}
-        >
-          <Mountain className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{is25D ? '2.5D · 55°' : '2D · 0°'}</span>
-        </button>
+        <Tooltip content="Toggle 2.5D tilted perspective (55° pitch vs flat 0°)" placement="bottom" align="end">
+          <button
+            type="button"
+            aria-pressed={is25D}
+            onClick={handleTogglePitch}
+            className={`flex min-h-7 items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold backdrop-blur-md shadow-xl transition ${
+              is25D
+                ? 'border-indigo-400 bg-indigo-600 text-white hover:bg-indigo-500'
+                : 'border-slate-600/90 bg-slate-950/95 text-slate-100 hover:bg-slate-800 hover:text-white'
+            }`}
+          >
+            <Mountain className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{is25D ? '2.5D · 55°' : '2D · 0°'}</span>
+          </button>
+        </Tooltip>
 
-        <button
-          type="button"
-          onClick={handleFitBounds}
-          title="Fit full expedition trajectory"
-          aria-label="Fit full expedition trajectory"
-          className="flex items-center justify-center rounded-lg border border-slate-600/90 bg-slate-950/95 p-1.5 text-slate-100 backdrop-blur-md shadow-xl transition hover:bg-slate-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-        >
-          <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
+        <Tooltip content="Fit full expedition trajectory into map view" placement="bottom" align="end">
+          <button
+            type="button"
+            onClick={handleFitBounds}
+            aria-label="Fit full expedition trajectory"
+            className="flex min-h-7 min-w-7 items-center justify-center rounded-lg border border-slate-600/90 bg-slate-950/95 p-1.5 text-slate-100 backdrop-blur-md shadow-xl transition hover:bg-slate-800 hover:text-white"
+          >
+            <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </Tooltip>
 
-        <button
-          type="button"
-          aria-pressed={isFullscreen}
-          onClick={handleToggleFullscreen}
-          title={isFullscreen ? 'Exit map fullscreen' : 'View map fullscreen'}
-          aria-label={isFullscreen ? 'Exit map fullscreen' : 'View map fullscreen'}
-          className={`flex items-center justify-center rounded-lg border p-1.5 backdrop-blur-md shadow-xl transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
-            isFullscreen
-              ? 'border-indigo-400 bg-indigo-600 text-white hover:bg-indigo-500'
-              : 'border-slate-600/90 bg-slate-950/95 text-slate-100 hover:bg-slate-800 hover:text-white'
-          }`}
-        >
-          {isFullscreen ? (
-            <Minimize className="h-3.5 w-3.5" aria-hidden="true" />
-          ) : (
-            <Maximize className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
-        </button>
+        <Tooltip content={isFullscreen ? 'Exit map fullscreen' : 'Expand map to fullscreen'} placement="bottom" align="end">
+          <button
+            type="button"
+            aria-pressed={isFullscreen}
+            onClick={handleToggleFullscreen}
+            aria-label={isFullscreen ? 'Exit map fullscreen' : 'View map fullscreen'}
+            className={`flex min-h-7 min-w-7 items-center justify-center rounded-lg border p-1.5 backdrop-blur-md shadow-xl transition ${
+              isFullscreen
+                ? 'border-indigo-400 bg-indigo-600 text-white hover:bg-indigo-500'
+                : 'border-slate-600/90 bg-slate-950/95 text-slate-100 hover:bg-slate-800 hover:text-white'
+            }`}
+          >
+            {isFullscreen ? (
+              <Minimize className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Maximize className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+          </button>
+        </Tooltip>
       </div>
 
       {/* Missing coordinates banner when active item has no location */}
       {activeItem && !activeItem.location && (
-        <div className="pointer-events-none absolute bottom-12 left-1/2 z-10 -translate-x-1/2 rounded-full border border-amber-500/40 bg-slate-950/90 px-3 py-1 text-[11px] text-amber-300 backdrop-blur-md shadow-lg">
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none absolute bottom-12 left-1/2 z-10 -translate-x-1/2 rounded-full border border-amber-500/40 bg-slate-950/90 px-3 py-1 text-[11px] text-amber-300 backdrop-blur-md shadow-lg"
+        >
           Active record has no spatial coordinates
         </div>
       )}

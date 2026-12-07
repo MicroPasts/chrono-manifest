@@ -218,13 +218,25 @@ function isReadyChronoDataset(value: unknown): value is ChronoDataset {
 }
 
 /**
+ * Minimal empty dataset used as the default fallback when `<ChronoManifest />`
+ * is mounted without `initialData` or `initialUrl`.
+ */
+export const EMPTY_DATASET: ChronoDataset = {
+  id: 'chronomanifest-empty',
+  title: 'ChronoManifest',
+  subtitle: 'Pass initialData / initialUrl or click Ingest Data to load records',
+  format: 'mixed',
+  items: [],
+};
+
+/**
  * Resolves any supported instantiation payload (`ChronoDataset`, `TimelineItem[]`,
  * IIIF Manifest, Linked Art JSON-LD, or CSV text) into a normalized `ChronoDataset`,
  * falling back to `fallbackDataset` when `initialData` is omitted.
  */
 export function resolveInitialDataset(
   initialData: InitialDataInput | undefined,
-  fallbackDataset: ChronoDataset,
+  fallbackDataset: ChronoDataset = EMPTY_DATASET,
   options: {
     formatHint?: IngestOptions['formatHint'];
     title?: string;

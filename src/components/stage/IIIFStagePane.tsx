@@ -189,19 +189,26 @@ export const IIIFStagePane: React.FC<IIIFStagePaneProps> = ({
       <div ref={hostRef} className="h-full w-full iiif-viewer-host" />
 
       {loading && (
-        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-white/70 dark:bg-slate-950/65 backdrop-blur-xs">
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-white/70 dark:bg-slate-950/65 backdrop-blur-xs"
+        >
           <div className="flex items-center gap-2 rounded-lg border border-sky-500/40 bg-white dark:bg-slate-900/95 px-3.5 py-2 text-xs text-sky-800 dark:text-sky-200 shadow-xl">
-            <Loader2 className="h-4 w-4 animate-spin text-sky-600 dark:text-sky-400" />
+            <Loader2 className="h-4 w-4 animate-spin text-sky-600 dark:text-sky-400" aria-hidden="true" />
             <span>Loading IIIF Manifest via @micropasts/iiif-viewer…</span>
           </div>
         </div>
       )}
 
       {error && (
-        <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-100/90 dark:bg-slate-950/85 p-6">
+        <div
+          role="alert"
+          className="absolute inset-0 z-20 flex items-center justify-center bg-slate-100/90 dark:bg-slate-950/85 p-6"
+        >
           <div className="max-w-md rounded-xl border border-rose-500/40 bg-white dark:bg-slate-900 p-5 text-left shadow-2xl">
             <div className="flex items-center gap-2 text-sm font-semibold text-rose-700 dark:text-rose-300">
-              <AlertCircle className="h-4 w-4 shrink-0" />
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>IIIF Manifest Load Issue</span>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{error}</p>
@@ -210,10 +217,10 @@ export const IIIFStagePane: React.FC<IIIFStagePaneProps> = ({
                 href={item.media.sourceUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-sky-600 dark:text-sky-400 hover:text-sky-500 dark:hover:text-sky-300"
+                className="mt-3 inline-flex min-h-7 items-center gap-1.5 text-xs font-medium text-sky-700 dark:text-sky-400 hover:text-sky-600 dark:hover:text-sky-300"
               >
                 <span>Open Manifest URL</span>
-                <ExternalLink className="h-3.5 w-3.5" />
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             )}
           </div>

@@ -21,6 +21,8 @@ import {
   type TimelineItem,
 } from '../types';
 import { extractCleanLinkedArtJson, hasLinkedArtPayload } from './stage/LinkedArtStagePane';
+import { useFocusTrap } from '../hooks/useFocusTrap';
+import { Tooltip } from './Tooltip';
 
 interface ProvenanceDrawerProps {
   open: boolean;
@@ -40,8 +42,17 @@ export const ProvenanceDrawer: React.FC<ProvenanceDrawerProps> = ({
   const [copied, setCopied] = useState(false);
   const [showCustodyTimeline, setShowCustodyTimeline] = useState(true);
 
+  const drawerDialogRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const drawerTimelineRef = useRef<HTMLDivElement | null>(null);
   const drawerTimelineInstanceRef = useRef<ProvenanceTimeline | null>(null);
+
+  useFocusTrap({
+    open,
+    containerRef: drawerDialogRef,
+    onClose,
+    initialFocusRef: closeButtonRef,
+  });
 
   const modalHostRef = useRef<HTMLDivElement | null>(null);
   const modalViewerRef = useRef<LinkedArtViewer | null>(null);
@@ -138,31 +149,48 @@ export const ProvenanceDrawer: React.FC<ProvenanceDrawerProps> = ({
     <div className="fixed inset-0 z-40 flex justify-end">
       {/* Subtle backdrop */}
       <div
+        aria-hidden="true"
         onClick={onClose}
         className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"
       />
 
       {/* Slide-over panel */}
-      <aside
-        aria-label="Manifest and Provenance Summary Drawer"
+      <div
+        id="chrono-provenance-drawer"
+        ref={drawerDialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="chrono-provenance-title"
+        tabIndex={-1}
         className="relative z-50 flex h-full w-full max-w-lg flex-col border-l border-slate-200 dark:border-slate-800 bg-white/98 dark:bg-slate-950/98 shadow-2xl"
       >
         {/* Header */}
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 dark:border-slate-800 px-4">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+            <Sparkles className="h-4 w-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+            <h2
+              id="chrono-provenance-title"
+              className="text-sm font-semibold text-slate-900 dark:text-white"
+            >
               Manifest &amp; Provenance Summary
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close drawer"
-            className="rounded-lg p-1.5 text-slate-500 dark:text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <Tooltip content="Close drawer (Escape)" placement="bottom" align="end">
+            <button
+              ref={closeButtonRef}
+              type="button"
+              onClick={onClose}
+              aria-label="Close Manifest and Provenance drawer"
+              className="flex min-h-8 min-w-8 items-center justify-center rounded-lg p-1.5 text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-950 dark:hover:text-white"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </Tooltip>
+        </div>
+
+        {/* Polite copy status */}
+        <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+          {copied ? 'Raw provenance JSON copied to clipboard.' : ''}
         </div>
 
         {/* Scrollable Content */}
@@ -214,19 +242,21 @@ export const ProvenanceDrawer: React.FC<ProvenanceDrawerProps> = ({
                 <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 overflow-hidden">
                   <button
                     type="button"
+                    aria-expanded={showCustodyTimeline}
+                    aria-controls="chrono-custody-timeline-panel"
                     onClick={() => setShowCustodyTimeline((p) => !p)}
-                    className="flex w-full items-center justify-between border-b border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-left hover:bg-slate-100 dark:hover:bg-slate-900/90"
+                    className="flex min-h-9 w-full items-center justify-between border-b border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-left hover:bg-slate-100 dark:hover:bg-slate-900/90"
                   >
-                    <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
-                      <GitCommitHorizontal className="h-3.5 w-3.5" />
+                    <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                      <GitCommitHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
                       Chain of Custody (@micropasts/provenance-timeline)
                     </span>
-                    <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                    <span className="font-mono text-[10px] text-slate-600 dark:text-slate-300">
                       {showCustodyTimeline ? 'Hide' : 'Show'}
                     </span>
                   </button>
                   {showCustodyTimeline && (
-                    <div className="p-2 provenance-timeline-host">
+                    <div id="chrono-custody-timeline-panel" className="p-2 provenance-timeline-host">
                       <div ref={drawerTimelineRef} className="w-full" />
                     </div>
                   )}
@@ -357,36 +387,40 @@ export const ProvenanceDrawer: React.FC<ProvenanceDrawerProps> = ({
               {/* Raw Source Payload */}
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 overflow-hidden">
                 <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-3.5 py-2">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    <FileCode2 className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    <FileCode2 className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
                     Raw Provenance Payload
                   </div>
                   <button
                     type="button"
                     onClick={handleCopyJson}
-                    className="flex items-center gap-1 rounded px-2 py-0.5 text-[11px] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-slate-950 dark:hover:text-white"
+                    className="flex min-h-6 items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-slate-950 dark:hover:text-white"
                   >
                     {copied ? (
                       <>
-                        <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                        <Check className="h-3 w-3 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
                         <span>Copied</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="h-3 w-3" />
+                        <Copy className="h-3 w-3" aria-hidden="true" />
                         <span>Copy</span>
                       </>
                     )}
                   </button>
                 </div>
-                <pre className="max-h-72 overflow-auto p-3 font-mono text-[10px] leading-relaxed text-slate-800 dark:text-slate-300 bg-white dark:bg-slate-950/80">
+                <pre
+                  tabIndex={0}
+                  aria-label="Raw provenance JSON payload"
+                  className="max-h-72 overflow-auto p-3 font-mono text-[10px] leading-relaxed text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-950/80"
+                >
                   {rawJsonString}
                 </pre>
               </div>
             </>
           )}
         </div>
-      </aside>
+      </div>
     </div>
   );
 };

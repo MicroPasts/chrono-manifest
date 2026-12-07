@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -11,7 +11,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import type { ChronoDataset, MediaType, TimelineItem } from '../types';
+import type { ChronoDataset, ChronoPresetOption, MediaType, TimelineItem } from '../types';
 import {
   formatDateRange,
   inferMediaType,
@@ -21,12 +21,16 @@ import {
   parseWktSpatial,
   type IngestOptions,
 } from '../adapters';
-import { SAMPLE_RAW_PAYLOADS, loadPresetDataset, type PresetKey } from '../data/presets';
+import { useFocusTrap } from '../hooks/useFocusTrap';
+import { Tooltip } from './Tooltip';
 
 interface IngestionModalProps {
   open: boolean;
   onClose: () => void;
   onDatasetLoaded: (dataset: ChronoDataset, mode?: 'replace' | 'append') => void;
+  presets?: ChronoPresetOption[];
+  pasteSamples?: Array<{ label: string; content: string }>;
+  sampleUrls?: Array<{ label: string; url: string }>;
 }
 
 type ModalTab = 'presets' | 'paste' | 'url' | 'add' | 'file';
@@ -35,14 +39,16 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
   open,
   onClose,
   onDatasetLoaded,
+  presets = [],
+  pasteSamples = [],
+  sampleUrls = [],
 }) => {
-  const [tab, setTab] = useState<ModalTab>('presets');
+  const hasPresets = presets.length > 0;
+  const [tab, setTab] = useState<ModalTab>(hasPresets ? 'presets' : 'paste');
   const [ingestMode, setIngestMode] = useState<'replace' | 'append'>('replace');
   const [formatHint, setFormatHint] = useState<IngestOptions['formatHint']>('auto');
-  const [pasteText, setPasteText] = useState<string>(SAMPLE_RAW_PAYLOADS.iiif);
-  const [remoteUrl, setRemoteUrl] = useState<string>(
-    'https://iiif.io/api/cookbook/recipe/0009-book-1/manifest.json',
-  );
+  const [pasteText, setPasteText] = useState<string>(pasteSamples[0]?.content ?? '');
+  const [remoteUrl, setRemoteUrl] = useState<string>(sampleUrls[0]?.url ?? '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -58,12 +64,28 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
   const [singleWkt, setSingleWkt] = useState('');
   const [singleSummary, setSingleSummary] = useState('');
 
+  const modalDialogRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  useFocusTrap({
+    open,
+    containerRef: modalDialogRef,
+    onClose,
+    initialFocusRef: closeButtonRef,
+  });
+
+  useEffect(() => {
+    if (!hasPresets && tab === 'presets') {
+      setTab('paste');
+    }
+  }, [hasPresets, tab]);
+
   if (!open) return null;
 
-  const handleLoadPreset = (key: PresetKey) => {
+  const handleLoadPreset = (preset: ChronoPresetOption) => {
     setError(null);
     try {
-      const ds = loadPresetDataset(key);
+      const ds = preset.load();
       onDatasetLoaded(ds, 'replace');
       onClose();
     } catch (err) {
@@ -173,7 +195,6 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
       items: [newItem],
     };
 
-    // Always append by default from the Add Item form unless Replace is explicitly chosen
     onDatasetLoaded(singleDataset, ingestMode);
     setSingleTitle('');
     setSingleUrl('');
@@ -202,67 +223,109 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
     }
   };
 
+  const tabs: Array<{ id: ModalTab; label: string; icon: typeof Sparkles }> = [
+    ...(hasPresets ? [{ id: 'presets' as const, label: 'Presets', icon: Sparkles }] : []),
+    { id: 'paste', label: 'Paste Set', icon: FileSpreadsheet },
+    { id: 'url', label: 'Fetch URL', icon: Globe },
+    { id: 'add', label: 'Add Item', icon: PlusCircle },
+    { id: 'file', label: 'Upload', icon: FileUp },
+  ];
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div onClick={onClose} className="fixed inset-0 bg-slate-950/75 backdrop-blur-xs" />
+      <div
+        aria-hidden="true"
+        onClick={onClose}
+        className="fixed inset-0 bg-slate-950/75 backdrop-blur-xs"
+      />
 
       <div
+        ref={modalDialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Dataset Ingestion Modal"
+        aria-labelledby="chrono-ingest-title"
+        aria-describedby="chrono-ingest-desc"
+        tabIndex={-1}
         className="relative z-10 flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 shadow-2xl"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/15 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border border-indigo-500/40">
-              <Layers className="h-4 w-4" />
+            <div
+              aria-hidden="true"
+              className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/15 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border border-indigo-500/40"
+            >
+              <Layers className="h-4 w-4" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+              <h2
+                id="chrono-ingest-title"
+                className="text-sm font-semibold text-slate-900 dark:text-white"
+              >
                 Ingest Cultural Heritage Dataset
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p id="chrono-ingest-desc" className="text-[11px] text-slate-600 dark:text-slate-400">
                 Supports IIIF Presentation 2/3, Linked Art JSON-LD, CSV, Normalized JSON, or adding items one by one
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-500 dark:text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <Tooltip content="Close modal (Escape)" placement="bottom" align="end">
+            <button
+              ref={closeButtonRef}
+              type="button"
+              onClick={onClose}
+              aria-label="Close dataset ingestion modal"
+              className="flex min-h-8 min-w-8 items-center justify-center rounded-lg p-1.5 text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-950 dark:hover:text-white"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </Tooltip>
         </div>
 
         {/* Tabs */}
         <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 px-5 pt-2">
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-            {(
-              [
-                { id: 'presets', label: 'Presets', icon: Sparkles },
-                { id: 'paste', label: 'Paste Set', icon: FileSpreadsheet },
-                { id: 'url', label: 'Fetch URL', icon: Globe },
-                { id: 'add', label: 'Add Item', icon: PlusCircle },
-                { id: 'file', label: 'Upload', icon: FileUp },
-              ] as const
-            ).map(({ id, label, icon: Icon }) => (
+          <div
+            role="tablist"
+            aria-label="Ingestion methods"
+            onKeyDown={(e) => {
+              const currentIndex = tabs.findIndex((t) => t.id === tab);
+              if (currentIndex === -1) return;
+              if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End') {
+                e.preventDefault();
+                const nextIndex =
+                  e.key === 'Home'
+                    ? 0
+                    : e.key === 'End'
+                      ? tabs.length - 1
+                      : (currentIndex + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+                const nextTab = tabs[nextIndex].id;
+                setTab(nextTab);
+                if (nextTab === 'add') setIngestMode('append');
+                setError(null);
+              }
+            }}
+            className="flex items-center gap-1 overflow-x-auto no-scrollbar"
+          >
+            {tabs.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
+                id={`chrono-ingest-tab-${id}`}
                 type="button"
+                role="tab"
+                aria-selected={tab === id}
+                aria-controls={`chrono-ingest-panel-${id}`}
                 onClick={() => {
                   setTab(id);
                   if (id === 'add') setIngestMode('append');
                   setError(null);
                 }}
-                className={`flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition ${
+                className={`flex min-h-9 shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition ${
                   tab === id
-                    ? 'border-indigo-500 dark:border-indigo-400 text-slate-950 dark:text-white'
-                    : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                    ? 'border-indigo-600 dark:border-indigo-400 font-semibold text-slate-950 dark:text-white'
+                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{label}</span>
               </button>
             ))}
@@ -277,22 +340,24 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
             >
               <button
                 type="button"
+                aria-pressed={ingestMode === 'replace'}
                 onClick={() => setIngestMode('replace')}
-                className={`rounded-md px-2 py-0.5 transition ${
+                className={`min-h-6 rounded-md px-2.5 py-0.5 transition ${
                   ingestMode === 'replace'
                     ? 'bg-indigo-600 text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
                 }`}
               >
                 Replace
               </button>
               <button
                 type="button"
+                aria-pressed={ingestMode === 'append'}
                 onClick={() => setIngestMode('append')}
-                className={`rounded-md px-2 py-0.5 transition ${
+                className={`min-h-6 rounded-md px-2.5 py-0.5 transition ${
                   ingestMode === 'append'
                     ? 'bg-indigo-600 text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
                 }`}
               >
                 Append
@@ -302,75 +367,36 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        <div
+          id={`chrono-ingest-panel-${tab}`}
+          role="tabpanel"
+          aria-labelledby={`chrono-ingest-tab-${tab}`}
+          className="flex-1 overflow-y-auto p-5 space-y-4"
+        >
           {error && (
-            <div className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-50 dark:bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-200">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-50 dark:bg-rose-500/10 p-3 text-xs text-rose-800 dark:text-rose-200"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
 
-          {tab === 'presets' && (
+          {tab === 'presets' && hasPresets && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {[
-                {
-                  key: 'museumAtlas' as const,
-                  badge: '21 ENTRIES · MUSEUM & PAS',
-                  color: 'text-rose-700 dark:text-rose-300 border-rose-500/40 bg-rose-500/10',
-                  title: 'Museum 3D, IIIF, MicroPasts & PAS Atlas',
-                  desc: '21 curated entries (1600 BCE–2026): MicroPasts/Cairo/BM GLB scans, Bodleian/V&A/Wellcome/Rosetta IIIF, live Getty Linked Art & PAS finds.',
-                },
-                {
-                  key: 'showcase' as const,
-                  badge: 'ALL 5 MODALITIES',
-                  color: 'text-indigo-700 dark:text-indigo-300 border-indigo-500/40 bg-indigo-500/10',
-                  title: 'Mediterranean & London Showcase',
-                  desc: 'Synchronized tour combining IIIF v3, 3D GLB meshes, AV + WebVTT, CSV trench log, and Linked Art.',
-                },
-                {
-                  key: 'iiif' as const,
-                  badge: 'IIIF v3 ADAPTER',
-                  color: 'text-sky-700 dark:text-sky-300 border-sky-500/40 bg-sky-500/10',
-                  title: 'IIIF v3 Archival Expedition Ledger',
-                  desc: 'Multi-canvas manifest with per-canvas navDate and GeoJSON navPlace Point/Polygon footprints.',
-                },
-                {
-                  key: 'iiifWkt' as const,
-                  badge: 'IIIF WKT navPlace',
-                  color: 'text-cyan-700 dark:text-cyan-300 border-cyan-500/40 bg-cyan-500/10',
-                  title: 'Laocoön — IIIF v3 with WKT navPlace',
-                  desc: 'Live ImageService3 canvases (Getty Center & National Gallery of Art) parsed from WKT POLYGON & POINT navPlace.',
-                },
-                {
-                  key: 'linkedArt' as const,
-                  badge: 'LINKED ART JSON-LD',
-                  color: 'text-amber-700 dark:text-amber-300 border-amber-500/40 bg-amber-500/10',
-                  title: 'CIDOC-CRM Linked Art Collection',
-                  desc: 'Tests WKT POINT/POLYGON parsing and automatic routing to 3D GLB, IIIF, and Linked Art cards.',
-                },
-                {
-                  key: 'csv' as const,
-                  badge: 'CSV TABULAR ADAPTER',
-                  color: 'text-emerald-700 dark:text-emerald-300 border-emerald-500/40 bg-emerald-500/10',
-                  title: 'British Archaeological Sites (CSV)',
-                  desc: 'Quoted CSV fields with automatic media type inference (.json → IIIF, .glb → 3D, .mp4 → AV).',
-                },
-                {
-                  key: 'json' as const,
-                  badge: 'NORMALIZED JSON',
-                  color: 'text-violet-700 dark:text-violet-300 border-violet-500/40 bg-violet-500/10',
-                  title: 'Direct TimelineItem[] Wrapper',
-                  desc: 'Tests direct normalized JSON ingestion with polygon footprints, IIIF, and 3D GLB items.',
-                },
-              ].map((preset) => (
+              {presets.map((preset) => (
                 <button
-                  key={preset.key}
+                  key={preset.id}
                   type="button"
-                  onClick={() => handleLoadPreset(preset.key)}
+                  onClick={() => handleLoadPreset(preset)}
                   className="group flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70 p-4 text-left transition hover:border-indigo-500/70 hover:bg-white dark:hover:bg-slate-900 shadow-xs"
                 >
                   <span
-                    className={`self-start rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${preset.color}`}
+                    className={`self-start rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                      preset.accentClass ||
+                      'text-indigo-700 dark:text-indigo-300 border-indigo-500/40 bg-indigo-500/10'
+                    }`}
                   >
                     {preset.badge}
                   </span>
@@ -378,7 +404,7 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
                     {preset.title}
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                    {preset.desc}
+                    {preset.description}
                   </p>
                 </button>
               ))}
@@ -388,36 +414,35 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
           {tab === 'paste' && (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                  <span>Load sample into editor:</span>
-                  {(
-                    [
-                      { k: 'iiif', label: 'IIIF' },
-                      { k: 'iiifWktNavPlace', label: 'IIIF WKT' },
-                      { k: 'linkedArt', label: 'Linked Art' },
-                      { k: 'csv', label: 'CSV' },
-                      { k: 'json', label: 'JSON' },
-                    ] as const
-                  ).map((btn) => (
-                    <button
-                      key={btn.k}
-                      type="button"
-                      onClick={() => {
-                        setPasteText(SAMPLE_RAW_PAYLOADS[btn.k]);
-                        setFormatHint('auto');
-                        setError(null);
-                      }}
-                      className="rounded-md border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 px-2 py-0.5 text-[11px] text-slate-700 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-950 dark:hover:text-white"
-                    >
-                      {btn.label}
-                    </button>
-                  ))}
-                </div>
+                {pasteSamples.length > 0 ? (
+                  <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                    <span>Load sample into editor:</span>
+                    {pasteSamples.map((sample) => (
+                      <button
+                        key={sample.label}
+                        type="button"
+                        onClick={() => {
+                          setPasteText(sample.content);
+                          setFormatHint('auto');
+                          setError(null);
+                        }}
+                        className="rounded-md border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 px-2 py-0.5 text-[11px] text-slate-700 dark:text-slate-300 hover:border-indigo-500 hover:text-slate-950 dark:hover:text-white"
+                      >
+                        {sample.label}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    Paste IIIF, Linked Art JSON-LD, CSV, or Normalized JSON:
+                  </span>
+                )}
 
                 <select
+                  aria-label="Input format hint"
                   value={formatHint}
                   onChange={(e) => setFormatHint(e.target.value as IngestOptions['formatHint'])}
-                  className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs text-slate-800 dark:text-slate-200 focus:border-indigo-500 focus:outline-none"
+                  className="min-h-7 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs text-slate-800 dark:text-slate-200 focus:border-indigo-500"
                 >
                   <option value="auto">Auto-detect format</option>
                   <option value="iiif">IIIF Presentation 2/3</option>
@@ -428,12 +453,13 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
               </div>
 
               <textarea
+                aria-label="Dataset payload text"
                 value={pasteText}
                 onChange={(e) => setPasteText(e.target.value)}
                 rows={11}
                 spellCheck={false}
                 placeholder="Paste IIIF Manifest JSON, Linked Art JSON-LD, mixed CSV rows, or TimelineItem[] JSON..."
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/90 p-3 font-mono text-xs text-slate-900 dark:text-slate-200 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/90 p-3 font-mono text-xs text-slate-900 dark:text-slate-200 focus:border-indigo-500"
               />
 
               <div className="flex items-center justify-between gap-2">
@@ -455,62 +481,38 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
           {tab === 'url' && (
             <form onSubmit={handleUrlIngest} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                <label
+                  htmlFor="chrono-ingest-remote-url"
+                  className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
+                >
                   Remote Manifest / Linked Art / CSV / JSON URL (CORS-enabled)
                 </label>
                 <input
+                  id="chrono-ingest-remote-url"
                   type="url"
                   required
                   value={remoteUrl}
                   onChange={(e) => setRemoteUrl(e.target.value)}
-                  placeholder="https://iiif.io/api/cookbook/recipe/0009-book-1/manifest.json"
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3.5 py-2.5 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500 focus:outline-none"
+                  placeholder="https://example.org/iiif/manifest.json"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3.5 py-2.5 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
                 />
               </div>
 
-              <div className="flex flex-wrap gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                <span>Quick CORS test URLs:</span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setRemoteUrl('https://iiif.io/api/cookbook/recipe/0009-book-1/manifest.json')
-                  }
-                  className="underline decoration-slate-400 dark:decoration-slate-600 hover:text-sky-600 dark:hover:text-sky-300"
-                >
-                  IIIF Cookbook Book
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setRemoteUrl(
-                      'https://iiif.bodleian.ox.ac.uk/iiif/manifest/e32a277e-91e2-4a6d-8ba6-cc4bad230410.json',
-                    )
-                  }
-                  className="underline decoration-slate-400 dark:decoration-slate-600 hover:text-sky-600 dark:hover:text-sky-300"
-                >
-                  Bodleian Library MS (IIIF)
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setRemoteUrl(
-                      'https://iiif.io/api/cookbook/recipe/0240-navPlace-on-canvases/manifest.json',
-                    )
-                  }
-                  className="underline decoration-slate-400 dark:decoration-slate-600 hover:text-sky-600 dark:hover:text-sky-300"
-                >
-                  IIIF navPlace (Laocoön)
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setRemoteUrl('https://iiif.io/api/cookbook/recipe/0005-image-service/manifest.json')
-                  }
-                  className="underline decoration-slate-400 dark:decoration-slate-600 hover:text-sky-600 dark:hover:text-sky-300"
-                >
-                  IIIF ImageService3
-                </button>
-              </div>
+              {sampleUrls.length > 0 && (
+                <div className="flex flex-wrap gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                  <span>Quick CORS test URLs:</span>
+                  {sampleUrls.map((entry) => (
+                    <button
+                      key={entry.url}
+                      type="button"
+                      onClick={() => setRemoteUrl(entry.url)}
+                      className="underline decoration-slate-400 dark:decoration-slate-600 hover:text-sky-600 dark:hover:text-sky-300"
+                    >
+                      {entry.label}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               <div className="flex justify-end">
                 <button
@@ -539,26 +541,34 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
             <form onSubmit={handleAddSingleItem} className="space-y-3">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label
+                    htmlFor="chrono-add-title"
+                    className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1"
+                  >
                     Title *
                   </label>
                   <input
+                    id="chrono-add-title"
                     type="text"
                     required
                     value={singleTitle}
                     onChange={(e) => setSingleTitle(e.target.value)}
-                    placeholder="e.g., Garlanded Coffin Scan or Archival Folio"
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500 focus:outline-none"
+                    placeholder="e.g., Bronze Age Axe Scan or Archival Folio"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label
+                    htmlFor="chrono-add-type"
+                    className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1"
+                  >
                     Resource Type
                   </label>
                   <select
+                    id="chrono-add-type"
                     value={singleType}
                     onChange={(e) => setSingleType(e.target.value as MediaType | 'auto')}
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
                   >
                     <option value="auto">Auto-detect from URL</option>
                     <option value="iiif">IIIF Manifest</option>
@@ -572,115 +582,147 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label
+                    htmlFor="chrono-add-url"
+                    className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1"
+                  >
                     Resource URL (IIIF manifest, .glb, .mp4/.mp3, or Linked Art URI)
                   </label>
                   <input
+                    id="chrono-add-url"
                     type="text"
                     value={singleUrl}
                     onChange={(e) => setSingleUrl(e.target.value)}
                     placeholder="https://.../manifest.json or https://.../model.glb"
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label
+                    htmlFor="chrono-add-target"
+                    className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1"
+                  >
                     Target / Fragment (optional)
                   </label>
                   <input
+                    id="chrono-add-target"
                     type="text"
                     value={singleTargetId}
                     onChange={(e) => setSingleTargetId(e.target.value)}
                     placeholder="#xywh=... or #t=0,10"
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label
+                    htmlFor="chrono-add-start"
+                    className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1"
+                  >
                     Start Date *
                   </label>
                   <input
+                    id="chrono-add-start"
                     type="text"
                     required
                     value={singleStart}
                     onChange={(e) => setSingleStart(e.target.value)}
                     placeholder="1892 or 450 BCE"
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label
+                    htmlFor="chrono-add-end"
+                    className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1"
+                  >
                     End Date
                   </label>
                   <input
+                    id="chrono-add-end"
                     type="text"
                     value={singleEnd}
                     onChange={(e) => setSingleEnd(e.target.value)}
                     placeholder="1896 (optional)"
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label
+                    htmlFor="chrono-add-lat"
+                    className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1"
+                  >
                     Latitude
                   </label>
                   <input
+                    id="chrono-add-lat"
                     type="text"
                     value={singleLat}
                     onChange={(e) => setSingleLat(e.target.value)}
-                    placeholder="30.0478"
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500 focus:outline-none"
+                    placeholder="51.5194"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label
+                    htmlFor="chrono-add-lng"
+                    className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1"
+                  >
                     Longitude
                   </label>
                   <input
+                    id="chrono-add-lng"
                     type="text"
                     value={singleLng}
                     onChange={(e) => setSingleLng(e.target.value)}
-                    placeholder="31.2336"
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500 focus:outline-none"
+                    placeholder="-0.1269"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label
+                  htmlFor="chrono-add-wkt"
+                  className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1"
+                >
                   WKT navPlace / Polygon Footprint (optional)
                 </label>
                 <input
+                  id="chrono-add-wkt"
                   type="text"
                   value={singleWkt}
                   onChange={(e) => setSingleWkt(e.target.value)}
-                  placeholder="POINT(31.2336 30.0478) or POLYGON((...))"
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500 focus:outline-none"
+                  placeholder="POINT(-0.1269 51.5194) or POLYGON((...))"
+                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label
+                  htmlFor="chrono-add-summary"
+                  className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1"
+                >
                   Summary (optional)
                 </label>
                 <textarea
+                  id="chrono-add-summary"
                   rows={2}
                   value={singleSummary}
                   onChange={(e) => setSingleSummary(e.target.value)}
                   placeholder="Short description shown on the map popup and provenance drawer..."
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
                 />
               </div>
 
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-lg transition hover:bg-indigo-500"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-lg transition hover:bg-indigo-500"
                 >
-                  <PlusCircle className="h-4 w-4" />
+                  <PlusCircle className="h-4 w-4" aria-hidden="true" />
                   {ingestMode === 'append' ? 'Add Item to Timeline' : 'Start Timeline with Item'}
                 </button>
               </div>
@@ -688,19 +730,23 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
           )}
 
           {tab === 'file' && (
-            <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-10 text-center transition hover:border-indigo-500/70 hover:bg-slate-100 dark:hover:bg-slate-900">
-              <FileUp className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+            <label
+              htmlFor="chrono-ingest-file-input"
+              className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-10 text-center transition hover:border-indigo-500/70 hover:bg-slate-100 dark:hover:bg-slate-900 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500"
+            >
+              <FileUp className="h-8 w-8 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
               <span className="mt-3 text-sm font-medium text-slate-900 dark:text-white">
-                Click to select a local heritage data file ({ingestMode === 'append' ? 'Append' : 'Replace'})
+                Click or press Enter to select a local heritage data file ({ingestMode === 'append' ? 'Append' : 'Replace'})
               </span>
-              <span className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              <span className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                 Accepts .json, .jsonld (IIIF / Linked Art / Normalized), and .csv
               </span>
               <input
+                id="chrono-ingest-file-input"
                 type="file"
                 accept=".json,.jsonld,.csv,text/csv,application/json"
                 onChange={handleFileUpload}
-                className="hidden"
+                className="sr-only"
               />
             </label>
           )}

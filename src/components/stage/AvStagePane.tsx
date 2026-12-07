@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Captions, Headphones, PlayCircle, Volume2 } from 'lucide-react';
 import type { TimelineItem } from '../../types';
 import { emitAvProgress } from '../../events';
+import { Tooltip } from '../Tooltip';
 
 interface AvStagePaneProps {
   item: TimelineItem;
@@ -151,24 +152,31 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
+          <span className="font-mono text-[11px] text-slate-700 dark:text-slate-300">
             {fmtTime(currentTime)} / {duration > 0 ? fmtTime(duration) : '--:--'}
           </span>
           {trackSrc && (
-            <button
-              type="button"
-              onClick={handleToggleCaptions}
-              className={`flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition ${
-                captionsEnabled
-                  ? 'border-rose-500/60 bg-rose-500/15 dark:bg-rose-500/20 text-rose-700 dark:text-rose-200'
-                  : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-              }`}
-            >
-              <Captions className="h-3.5 w-3.5" />
-              WebVTT {captionsEnabled ? 'ON' : 'OFF'}
-            </button>
+            <Tooltip content="Toggle synchronized WebVTT captions and transcript" placement="bottom" align="end">
+              <button
+                type="button"
+                aria-pressed={captionsEnabled}
+                onClick={handleToggleCaptions}
+                className={`flex min-h-7 items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-medium transition ${
+                  captionsEnabled
+                    ? 'border-rose-500/60 bg-rose-500/15 dark:bg-rose-500/20 text-rose-800 dark:text-rose-200 font-semibold'
+                    : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
+                }`}
+              >
+                <Captions className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>WebVTT {captionsEnabled ? 'ON' : 'OFF'}</span>
+              </button>
+            </Tooltip>
           )}
         </div>
+      </div>
+
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {trackSrc ? `WebVTT captions ${captionsEnabled ? 'enabled' : 'disabled'}.` : ''}
       </div>
 
       {/* Player Surface */}
@@ -176,11 +184,11 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
         {audioMode ? (
           <div className="w-full max-w-xl rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-6 shadow-xl">
             <div className="mb-4 flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-medium text-rose-600 dark:text-rose-300">
-                <Volume2 className="h-4 w-4" />
+              <div className="flex items-center gap-2 text-xs font-medium text-rose-700 dark:text-rose-300">
+                <Volume2 className="h-4 w-4" aria-hidden="true" />
                 <span>HTML5 Archival Audio Stream</span>
               </div>
-              <span className="font-mono text-[10px] text-slate-500">
+              <span className="font-mono text-[10px] text-slate-600 dark:text-slate-400">
                 Synced with timeline playhead
               </span>
             </div>
@@ -189,6 +197,7 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
                 mediaRef.current = node;
               }}
               key={item.media.sourceUrl}
+              aria-label={`Archival audio player: ${item.title}`}
               controls
               crossOrigin="anonymous"
               onLoadedMetadata={handleLoadedMetadata}
@@ -208,6 +217,7 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
                 mediaRef.current = node;
               }}
               key={item.media.sourceUrl}
+              aria-label={`Archival video player: ${item.title}`}
               controls
               crossOrigin="anonymous"
               poster={item.media.posterUrl}
@@ -225,10 +235,14 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
 
         {/* Active WebVTT Caption Readout */}
         {captionsEnabled && cues.length > 0 && (
-          <div className="mt-4 w-full max-w-2xl rounded-xl border border-slate-200 dark:border-slate-800/90 bg-white/90 dark:bg-slate-900/80 p-3.5 shadow-sm">
-            <div className="mb-2 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <div
+            role="region"
+            aria-label="Synchronized WebVTT transcript"
+            className="mt-4 w-full max-w-2xl rounded-xl border border-slate-200 dark:border-slate-800/90 bg-white/90 dark:bg-slate-900/80 p-3.5 shadow-sm"
+          >
+            <div className="mb-2 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
               <span>Synchronized WebVTT Transcript</span>
-              <span className="text-indigo-600 dark:text-indigo-400">Playhead Linked</span>
+              <span className="text-indigo-700 dark:text-indigo-300">Playhead Linked</span>
             </div>
             <div className="space-y-1.5">
               {cues.map((cue, idx) => {
@@ -237,18 +251,20 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
                   <button
                     key={idx}
                     type="button"
+                    aria-current={isCurrent ? 'true' : undefined}
+                    aria-label={`Jump to ${fmtTime(cue.start)}: ${cue.text}`}
                     onClick={() => {
                       if (mediaRef.current) {
                         mediaRef.current.currentTime = cue.start;
                       }
                     }}
-                    className={`flex w-full items-start gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
+                    className={`flex min-h-8 w-full items-start gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
                       isCurrent
-                        ? 'bg-indigo-500/15 dark:bg-indigo-500/20 text-indigo-950 dark:text-white border border-indigo-500/40'
-                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-slate-200 border border-transparent'
+                        ? 'bg-indigo-500/15 dark:bg-indigo-500/20 text-indigo-950 dark:text-white font-semibold border border-indigo-500/50'
+                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-white border border-transparent'
                     }`}
                   >
-                    <span className="mt-0.5 shrink-0 font-mono text-[10px] text-indigo-600 dark:text-indigo-300">
+                    <span className="mt-0.5 shrink-0 font-mono text-[10px] text-indigo-700 dark:text-indigo-300">
                       {fmtTime(cue.start)}
                     </span>
                     <span className="leading-relaxed">{cue.text}</span>

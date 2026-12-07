@@ -1,6 +1,7 @@
 import './index.css';
 
 export { App, ChronoManifest } from './App';
+export { Tooltip, type TooltipProps } from './components/Tooltip';
 export {
   CHRONO_SELECT_EVENT,
   CHRONO_AV_PROGRESS_EVENT,
@@ -10,6 +11,7 @@ export {
   onAvProgress,
 } from './events';
 export {
+  EMPTY_DATASET,
   ingestPayload,
   ingestFromUrl,
   resolveInitialDataset,
@@ -24,21 +26,18 @@ export {
   parseCsvRows,
   parseNormalizedJSON,
   parseFlexibleDate,
+  extractNavPlaceSpatial,
+  parseWktSpatial,
 } from './adapters';
-export {
-  DEFAULT_SHOWCASE_DATASET,
-  MUSEUM_PAS_ATLAS_DATASET,
-  SAMPLE_RAW_PAYLOADS,
-  loadPresetDataset,
-  type PresetKey,
-} from './data/presets';
-export type { ExportTimelineOptions } from './adapters';
+export type { ExportTimelineOptions, IngestOptions } from './adapters';
 export type {
   AppTheme,
   BadgeKind,
   ChronoAvProgressDetail,
   ChronoDataset,
+  ChronoLogoConfig,
   ChronoManifestProps,
+  ChronoPresetOption,
   ChronoSelectDetail,
   InitialDataInput,
   MediaType,

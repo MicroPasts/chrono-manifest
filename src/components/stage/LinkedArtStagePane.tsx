@@ -203,6 +203,20 @@ export const LinkedArtStagePane: React.FC<LinkedArtStagePaneProps> = ({
         <div
           role="tablist"
           aria-label="Linked Art views"
+          onKeyDown={(e) => {
+            const tabOrder: LinkedArtTab[] = ['graph', 'provenance', 'summary'];
+            const idx = tabOrder.indexOf(activeTab);
+            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End') {
+              e.preventDefault();
+              const nextIdx =
+                e.key === 'Home'
+                  ? 0
+                  : e.key === 'End'
+                    ? tabOrder.length - 1
+                    : (idx + (e.key === 'ArrowRight' ? 1 : -1) + tabOrder.length) % tabOrder.length;
+              setActiveTab(tabOrder[nextIdx]);
+            }
+          }}
           className="flex items-center rounded-lg border border-slate-300 dark:border-slate-700/80 bg-slate-100 dark:bg-slate-900/90 p-0.5"
         >
           {(
@@ -214,23 +228,25 @@ export const LinkedArtStagePane: React.FC<LinkedArtStagePaneProps> = ({
           ).map(({ id, label, icon: Icon }) => (
             <button
               key={id}
+              id={`chrono-la-tab-${id}`}
               type="button"
               role="tab"
               aria-selected={activeTab === id}
+              aria-controls={`chrono-la-panel-${id}`}
               onClick={() => setActiveTab(id)}
-              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+              className={`flex min-h-7 items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                 activeTab === id
-                  ? 'bg-amber-600 text-white shadow-sm'
+                  ? 'bg-amber-700 text-white shadow-sm'
                   : 'text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-slate-950 dark:hover:text-white'
               }`}
             >
-              <Icon className="h-3.5 w-3.5" />
+              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{label}</span>
             </button>
           ))}
         </div>
 
-        <span className="hidden xl:inline font-mono text-[10px] text-slate-500 dark:text-slate-400">
+        <span className="hidden xl:inline font-mono text-[10px] text-slate-600 dark:text-slate-400">
           @micropasts/linked-art-viewer · @micropasts/provenance-timeline
         </span>
       </div>
@@ -239,6 +255,9 @@ export const LinkedArtStagePane: React.FC<LinkedArtStagePaneProps> = ({
       <div className="relative min-h-0 flex-1 overflow-hidden">
         {/* 1. @micropasts/linked-art-viewer (Network Graph / Tree / JSON / N-Quads) */}
         <div
+          id="chrono-la-panel-graph"
+          role="tabpanel"
+          aria-labelledby="chrono-la-tab-graph"
           className={`h-full w-full overflow-auto linked-art-host ${
             activeTab === 'graph' ? 'block' : 'hidden'
           }`}
@@ -248,6 +267,9 @@ export const LinkedArtStagePane: React.FC<LinkedArtStagePaneProps> = ({
 
         {/* 2. @micropasts/provenance-timeline (Chain of Custody & Gap Detection) */}
         <div
+          id="chrono-la-panel-provenance"
+          role="tabpanel"
+          aria-labelledby="chrono-la-tab-provenance"
           className={`h-full w-full overflow-y-auto bg-slate-50 dark:bg-slate-950 p-3 provenance-timeline-host ${
             activeTab === 'provenance' ? 'block' : 'hidden'
           }`}
@@ -257,7 +279,14 @@ export const LinkedArtStagePane: React.FC<LinkedArtStagePaneProps> = ({
 
         {/* 3. Structured Summary Card */}
         {activeTab === 'summary' && effectiveItem && (
-          <MetadataStagePane item={effectiveItem} onOpenProvenance={onOpenProvenance} />
+          <div
+            id="chrono-la-panel-summary"
+            role="tabpanel"
+            aria-labelledby="chrono-la-tab-summary"
+            className="h-full w-full"
+          >
+            <MetadataStagePane item={effectiveItem} onOpenProvenance={onOpenProvenance} />
+          </div>
         )}
       </div>
     </div>
