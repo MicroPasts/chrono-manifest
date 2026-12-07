@@ -3,7 +3,9 @@ import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 
 afterEach(() => {
-  cleanup();
+  if (typeof document !== 'undefined') {
+    cleanup();
+  }
 });
 
 if (typeof globalThis.ResizeObserver === 'undefined') {
@@ -36,4 +38,9 @@ if (typeof URL.createObjectURL !== 'function') {
 
 if (typeof URL.revokeObjectURL !== 'function') {
   URL.revokeObjectURL = vi.fn();
+}
+
+// Stub canvas 2D context in jsdom so axe-core icon-ligature checks do not log Not Implemented noise
+if (typeof HTMLCanvasElement !== 'undefined') {
+  HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 }
