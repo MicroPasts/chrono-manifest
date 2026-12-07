@@ -5,6 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { Compass, Layers, LocateFixed, Maximize, Minimize, Mountain } from 'lucide-react';
 import { MEDIA_TYPE_COLORS, getItemBadgeKind, type AppTheme, type TimelineItem } from '../types';
 import { emitChronoSelect, onChronoSelect } from '../events';
+import { ensureMaplibreWorkerUrl, needsAsyncMaplibreWorkerInit } from './maplibreWorker';
 import { Tooltip } from './Tooltip';
 
 type BasemapId = 'dark' | 'light' | 'liberty';
@@ -85,11 +86,14 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
   const [is25D, setIs25D] = useState<boolean>(true);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [mapReady, setMapReady] = useState<boolean>(false);
+  const [mapInstanceReady, setMapInstanceReady] = useState<boolean>(false);
   const [mapStatus, setMapStatus] = useState<string>('');
+  const basemapRef = useRef<BasemapId>(basemap);
 
   itemsRef.current = items;
   activeItemRef.current = activeItem;
   pitch25DRef.current = is25D;
+  basemapRef.current = basemap;
 
   // Helper to sync GeoJSON trajectory & polygon footprints onto current map style
   const syncGeoLayers = (map: maplibregl.Map, currentItems: TimelineItem[], currentActiveId?: string) => {
@@ -235,67 +239,87 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
       .addTo(map);
   };
 
-  // Initialize MapLibre GL JS instance once
+  // Initialize MapLibre GL JS instance once (configuring the MapLibre v6 worker if needed)
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    const initialLoc = activeItemRef.current?.location || itemsRef.current.find((i) => i.location)?.location;
+    let cancelled = false;
+    let cleanupMap: (() => void) | null = null;
 
-    const map = new maplibregl.Map({
-      container,
-      style: OPENFREEMAP_STYLES[theme === 'dark' ? 'dark' : 'light'].url,
-      center: initialLoc ? [initialLoc.lng, initialLoc.lat] : [12.4853, 41.8925],
-      zoom: initialLoc?.zoom ?? 4.5,
-      pitch: 55,
-      bearing: initialLoc?.bearing ?? -12,
-      attributionControl: false,
-      // Resilience against sandboxed blob: iframe SecurityError
-      collectResourceTiming: false,
-      transformRequest: (url: string) => ({ url }),
-    });
+    const mountMap = () => {
+      if (cancelled) return;
 
-    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
-    map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
+      const initialLoc =
+        activeItemRef.current?.location || itemsRef.current.find((i) => i.location)?.location;
 
-    map.on('load', () => {
-      setMapReady(true);
-      syncGeoLayers(map, itemsRef.current, activeItemRef.current?.id);
-      if (activeItemRef.current?.location) {
-        openItemPopup(map, activeItemRef.current);
-      }
-    });
+      const map = new maplibregl.Map({
+        container,
+        style: OPENFREEMAP_STYLES[basemapRef.current].url,
+        center: initialLoc ? [initialLoc.lng, initialLoc.lat] : [12.4853, 41.8925],
+        zoom: initialLoc?.zoom ?? 4.5,
+        pitch: pitch25DRef.current ? 55 : 0,
+        bearing: initialLoc?.bearing ?? (pitch25DRef.current ? -12 : 0),
+        attributionControl: false,
+        // Resilience against sandboxed blob: iframe SecurityError
+        collectResourceTiming: false,
+        transformRequest: (url: string) => ({ url }),
+      });
 
-    map.on('style.load', () => {
-      syncGeoLayers(map, itemsRef.current, activeItemRef.current?.id);
-    });
+      map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+      map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
 
-    mapRef.current = map;
+      map.on('load', () => {
+        setMapReady(true);
+        syncGeoLayers(map, itemsRef.current, activeItemRef.current?.id);
+        if (activeItemRef.current?.location) {
+          openItemPopup(map, activeItemRef.current);
+        }
+      });
 
-    const resizeObserver = new ResizeObserver((entries) => {
-      const rect = entries[0]?.contentRect;
-      if (rect && rect.width > 0 && rect.height > 0) {
-        map.resize();
-      }
-    });
-    resizeObserver.observe(container);
+      map.on('style.load', () => {
+        syncGeoLayers(map, itemsRef.current, activeItemRef.current?.id);
+      });
 
-    const handleWindowResize = () => {
-      if (container.clientWidth > 0 && container.clientHeight > 0) {
-        map.resize();
-      }
+      mapRef.current = map;
+      setMapInstanceReady(true);
+
+      const resizeObserver = new ResizeObserver((entries) => {
+        const rect = entries[0]?.contentRect;
+        if (rect && rect.width > 0 && rect.height > 0) {
+          map.resize();
+        }
+      });
+      resizeObserver.observe(container);
+
+      const handleWindowResize = () => {
+        if (container.clientWidth > 0 && container.clientHeight > 0) {
+          map.resize();
+        }
+      };
+      window.addEventListener('resize', handleWindowResize);
+
+      cleanupMap = () => {
+        window.removeEventListener('resize', handleWindowResize);
+        resizeObserver.disconnect();
+        popupRef.current?.remove();
+        popupRef.current = null;
+        markersRef.current.forEach(({ marker }) => marker.remove());
+        markersRef.current.clear();
+        map.remove();
+        mapRef.current = null;
+      };
     };
-    window.addEventListener('resize', handleWindowResize);
+
+    if (needsAsyncMaplibreWorkerInit()) {
+      void ensureMaplibreWorkerUrl().finally(mountMap);
+    } else {
+      mountMap();
+    }
 
     return () => {
-      window.removeEventListener('resize', handleWindowResize);
-      resizeObserver.disconnect();
-      popupRef.current?.remove();
-      popupRef.current = null;
-      markersRef.current.forEach(({ marker }) => marker.remove());
-      markersRef.current.clear();
-      map.remove();
-      mapRef.current = null;
+      cancelled = true;
+      cleanupMap?.();
     };
   }, []);
 
@@ -471,7 +495,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
 
       markersRef.current.set(item.id, { marker, el });
     });
-  }, [items, activeItem?.id, mapReady]);
+  }, [items, activeItem?.id, mapReady, mapInstanceReady]);
 
   // Bidirectional Event Bus listener with strict loop prevention
   useEffect(() => {

@@ -132,6 +132,16 @@ function dedupeBundledAssetsPlugin(): Plugin {
         }
       }
 
+      // In the standalone demo/docs app, src/main.tsx already configures the shared
+      // static MapLibre GL worker asset before React mounts, so omit the duplicate
+      // raw worker fallback chunk from docs/assets/.
+      if (normalizedId.endsWith('/src/components/maplibreWorkerSource.ts')) {
+        return {
+          code: "export default '';\n",
+          map: null,
+        };
+      }
+
       return null;
     },
   };

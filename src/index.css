@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@source "../node_modules/@micropasts/linked-art-viewer/dist/linked-art-viewer.js";
+@source "../node_modules/@micropasts/provenance-timeline/dist/provenance-timeline.js";
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Adaptive Light & Dark MapLibre GL JS Popups */
@@ -151,6 +153,26 @@
 .linked-art-host > * {
   height: 100% !important;
   min-height: 100% !important;
+}
+
+/* Custom scrollbars from @micropasts/linked-art-viewer & @micropasts/provenance-timeline
+   (their utility classes are compiled into our single Tailwind v4 @layer utilities via @source above) */
+.lav-scroll::-webkit-scrollbar,
+.ptl-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.lav-scroll::-webkit-scrollbar-track,
+.ptl-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.lav-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 9999px;
+}
+.ptl-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
 }
 
 /* High-contrast keyboard focus indicators (WCAG 2.4.7 & 2.4.11) */

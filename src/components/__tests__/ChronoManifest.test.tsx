@@ -117,7 +117,6 @@ vi.mock('@micropasts/linked-art-viewer', () => ({
     closeModal = vi.fn();
   },
 }));
-vi.mock('@micropasts/linked-art-viewer/style.css', () => ({}));
 
 vi.mock('@micropasts/provenance-timeline', () => ({
   ProvenanceTimeline: class MockProvenanceTimeline {
@@ -126,7 +125,6 @@ vi.mock('@micropasts/provenance-timeline', () => ({
     setTheme = mapSpies.provenanceSetTheme;
   },
 }));
-vi.mock('@micropasts/provenance-timeline/style.css', () => ({}));
 
 import { ChronoManifest } from '../../App';
 

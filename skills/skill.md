@@ -20,7 +20,7 @@ Use this skill when asked to build, scaffold, extend, audit, or package a spatio
   - Never import `src/data/*`, `src/demo/*`, `driver.js`, or `axe-core` from `src/App.tsx` or `src/index.ts`.
   - Exclude `src/data/**`, `src/demo/**`, `src/main.tsx`, `src/test/**`, and `src/**/__tests__/**` in `tsconfig.build.json`.
   - Keep `react` and `react-dom` in `peerDependencies` (`^18.0.0 || ^19.0.0`) and externalize them (plus `@micropasts/*`, `maplibre-gl`, `three`, `lucide-react`) in `vite.lib.config.ts`.
-  - Keep `src/index.css` strictly scoped to `.chrono-manifest-root` (never set global `html, body, #root { overflow: hidden }` in library CSS—put page-shell rules in `src/demo.css` for the standalone demo only).
+  - Keep `src/index.css` strictly scoped to `.chrono-manifest-root` (never set global `html, body, #root { overflow: hidden }` in library CSS—put page-shell rules in `src/demo.css` for the standalone demo only), and compile `@micropasts/linked-art-viewer` and `@micropasts/provenance-timeline` via Tailwind v4 `@source` directives (plus `.lav-scroll`/`.ptl-scroll` scrollbar rules) instead of importing their pre-compiled Tailwind stylesheets, so `dist/chrono-manifest.css` always ships a single properly ordered `@layer utilities` block.
   - Package metadata (`package.json`): `"author": "Daniel Pett"`, `"publishConfig": { "access": "public" }`, `"exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/chrono-manifest.js" }, "./style.css": "./dist/chrono-manifest.css" }`, `"files": ["dist", "README.md", "LICENSE.md"]`, `"prepublishOnly": "npm test && npm run build:lib"`.
 - **Standalone Demo & Self-Hosted Shell (`src/main.tsx` + `src/demo/deepLink.ts` + `src/demo.css` + `vite.config.ts`):**
   - Passes `DEFAULT_SHOWCASE_DATASET`, `DEMO_PRESET_OPTIONS` (all 9 presets including the 19-entry Historic England timeline, 14-entry British Museum timeline, and 21-entry Museum/PAS Atlas), `DEMO_PASTE_SAMPLES`, `DEMO_SAMPLE_URLS`, `DEMO_LOGO`, `fullViewport={true}`, `syncDocumentTheme={true}`, and custom `headerActions` (**Share** deep-link copy button + **Docs** link `./guide/index.html` + Driver.js **Tour** launcher).
@@ -135,9 +135,9 @@ Use `resolveInitialDataset(initialData, EMPTY_DATASET, options)` to normalize an
    - Provide ambient `.d.ts` declarations in `src/types/micropasts.d.ts`.
    - Strip internal `__*` fields via `extractCleanLinkedArtJson(item)` before calling `setData()` (fallback to `loadUrl()`).
    - Embed `@micropasts/provenance-timeline` and a modal-mode `LinkedArtViewer` trigger inside `ProvenanceDrawer` for ANY record carrying Linked Art JSON-LD, even when its main stage routes to `3d`, `iiif`, or `av`.
-4. **MapLibre GL JS (`SpatialMap.tsx`):**
+4. **MapLibre GL JS (`SpatialMap.tsx` & `maplibreWorker.ts`):**
    - Use OpenFreeMap API-key-free vector styles (`dark`, `positron`, `liberty`).
-   - Bind worker URL explicitly in `src/main.tsx` (`maplibregl.setWorkerUrl(new URL(maplibreWorkerUrl, window.location.href).href)`).
+   - Lazily configure a same-origin Blob worker URL for MapLibre GL v6 inside `SpatialMap.tsx` (`ensureMaplibreWorkerUrl()` loading `dist/maplibre-worker-source.js`) whenever `maplibregl.getWorkerUrl()` is unset (and not MapLibre v5), so npm consumers need zero Vite worker or `optimizeDeps` boilerplate while host-provided `maplibregl.setWorkerUrl(...)` overrides (including `src/main.tsx` in the standalone docs build) are preserved untouched.
    - Pass `collectResourceTiming: false` and `transformRequest: (url) => ({ url })` for sandbox resilience; re-sync GeoJSON layers on `map.on('style.load')`.
    - Enforce high-contrast HUD controls (`bg-slate-950/95 text-slate-100` inactive, solid `bg-indigo-600 text-white` active) over both light and dark basemaps.
 

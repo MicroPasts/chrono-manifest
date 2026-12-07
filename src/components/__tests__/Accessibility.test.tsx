@@ -95,7 +95,6 @@ vi.mock('@micropasts/linked-art-viewer', () => ({
     closeModal = vi.fn();
   },
 }));
-vi.mock('@micropasts/linked-art-viewer/style.css', () => ({}));
 
 vi.mock('@micropasts/provenance-timeline', () => ({
   ProvenanceTimeline: class {
@@ -104,7 +103,6 @@ vi.mock('@micropasts/provenance-timeline', () => ({
     setTheme = vi.fn();
   },
 }));
-vi.mock('@micropasts/provenance-timeline/style.css', () => ({}));
 
 import { Tooltip } from '../Tooltip';
 import { GlbStagePane } from '../stage/GlbStagePane';

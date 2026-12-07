@@ -101,6 +101,8 @@ export default function App() {
 }
 ```
 
+> **Zero-config Vite integration:** `@micropasts/chrono-manifest/style.css` compiles `@micropasts/linked-art-viewer` and `@micropasts/provenance-timeline` into a single canonical Tailwind v4 `@layer utilities` block (no CSS post-processing required), and `SpatialMap` lazily configures a same-origin Blob worker URL for MapLibre GL v6 automatically whenever `maplibregl.getWorkerUrl()` is unset (so you do not need `?worker&url`, `worker: { format: 'es' }`, or `optimizeDeps.exclude`). If your site enforces a strict CSP without `blob:` workers, call `maplibregl.setWorkerUrl(...)` before mounting `<ChronoManifest />` and ChronoManifest will preserve it.
+
 ### Local Development & Build Scripts
 
 ```bash

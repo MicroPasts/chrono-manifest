@@ -23,6 +23,9 @@ export default defineConfig({
       fileName: () => 'chrono-manifest.js',
     },
     cssCodeSplit: false,
+    // The lazy MapLibre GL v6 worker source chunk (~525 kB raw) is intentionally
+    // split out of chrono-manifest.js and loaded on demand when SpatialMap mounts.
+    chunkSizeWarningLimit: 600,
     rollupOptions: {
       external: (id) =>
         id === 'react' ||
@@ -33,13 +36,17 @@ export default defineConfig({
         id.startsWith('three/') ||
         id === 'lucide-react' ||
         id === 'maplibre-gl' ||
-        (id.startsWith('maplibre-gl/') && !id.endsWith('.css')) ||
+        (id.startsWith('maplibre-gl/') && !id.endsWith('.css') && !id.endsWith('?raw')) ||
         id === '@micropasts/iiif-viewer' ||
         id === '@micropasts/glb-model-viewer' ||
         id === '@micropasts/glb-model-viewer/web-component' ||
         id === '@micropasts/linked-art-viewer' ||
         id === '@micropasts/provenance-timeline',
       output: {
+        chunkFileNames: (chunkInfo) =>
+          chunkInfo.name === 'maplibreWorkerSource'
+            ? 'maplibre-worker-source.js'
+            : '[name]-[hash].js',
         assetFileNames: (assetInfo) => {
           if (assetInfo.names?.some((n) => n.endsWith('.css'))) {
             return 'chrono-manifest.css';

@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { LinkedArtViewer } from '@micropasts/linked-art-viewer';
-import '@micropasts/linked-art-viewer/style.css';
 import { ProvenanceTimeline } from '@micropasts/provenance-timeline';
-import '@micropasts/provenance-timeline/style.css';
 import { FileText, GitCommitHorizontal, Network } from 'lucide-react';
 import type { AppTheme, TimelineItem } from '../../types';
 import { onChronoSelect } from '../../events';

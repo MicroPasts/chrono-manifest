@@ -85,6 +85,7 @@ import &#39;@micropasts/chrono-manifest/style.css&#39;;
 export default function App() {
   return &lt;ChronoManifest /&gt;;
 }</code></pre></div>
+<blockquote><p><strong>Zero-config Vite integration:</strong> <code>@micropasts/chrono-manifest/style.css</code> compiles <code>@micropasts/linked-art-viewer</code> and <code>@micropasts/provenance-timeline</code> into a single canonical Tailwind v4 <code>@layer utilities</code> block (no CSS post-processing required), and <code>SpatialMap</code> lazily configures a same-origin Blob worker URL for MapLibre GL v6 automatically whenever <code>maplibregl.getWorkerUrl()</code> is unset (so you do not need <code>?worker&amp;url</code>, <code>worker: { format: &#39;es&#39; }</code>, or <code>optimizeDeps.exclude</code>). If your site enforces a strict CSP without <code>blob:</code> workers, call <code>maplibregl.setWorkerUrl(...)</code> before mounting <code>&lt;ChronoManifest /&gt;</code> and ChronoManifest will preserve it.</p></blockquote>
 <h3 id="local-development-build-scripts">Local Development &amp; Build Scripts<a class="heading-anchor" href="#local-development-build-scripts" aria-label="Link to Local Development &amp; Build Scripts">#</a></h3>
 <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy bash code snippet">Copy</button></div><pre tabindex="0"><code class="language-bash"># Install dependencies
 npm install
