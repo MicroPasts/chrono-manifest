@@ -1,6 +1,6 @@
 {
   "name": "@micropasts/chrono-manifest",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "type": "module",
   "description": "Synchronized multi-modal spatio-temporal archival viewer combining MapLibre GL JS, sliding timeline, @micropasts/iiif-viewer, @micropasts/glb-model-viewer, @micropasts/linked-art-viewer, @micropasts/provenance-timeline, AV players, and multi-source heritage data ingestion.",
   "author": "Daniel Pett",
