@@ -118,11 +118,16 @@ describe('README-to-Docs Multi-Page Generator', () => {
       outDir,
     });
 
-    expect(result.pageCount).toBeGreaterThanOrEqual(8);
+    expect(result.pageCount).toBeGreaterThanOrEqual(9);
     expect(fs.existsSync(path.join(outDir, 'index.html'))).toBe(true);
+    expect(fs.existsSync(path.join(outDir, 'architecture.html'))).toBe(true);
     const indexHtml = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
     expect(indexHtml).toContain('Launch Live Demo');
     expect(indexHtml).toContain('../index.html');
+    expect(indexHtml).toContain('../images/chrono-manifest-demo.png');
+    const archHtml = fs.readFileSync(path.join(outDir, 'architecture.html'), 'utf8');
+    expect(archHtml).toContain('class="mermaid"');
+    expect(archHtml).toContain('mermaid.esm.min.mjs');
     const searchIndex = JSON.parse(fs.readFileSync(path.join(outDir, 'search-index.json'), 'utf8'));
     expect(searchIndex.length).toBeGreaterThan(15);
   });

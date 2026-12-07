@@ -12,6 +12,12 @@
     "excerpt": "A synchronized, multi-modal spatio-temporal archival viewer built with React, TypeScript, Tailwind CSS v4, MapLibre GL JS (OpenFreeMap API-key-free vector tiles), and the MicroPasts cultural heritage viewer ecosystem (@micropasts/iiif-viewer, @micropasts/glb-model-viewer, @micropasts/linked-art-viewer, and @micropasts/provenance-timeline)."
   },
   {
+    "title": "Architecture",
+    "pageTitle": "Architecture",
+    "href": "./architecture.html",
+    "excerpt": "ChronoManifest separates pure data-ingestion adapters, a loop-safe bidirectional event bus, and synchronized React/Web-Component viewer panes so heterogeneous cultural heritage for"
+  },
+  {
     "title": "Installation & Quick Start",
     "pageTitle": "Installation & Quick Start",
     "href": "./installation-quick-start.html",

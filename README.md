@@ -4,6 +4,8 @@ A synchronized, multi-modal spatio-temporal archival viewer built with React, Ty
 
 ChronoManifest ingests heterogeneous cultural heritage datasets—**IIIF Presentation 2.0/3.0 Manifests** (including GeoJSON & WKT `navPlace`), **Linked Art JSON-LD (CIDOC-CRM)**, **CSV tabular registries**, and **Normalized JSON**—into a unified `TimelineItem` schema and synchronizes every view via a loop-safe custom event bus.
 
+![ChronoManifest synchronized multi-modal archival viewer showing a Linked Art CIDOC-CRM graph, MapLibre GL JS spatial stage, and BCE–CE sliding timeline](public/images/chrono-manifest-demo.png)
+
 ---
 
 ## Features
@@ -20,6 +22,63 @@ ChronoManifest ingests heterogeneous cultural heritage datasets—**IIIF Present
   - **Bottom Sliding Timeline:** Prev / Auto-Play Guided Tour / Next transport controls, media-type filter pills with live counts, zoom scale controls (`50%`–`400%`), fixed center indigo playhead needle, dynamic decade/year ruler ticks, `start`–`end` duration bars (with AV progress overlay), and staggered event cards with pointer drag-to-scroll inertia physics.
 - **Synchronized Light & Dark Theme:** Class-based Tailwind CSS v4 theming (`localStorage` persisted) that propagates automatically to MapLibre basemaps, popups, `@micropasts/iiif-viewer`, `@micropasts/glb-model-viewer`, `@micropasts/linked-art-viewer`, and `@micropasts/provenance-timeline`.
 - **Provenance Drawer for All Linked Art Records:** Even when a Linked Art record routes its primary stage to `3d`, `iiif`, or `av`, the slide-over Provenance Drawer embeds its `@micropasts/provenance-timeline` chain of custody and a one-click `@micropasts/linked-art-viewer` graph modal.
+
+---
+
+## Architecture
+
+ChronoManifest separates pure data-ingestion adapters, a loop-safe bidirectional event bus, and synchronized React/Web-Component viewer panes so heterogeneous cultural heritage formats stay in lockstep across space, time, and modality:
+
+```mermaid
+flowchart TB
+  subgraph Sources["Cultural Heritage Data Sources"]
+    S1["IIIF Presentation 2/3 (GeoJSON & WKT navPlace)"]
+    S2["Linked Art JSON-LD (CIDOC-CRM)"]
+    S3["CSV Tabular Registries"]
+    S4["Normalized JSON & Single Items"]
+  end
+
+  subgraph Ingestion["Adapters & Normalization (src/adapters)"]
+    ING["ingestPayload() / ingestFromUrl() / resolveInitialDataset()"]
+    DS["Normalized ChronoDataset (TimelineItem[])"]
+    EXP["Export JSON (serializeTimelineJSON / downloadTimelineJSON)"]
+  end
+
+  subgraph Bus["Synchronization & Accessibility Core"]
+    EV["Window Event Bus (chronomanifest:select & chronomanifest:av-progress)"]
+    TH["Scoped Theme State (Light / Dark) & A11y (Tooltip, useFocusTrap, Live Regions)"]
+  end
+
+  subgraph UI["ChronoManifest Workspace Zones"]
+    HDR["Top Header Bar (Theme, Ingest Modal, Export JSON, Provenance Toggle)"]
+    subgraph Stage["Polymorphic Media Stage"]
+      V1["@micropasts/iiif-viewer (Deep-Zoom & #xywh)"]
+      V2["@micropasts/glb-model-viewer (Shadow-DOM 3D GLB)"]
+      V3["@micropasts/linked-art-viewer & @micropasts/provenance-timeline"]
+      V4["HTML5 Audio / Video + WebVTT Captions"]
+      V5["Structured Archival Metadata Card"]
+    end
+    MAP["Spatial Map Stage (MapLibre GL JS + OpenFreeMap 2.5D, Footprints & Markers)"]
+    TL["Sliding Chronological Timeline (BCE-CE Ruler, Duration Bars, Filters & Scrub)"]
+    DRW["Slide-Over Manifest & Provenance Drawer (Rights, WKT navPlace, Custody Timeline)"]
+  end
+
+  S1 --> ING
+  S2 --> ING
+  S3 --> ING
+  S4 --> ING
+  ING --> DS
+  DS --> EXP
+  DS --> UI
+
+  Stage <--> EV
+  MAP <--> EV
+  TL <--> EV
+  HDR --> DRW
+  TH -.-> Stage
+  TH -.-> MAP
+  TH -.-> DRW
+```
 
 ---
 

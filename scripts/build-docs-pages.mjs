@@ -219,6 +219,17 @@ function renderInline(text, anchorPageMap = new Map()) {
 
   work = escapeHtml(work);
 
+  // Inline markdown images ![alt](src)
+  work = work.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, rawSrc) => {
+    const src = rawSrc.trim();
+    const resolvedSrc = src.startsWith('public/')
+      ? `../${src.slice('public/'.length)}`
+      : src.startsWith('./public/')
+        ? `../${src.slice('./public/'.length)}`
+        : src;
+    return `<img src="${resolvedSrc}" alt="${alt}" loading="lazy" />`;
+  });
+
   // Markdown links [label](href)
   work = work.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, rawHref) => {
     const href = rawHref.trim();
@@ -276,6 +287,25 @@ export function renderMarkdownToHtml(markdown, anchorPageMap = new Map()) {
       continue;
     }
 
+    // Standalone image block ![alt](src)
+    const imgMatch = line.trim().match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+    if (imgMatch) {
+      const alt = escapeHtml(imgMatch[1]);
+      const src = imgMatch[2].trim();
+      const resolvedSrc = src.startsWith('public/')
+        ? `../${src.slice('public/'.length)}`
+        : src.startsWith('./public/')
+          ? `../${src.slice('./public/'.length)}`
+          : src;
+      out.push(
+        `<figure class="doc-figure"><img src="${escapeHtml(resolvedSrc)}" alt="${alt}" loading="lazy" />${
+          alt ? `<figcaption>${alt}</figcaption>` : ''
+        }</figure>`,
+      );
+      i++;
+      continue;
+    }
+
     // Horizontal rule
     if (/^\s*---+\s*$/.test(line)) {
       out.push('<hr />');
@@ -296,15 +326,23 @@ export function renderMarkdownToHtml(markdown, anchorPageMap = new Map()) {
       }
       i++; // consume closing fence
       const rawCode = codeLines.join('\n');
-      out.push(
-        `<div class="code-block">` +
-          `<div class="code-header">` +
-          `<span class="code-lang">${escapeHtml(lang)}</span>` +
-          `<button type="button" class="copy-btn" data-copy-code aria-label="Copy ${escapeHtml(lang)} code snippet">Copy</button>` +
-          `</div>` +
-          `<pre tabindex="0"><code class="language-${escapeHtml(lang)}">${escapeHtml(rawCode)}</code></pre>` +
-          `</div>`,
-      );
+      if (lang.toLowerCase() === 'mermaid') {
+        out.push(
+          `<div class="mermaid-wrap">` +
+            `<pre class="mermaid">${escapeHtml(rawCode)}</pre>` +
+            `</div>`,
+        );
+      } else {
+        out.push(
+          `<div class="code-block">` +
+            `<div class="code-header">` +
+            `<span class="code-lang">${escapeHtml(lang)}</span>` +
+            `<button type="button" class="copy-btn" data-copy-code aria-label="Copy ${escapeHtml(lang)} code snippet">Copy</button>` +
+            `</div>` +
+            `<pre tabindex="0"><code class="language-${escapeHtml(lang)}">${escapeHtml(rawCode)}</code></pre>` +
+            `</div>`,
+        );
+      }
       continue;
     }
 
@@ -833,6 +871,45 @@ body {
   border-left: 3px solid var(--accent);
   background: var(--accent-soft);
   border-radius: 0 10px 10px 0;
+}
+
+.doc-figure {
+  margin: 1.25rem 0 1.75rem;
+  padding: 0.65rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+}
+
+.doc-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 9px;
+}
+
+.doc-figure figcaption {
+  margin-top: 0.6rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.mermaid-wrap {
+  margin: 1.25rem 0 1.5rem;
+  padding: 1.15rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  overflow-x: auto;
+}
+
+.mermaid-wrap .mermaid {
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  background: transparent;
+  font-size: 0.85rem;
 }
 
 /* Code blocks */
@@ -1388,7 +1465,11 @@ function renderPageHtml({ page, pages, pageIndex, htmlBody, headings, projectTit
       ${tocHtml}
     </div>
 
-    <script src="./docs.js"></script>
+    <script src="./docs.js"></script>${
+      htmlBody.includes('class="mermaid"')
+        ? `\n    <script type="module">\n      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';\n      const isDark = document.documentElement.classList.contains('dark');\n      mermaid.initialize({ startOnLoad: true, theme: isDark ? 'dark' : 'default', securityLevel: 'loose' });\n    </script>`
+        : ''
+    }
   </body>
 </html>
 `;
