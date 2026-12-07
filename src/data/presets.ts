@@ -842,11 +842,11 @@ export const DEMO_LOGO: ChronoLogoConfig = {
 export const DEMO_PRESET_OPTIONS: ChronoPresetOption[] = [
   {
     id: 'britishMuseum',
-    badge: '14 ENTRIES · 1753–2025',
+    badge: '14 ENTRIES · 1753–2017',
     accentClass: 'text-amber-700 dark:text-amber-300 border-amber-500/40 bg-amber-500/10',
     title: 'The British Museum — History & Collections',
     description:
-      '14 historical milestones (1753–2025, Wikipedia): Sloane bequest, Montagu House, Rosetta Stone & Caryatid IIIF, Scarab EA74/Caryatid/A\'a 3D GLB, Smirke & Great Court, Sutton Hoo, and Linked Open Data AV.',
+      '14 historical milestones (1753–2017, Wikipedia): Sloane bequest, Montagu House, Rosetta Stone & Caryatid IIIF, Scarab EA74/Caryatid/A\'a 3D GLB, Smirke & Great Court, Sutton Hoo, and Shrine of Amaravati (British Museum × Google) video.',
     load: () => loadPresetDataset('britishMuseum'),
   },
   {

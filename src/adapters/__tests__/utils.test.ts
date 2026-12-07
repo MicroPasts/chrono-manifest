@@ -5,6 +5,8 @@ import {
   extractLocalizedText,
   extractNavPlaceSpatial,
   extractRequiredStatement,
+  extractVimeoVideoId,
+  extractYouTubeVideoId,
   formatDateRange,
   formatTimestamp,
   formatYear,
@@ -213,6 +215,12 @@ describe('Adapter Utilities (utils.ts)', () => {
       expect(inferMediaType(undefined, 'https://example.org/clip.mp4#t=0,5')).toBe('av');
       expect(inferMediaType(undefined, 'https://example.org/clip.ogv')).toBe('av');
       expect(inferMediaType(undefined, 'https://example.org/clip.m4v')).toBe('av');
+      expect(inferMediaType(undefined, 'https://www.youtube.com/watch?v=fGIH0EsgVN8')).toBe('av');
+      expect(inferMediaType(undefined, 'https://youtu.be/fGIH0EsgVN8')).toBe('av');
+      expect(inferMediaType(undefined, 'https://vimeo.com/123456789')).toBe('av');
+      expect(extractYouTubeVideoId('https://www.youtube.com/watch?v=fGIH0EsgVN8')).toBe('fGIH0EsgVN8');
+      expect(extractYouTubeVideoId('https://youtu.be/fGIH0EsgVN8?t=30')).toBe('fGIH0EsgVN8');
+      expect(extractVimeoVideoId('https://vimeo.com/123456789')).toBe('123456789');
       expect(inferMediaType(undefined, 'https://example.org/audio.mp3')).toBe('av');
       expect(inferMediaType(undefined, 'https://example.org/iiif/123/manifest.json')).toBe('iiif');
       expect(inferMediaType(undefined, 'urn:site:point-1')).toBe('map');

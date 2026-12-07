@@ -115,6 +115,32 @@ describe('AvStagePane', () => {
 
     vi.unstubAllGlobals();
   });
+
+  it('renders a privacy-enhanced YouTube iframe embed for YouTube watch URLs', () => {
+    const ytItem: TimelineItem = {
+      id: 'av-yt',
+      title: 'Shrine of Amaravati (British Museum × Google)',
+      displayDate: '2017-08-10',
+      start: Date.UTC(2017, 7, 10),
+      media: {
+        type: 'av',
+        sourceUrl: 'https://www.youtube.com/watch?v=fGIH0EsgVN8',
+        targetId: '#t=15,60',
+      },
+    };
+
+    const { container } = render(<AvStagePane item={ytItem} />);
+    const iframe = container.querySelector('iframe');
+    expect(iframe).toBeTruthy();
+    expect(iframe?.getAttribute('src')).toBe(
+      'https://www.youtube-nocookie.com/embed/fGIH0EsgVN8?rel=0&start=15&end=60',
+    );
+    expect(container.querySelector('video')).toBeNull();
+    expect(screen.getByRole('link', { name: /open on youtube/i })).toHaveAttribute(
+      'href',
+      'https://www.youtube.com/watch?v=fGIH0EsgVN8',
+    );
+  });
 });
 
 describe('GlbStagePane', () => {

@@ -1,301 +1,16 @@
 import type { ChronoDataset } from '../types';
 import { yearToUtcMs } from '../adapters/utils';
 
-const BM_LINKED_DATA_VTT = `WEBVTT
-
-00:00:00.000 --> 00:00:03.080
-Linked open data, how does it work? It's
-
-00:00:03.080 --> 00:00:05.280
-an amazing technology. Um, it's
-
-00:00:05.280 --> 00:00:07.880
-marvelous and the future of um Did you
-
-00:00:07.880 --> 00:00:10.400
-learn nothing from the last video? Link
-
-00:00:10.400 --> 00:00:11.320
-in description.
-
-00:00:11.320 --> 00:00:13.000
-that linked open data is a great
-
-00:00:13.000 --> 00:00:14.880
-research tool. But you don't know how it
-
-00:00:14.880 --> 00:00:15.440
-works.
-
-00:00:15.440 --> 00:00:17.600
-No. First thing to do, let's make some
-
-00:00:17.600 --> 00:00:18.160
-data.
-
-00:00:18.160 --> 00:00:20.560
-Let's make some data.
-
-00:00:20.560 --> 00:00:22.960
-This ancient Greek amphora tells us a
-
-00:00:22.960 --> 00:00:25.480
-lot of important things and is therefore
-
-00:00:25.480 --> 00:00:29.000
-a great source of calcium? data. Yeah, I
-
-00:00:29.000 --> 00:00:31.280
-knew that. Let's start with the basics.
-
-00:00:31.280 --> 00:00:34.040
-What, who, where, and when? What?
-
-00:00:34.040 --> 00:00:36.560
-It's a red-figure neck amphora. Who?
-
-00:00:36.560 --> 00:00:39.240
-It shows us people, gods, and demigods.
-
-00:00:39.240 --> 00:00:39.880
-Where?
-
-00:00:39.880 --> 00:00:42.640
-Discovered in Mycenae. When? Production
-
-00:00:42.640 --> 00:00:45.960
-date, circa 480 to 470 BC.
-
-00:00:45.960 --> 00:00:46.760
-Nice.
-
-00:00:46.760 --> 00:00:48.880
-We need to learn how to make that lovely
-
-00:00:48.880 --> 00:00:52.880
-data usable. Making usable data. When we
-
-00:00:52.880 --> 00:00:55.200
-talk about this amphora, we describe it
-
-00:00:55.200 --> 00:00:58.040
-in a sentence. The basic structure for
-
-00:00:58.040 --> 00:01:00.600
-that sentence needs to be subject,
-
-00:01:00.600 --> 00:01:02.360
-predicate, and object.
-
-00:01:02.360 --> 00:01:03.960
-Don't make me learn a new word.
-
-00:01:03.960 --> 00:01:06.080
-Predicate is just the doing word which
-
-00:01:06.080 --> 00:01:07.600
-relates to the object.
-
-00:01:07.600 --> 00:01:10.280
-The verb. So, for this lovely item, we
-
-00:01:10.280 --> 00:01:13.560
-say the amphora was found in Mycenae.
-
-00:01:13.560 --> 00:01:16.080
-Amphora is the subject, found is the
-
-00:01:16.080 --> 00:01:18.880
-predicate, and Mycenae is the object of
-
-00:01:18.880 --> 00:01:21.720
-the sentence. So, now we know how to
-
-00:01:21.720 --> 00:01:24.640
-make usable data, we need to learn how
-
-00:01:24.640 --> 00:01:28.200
-to make that data open and how to link
-
-00:01:28.200 --> 00:01:30.640
-it. So, we are literally linking open
-
-00:01:30.640 --> 00:01:32.240
-data.
-
-00:01:32.240 --> 00:01:35.400
-First up, we need a persistent URL. I
-
-00:01:35.400 --> 00:01:36.360
-don't know what that is.
-
-00:01:36.360 --> 00:01:38.160
-A URL is a web address.
-
-00:01:38.160 --> 00:01:39.480
-Yes, I I know that.
-
-00:01:39.480 --> 00:01:42.000
-So, a persistent URL is a web address
-
-00:01:42.000 --> 00:01:44.760
-that never changes. A bit like you,
-
-00:01:44.760 --> 00:01:45.240
-dear.
-
-00:01:45.240 --> 00:01:47.440
-She made a joke. So, each part of the
-
-00:01:47.440 --> 00:01:49.880
-data we made can have its own persistent
-
-00:01:49.880 --> 00:01:53.680
-URL. One for amphora, one for found, and
-
-00:01:53.680 --> 00:01:55.040
-one for Mycenae.
-
-00:01:55.040 --> 00:01:57.040
-Won't that take ages? It's quick to make
-
-00:01:57.040 --> 00:01:59.560
-a persistent URL, don't worry. Be
-
-00:01:59.560 --> 00:02:00.560
-persistent.
-
-00:02:00.560 --> 00:02:03.480
-She made another joke. Now we have a URL
-
-00:02:03.480 --> 00:02:04.880
-and we have the common system of
-
-00:02:04.880 --> 00:02:07.480
-structuring our data. So, now we can
-
-00:02:07.480 --> 00:02:10.160
-link the data to each other and to other
-
-00:02:10.160 --> 00:02:12.560
-resources. This is the clever bit.
-
-00:02:12.560 --> 00:02:15.040
-The clever bit. So, a clever chap called
-
-00:02:15.040 --> 00:02:17.360
-Tim Berners-Lee, who invented the World
-
-00:02:17.360 --> 00:02:20.080
-Wide Web, apparently, set out a sort of
-
-00:02:20.080 --> 00:02:22.680
-grading system for linked open data,
-
-00:02:22.680 --> 00:02:25.160
-grading it from one star to five stars,
-
-00:02:25.160 --> 00:02:26.720
-five being the best.
-
-00:02:26.720 --> 00:02:27.520
-One star.
-
-00:02:27.520 --> 00:02:29.680
-You put data openly on the web.
-
-00:02:29.680 --> 00:02:30.520
-Two star.
-
-00:02:30.520 --> 00:02:32.280
-Make it available in a structured
-
-00:02:32.280 --> 00:02:32.880
-format.
-
-00:02:32.880 --> 00:02:34.640
-Subject, predicate, object.
-
-00:02:34.640 --> 00:02:36.600
-Precisely. Three star.
-
-00:02:36.600 --> 00:02:38.920
-Publish the data in an open format which
-
-00:02:38.920 --> 00:02:42.360
-everyone can use. Open format means that
-
-00:02:42.360 --> 00:02:44.920
-when you publish data, you use formats
-
-00:02:44.920 --> 00:02:47.160
-owned or created by a community of
-
-00:02:47.160 --> 00:02:49.840
-users, not just a company. This will
-
-00:02:49.840 --> 00:02:51.800
-have been made by the community and
-
-00:02:51.800 --> 00:02:54.720
-given for free so that anyone can access
-
-00:02:54.720 --> 00:02:56.680
-and manipulate your data.
-
-00:02:56.680 --> 00:02:57.600
-Four star.
-
-00:02:57.600 --> 00:02:59.920
-Use standards that are published.
-
-00:02:59.920 --> 00:03:02.080
-Similar to three star, this one is
-
-00:03:02.080 --> 00:03:03.920
-saying that the instruction manual for
-
-00:03:03.920 --> 00:03:06.360
-how to publish data should also be
-
-00:03:06.360 --> 00:03:09.040
-openly usable by anyone and cost
-
-00:03:09.040 --> 00:03:09.600
-nothing.
-
-00:03:09.600 --> 00:03:10.600
-Five star.
-
-00:03:10.600 --> 00:03:13.480
-Well, you do all of the above and most
-
-00:03:13.480 --> 00:03:16.000
-importantly, you link it to other
-
-00:03:16.000 --> 00:03:17.080
-people's data.
-
-00:03:17.080 --> 00:03:20.000
-Let's go and link some data. Wha- Why
-
-00:03:20.000 --> 00:03:22.800
-are you talking like that? What?
-
-00:03:22.800 --> 00:03:25.440
-It's fun.
-`;
-
 /**
- * Curated 14-entry historical timeline of the British Museum (1753–2025), grounded in
+ * Curated 14-entry historical timeline of the British Museum (1753–2017), grounded in
  * https://en.wikipedia.org/wiki/British_Museum and paired with 3D GLB photogrammetry models,
- * IIIF Presentation 3.0 manifests, and AV streams from the MicroPasts repositories
- * (`MicroPasts/glb-viewer`, `MicroPasts/iiif-viewer`, and `museologi.st`).
+ * IIIF Presentation 3.0 manifests from the MicroPasts repositories (`MicroPasts/glb-viewer`,
+ * `MicroPasts/iiif-viewer`), and the British Museum × Google *Shrine of Amaravati* exhibition video.
  */
 export const BRITISH_MUSEUM_TIMELINE_DATASET: ChronoDataset = {
   id: 'british-museum-history-timeline',
-  title: 'The British Museum — History & Collections (1753–2025)',
-  subtitle: '14 Milestones · Wikipedia Historical Arc · MicroPasts 3D GLB, IIIF, Linked Art & AV',
+  title: 'The British Museum — History & Collections (1753–2017)',
+  subtitle: '14 Milestones · Wikipedia Historical Arc · MicroPasts 3D GLB, IIIF, Linked Art & YouTube AV',
   format: 'mixed',
   items: [
     {
@@ -948,33 +663,34 @@ export const BRITISH_MUSEUM_TIMELINE_DATASET: ChronoDataset = {
       },
     },
     {
-      id: 'bm-14-digital-lod-masterplan-av',
-      title: 'Linked Open Data, MicroPasts & the Western Range Masterplan (AV + WebVTT)',
-      displayDate: '2014 – 2025',
-      start: Date.UTC(2014, 3, 1),
-      end: Date.UTC(2025, 2, 1),
+      id: 'bm-14-amaravati-google-youtube',
+      title: 'Virtual Pilgrimage: The Great Shrine of Amaravati (British Museum × Google)',
+      displayDate: '2017-08-10 – 2017-10-08',
+      start: Date.UTC(2017, 7, 10),
+      end: Date.UTC(2017, 9, 8),
       summary:
-        'In the 21st century the British Museum expanded open digital access—publishing millions of collection records, pioneering CIDOC-CRM Linked Open Data, and partnering with UCL on MicroPasts crowdsourcing and 3D photogrammetry. Following the 2023 collections security review, the museum advanced its long-term Masterplan, selecting Lina Ghotmeh Architecture in 2025 to reimagine the Western Range. Paired with Daniel Pett\'s museum Linked Open Data video & WebVTT transcript.',
+        'Launched in August 2017 as part of The Asahi Shimbun Displays (Room 3), "Virtual Pilgrimage: Reimagining India\'s Great Shrine of Amaravati" was created by the British Museum in partnership with Google Creative Lab (Sydney) and Google Arts & Culture—pairing 3D photogrammetry and interactive browser reconstructions with the museum\'s renowned Amaravati limestone sculptures (Room 33a).',
       location: {
-        lng: -0.1317,
-        lat: 51.5246,
-        zoom: 15.0,
+        lng: -0.1269,
+        lat: 51.5194,
+        zoom: 16.2,
         pitch: 55,
-        bearing: 10,
+        bearing: 12,
       },
       media: {
         type: 'av',
-        sourceUrl: 'https://museologi.st/video/linked.mp4',
-        targetId: '#t=0,10',
-        mimeType: 'video/mp4',
-        vttContent: BM_LINKED_DATA_VTT,
-        rights: 'CC-BY 4.0 Daniel Pett / MicroPasts Digital Heritage',
-        requiredStatement: 'MicroPasts & Museum Linked Open Data Video (museologi.st) + Synchronized WebVTT',
+        sourceUrl: 'https://www.youtube.com/watch?v=fGIH0EsgVN8',
+        rights: 'The British Museum / Google Creative Lab & Google Arts & Culture',
+        requiredStatement:
+          'The Asahi Shimbun Displays — Virtual Pilgrimage: Reimagining India\'s Great Shrine of Amaravati (British Museum × Google, August 2017)',
       },
       raw: {
         __sourceFormat: 'json',
-        initiatives: 'British Museum Collection Online, ResearchSpace CIDOC-CRM, MicroPasts (BM + UCL), Western Range Masterplan (2025)',
-        codec: 'MP4 + Synchronized WebVTT Transcript',
+        exhibition: 'Virtual Pilgrimage: Reimagining India\'s Great Shrine of Amaravati',
+        series: 'The Asahi Shimbun Displays (Room 3) & Asahi Shimbun Gallery (Room 33a)',
+        partnership: 'The British Museum × Google Creative Lab (Sydney) & Google Arts & Culture',
+        opened: '2017-08-10',
+        videoUrl: 'https://www.youtube.com/watch?v=fGIH0EsgVN8',
         reference: 'https://en.wikipedia.org/wiki/British_Museum',
       },
     },
