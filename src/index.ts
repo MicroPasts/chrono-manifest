@@ -1,3 +1,5 @@
+import './index.css';
+
 export { App, ChronoManifest } from './App';
 export {
   CHRONO_SELECT_EVENT,

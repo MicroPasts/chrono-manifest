@@ -1,17 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import type { MapLayerMouseEvent } from 'maplibre-gl';
-import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Compass, Layers, LocateFixed, Maximize, Minimize, Mountain } from 'lucide-react';
 import { MEDIA_TYPE_COLORS, getItemBadgeKind, type AppTheme, type TimelineItem } from '../types';
 import { emitChronoSelect, onChronoSelect } from '../events';
-
-maplibregl.setWorkerUrl(
-  typeof window !== 'undefined'
-    ? new URL(maplibreWorkerUrl, window.location.href).href
-    : maplibreWorkerUrl,
-);
 
 type BasemapId = 'dark' | 'light' | 'liberty';
 

@@ -23,7 +23,26 @@ ChronoManifest ingests heterogeneous cultural heritage datasets—**IIIF Present
 
 ---
 
-## Quick Start
+## Installation & Quick Start
+
+### Install as an npm Package (React 18 / 19)
+
+```bash
+npm install @micropasts/chrono-manifest
+```
+
+Import the component and its bundled stylesheet:
+
+```tsx
+import { ChronoManifest } from '@micropasts/chrono-manifest';
+import '@micropasts/chrono-manifest/style.css';
+
+export default function App() {
+  return <ChronoManifest />;
+}
+```
+
+### Local Development & Build Scripts
 
 ```bash
 # Install dependencies
@@ -35,7 +54,7 @@ npm run dev
 # Run adapter & prop-resolution unit tests
 npm test
 
-# Type-check and build production bundle to dist/
+# Build publishable npm library bundle (dist/chrono-manifest.js, .css & .d.ts)
 npm run build
 
 # Build static GitHub Pages bundle to docs/ (with relative paths + .nojekyll)
@@ -73,7 +92,8 @@ Import `ChronoManifest` (or `App`) from `src/index.ts` and pass any supported da
 #### 1. Passing Pre-Loaded Data (Any Supported Format)
 
 ```tsx
-import { ChronoManifest } from './src';
+import { ChronoManifest } from '@micropasts/chrono-manifest';
+import '@micropasts/chrono-manifest/style.css';
 
 export function ArchiveApp({ myData }: { myData: unknown }) {
   return (
@@ -98,7 +118,8 @@ export function ArchiveApp({ myData }: { myData: unknown }) {
 #### 2. Bootstrapping from a Remote URL
 
 ```tsx
-import { ChronoManifest } from './src';
+import { ChronoManifest } from '@micropasts/chrono-manifest';
+import '@micropasts/chrono-manifest/style.css';
 
 export function RemoteManifestApp() {
   return (

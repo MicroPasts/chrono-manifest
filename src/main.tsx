@@ -1,8 +1,12 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import * as maplibregl from 'maplibre-gl';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import App from './App';
 import type { ChronoManifestProps, MediaType } from './types';
 import './index.css';
+
+maplibregl.setWorkerUrl(new URL(maplibreWorkerUrl, window.location.href).href);
 
 declare global {
   interface Window {
