@@ -2,9 +2,11 @@ import type { ChronoDataset, ChronoLogoConfig, ChronoPresetOption } from '../typ
 import { ingestPayload } from '../adapters';
 import { MUSEUM_PAS_ATLAS_DATASET } from './museumAtlasPreset';
 import { BRITISH_MUSEUM_TIMELINE_DATASET } from './britishMuseumPreset';
+import { HISTORIC_ENGLAND_TIMELINE_DATASET } from './historicEnglandPreset';
 
 export { MUSEUM_PAS_ATLAS_DATASET } from './museumAtlasPreset';
 export { BRITISH_MUSEUM_TIMELINE_DATASET } from './britishMuseumPreset';
+export { HISTORIC_ENGLAND_TIMELINE_DATASET } from './historicEnglandPreset';
 
 const SAMPLE_VTT_TRANSCRIPT = `WEBVTT
 
@@ -805,6 +807,7 @@ export type PresetKey =
   | 'showcase'
   | 'museumAtlas'
   | 'britishMuseum'
+  | 'historicEngland'
   | 'iiif'
   | 'iiifWkt'
   | 'linkedArt'
@@ -815,6 +818,7 @@ export function loadPresetDataset(presetKey: PresetKey): ChronoDataset {
   if (presetKey === 'showcase') return DEFAULT_SHOWCASE_DATASET;
   if (presetKey === 'museumAtlas') return MUSEUM_PAS_ATLAS_DATASET;
   if (presetKey === 'britishMuseum') return BRITISH_MUSEUM_TIMELINE_DATASET;
+  if (presetKey === 'historicEngland') return HISTORIC_ENGLAND_TIMELINE_DATASET;
   if (presetKey === 'iiif') return ingestPayload(SAMPLE_RAW_PAYLOADS.iiif, { formatHint: 'iiif' });
   if (presetKey === 'iiifWkt') {
     return ingestPayload(SAMPLE_RAW_PAYLOADS.iiifWktNavPlace, { formatHint: 'iiif' });
@@ -840,6 +844,15 @@ export const DEMO_LOGO: ChronoLogoConfig = {
 };
 
 export const DEMO_PRESET_OPTIONS: ChronoPresetOption[] = [
+  {
+    id: 'historicEngland',
+    badge: '19 ENTRIES · 1882–2026',
+    accentClass: 'text-emerald-700 dark:text-emerald-300 border-emerald-500/40 bg-emerald-500/10',
+    title: 'Historic England — Protection, Archive & Public Heritage',
+    description:
+      '19 milestones (1882–2026, Wikipedia & historicengland.org.uk): Ancient Monuments Act, RCHME & NBR, 1945 RAF Stonehenge IIIF, Rooswijk Wreck, Swindon Engine House, Fort Cumberland, Shrewsbury Flaxmill, Aerial Photo Explorer IIIF, 2021 & Romani Gypsy YouTube films, National Blue Plaques & 2026 Co-CEOs.',
+    load: () => loadPresetDataset('historicEngland'),
+  },
   {
     id: 'britishMuseum',
     badge: '14 ENTRIES · 1753–2017',

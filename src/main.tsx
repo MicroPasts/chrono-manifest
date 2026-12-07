@@ -31,6 +31,7 @@ const VALID_PRESET_KEYS = new Set<PresetKey>([
   'showcase',
   'museumAtlas',
   'britishMuseum',
+  'historicEngland',
   'iiif',
   'iiifWkt',
   'linkedArt',

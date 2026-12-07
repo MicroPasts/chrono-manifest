@@ -117,4 +117,41 @@ describe('Timeline JSON Export (export.ts)', () => {
     expect(reingested.title).toBe(preset.title);
     expect(reingested.items).toHaveLength(preset.items.length);
   });
+
+  it('loads the Historic England preset chronologically with RAF Stonehenge IIIF, YouTube films, 2026 Co-CEOs, and zero 3D models', () => {
+    const preset = loadPresetDataset('historicEngland');
+    expect(preset.items).toHaveLength(19);
+
+    for (let i = 1; i < preset.items.length; i++) {
+      expect(preset.items[i].start).toBeGreaterThanOrEqual(preset.items[i - 1].start);
+    }
+
+    const mediaTypes = new Set(preset.items.map((item) => item.media.type));
+    expect(mediaTypes).toEqual(new Set(['iiif', 'linked-art', 'map', 'av']));
+    expect(mediaTypes.has('3d')).toBe(false);
+    expect(
+      preset.items.some(
+        (i) =>
+          i.media.type === 'iiif' &&
+          i.media.sourceUrl === 'https://manifests.museologi.st/raf_106g_uk_915_rp_3203.json',
+      ),
+    ).toBe(true);
+    expect(
+      preset.items.some(
+        (i) => i.media.type === 'av' && i.media.sourceUrl === 'https://www.youtube.com/watch?v=AxeEc-r23q8',
+      ),
+    ).toBe(true);
+    expect(
+      preset.items.some(
+        (i) => i.media.type === 'av' && i.media.sourceUrl === 'https://www.youtube.com/watch?v=vsGGBPoygT0',
+      ),
+    ).toBe(true);
+    expect(preset.items[preset.items.length - 1].displayDate).toBe('2026');
+    expect(preset.items.filter((i) => Array.isArray(i.footprint) && i.footprint.length >= 4).length).toBeGreaterThanOrEqual(10);
+
+    const serialized = serializeTimelineJSON(preset);
+    const reingested = ingestPayload(serialized);
+    expect(reingested.title).toBe(preset.title);
+    expect(reingested.items).toHaveLength(19);
+  });
 });
