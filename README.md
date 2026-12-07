@@ -153,7 +153,8 @@ When installed from npm (`@micropasts/chrono-manifest`), `<ChronoManifest />` sh
 | `logo` | `ChronoLogoConfig \| null` | `null` | Optional brand logo `{ src, alt, href, width, height }` displayed inside the 3D GLB viewer TopBar. |
 | `fullViewport` | `boolean` | `true` | Uses `h-dvh w-screen` when `true`. Set `false` to fill a sized parent container (`h-full w-full min-h-[540px]`) when embedding inside a host page. |
 | `syncDocumentTheme` | `boolean` | `false` | When `true`, also toggles `.dark` on `document.documentElement`. Defaults to `false` so embedded instances never alter the host page's theme. |
-| `showIngest` | `boolean` | `true` | Shows or hides the **Ingest Data** button and modal. |
+| `showIngest` | `boolean` | `true` | Shows or hides the **Ingest Data** button, empty-state ingest CTA, and modal. Set `false` for read-only / curated embeds. |
+| `disableIngest` | `boolean` | `false` | Convenience opt-out prop that disables all **Ingest Data** UI (overrides `showIngest`, useful as `<ChronoManifest initialData={data} disableIngest />`). |
 | `showExport` | `boolean` | `true` | Shows or hides the **Export JSON** button in the top header bar. |
 | `showThemeToggle` | `boolean` | `true` | Shows or hides the Light/Dark theme toggle button in the top header bar. |
 | `className` / `style` | `string` / `React.CSSProperties` | `undefined` | Custom styling applied to the outer `.chrono-manifest-root` container. |
@@ -206,30 +207,57 @@ export function RemoteManifestApp() {
 }
 ```
 
-#### 3. Standalone URL Query Parameters & Global Config
+#### 3. Read-Only / Curated Mode (Disabling Ingest Data)
 
-When hosted statically (for example on GitHub Pages via `docs/`), [src/main.tsx](./src/main.tsx) automatically reads URL query parameters and `window.__CHRONOMANIFEST_CONFIG__` and forwards them as `ChronoManifestProps`:
+When publishing a curated museum exhibition, research dossier, or embedded timeline via npm, pass `disableIngest` (or `showIngest={false}`) to remove the **Ingest Data** header button, empty-state ingest CTA, and ingestion modal completely:
+
+```tsx
+import { ChronoManifest } from '@micropasts/chrono-manifest';
+import '@micropasts/chrono-manifest/style.css';
+
+export function CuratedExhibition({ dataUrl }: { dataUrl: string }) {
+  return (
+    <ChronoManifest
+      initialUrl={dataUrl}
+      disableIngest
+      showExport={false}
+      fullViewport={false}
+    />
+  );
+}
+```
+
+#### 4. Standalone / Self-Hosted Setup (URL Query Parameters & Global Config)
+
+When hosting your own static version (for example on GitHub Pages via `docs/`), [src/main.tsx](./src/main.tsx) automatically reads `window.__CHRONOMANIFEST_CONFIG__` and URL query parameters and forwards them as `ChronoManifestProps`:
 
 - **Query parameters:**
   - `?manifest=<url>` (or `?url=<url>` or `?data=<url>`) → `initialUrl`
+  - `?preset=britishMuseum|museumAtlas|showcase|iiif|iiifWkt|linkedArt|csv|json` → loads a built-in preset as `initialData`
   - `?format=iiif|linked-art|csv|json` → `formatHint`
   - `?title=...` / `?subtitle=...` → `title` / `subtitle`
   - `?item=<id>` → `initialItemId`
   - `?filter=all|iiif|3d|av|map|linked-art` → `initialFilter`
   - `?theme=light|dark` → `initialTheme`
+  - `?ingest=0|false` or `?disableIngest=1|true` → disables the **Ingest Data** button and modal (`showIngest: false` / `disableIngest: true`)
+  - `?export=0|false` → hides the **Export JSON** button (`showExport: false`)
+  - `?themeToggle=0|false` → hides the Light/Dark theme toggle (`showThemeToggle: false`)
+  - `?tour=0|1` → suppresses or forces the interactive Driver.js walkthrough tour
 
-  Example:
+  Example (read-only British Museum timeline without ingest UI or auto-tour):
   ```text
-  https://micropasts.github.io/chrono-manifest/?manifest=https://iiif.bodleian.ox.ac.uk/iiif/manifest/e32a277e-91e2-4a6d-8ba6-cc4bad230410.json&theme=light
+  https://micropasts.github.io/chrono-manifest/?preset=britishMuseum&ingest=0&tour=0
   ```
 
-- **Global config before script execution:**
+- **Global config before script execution (lock down your own hosted deployment in `index.html`):**
   ```html
   <script>
     window.__CHRONOMANIFEST_CONFIG__ = {
-      initialData: myInlineJsonOrCsv,
-      title: 'Custom Collection',
+      initialUrl: './examples/british-museum-history.chronomanifest.json',
+      title: 'The British Museum — Curated Timeline',
       initialTheme: 'dark',
+      disableIngest: true,
+      showExport: false,
     };
   </script>
   ```
@@ -330,9 +358,14 @@ Use the **Ingest Data** button in the top header bar to assemble a timeline incr
    - Load your first resource (e.g., fetch an IIIF Manifest URL with **Replace** selected).
    - Open **Ingest Data** again, switch the mode pill in the modal tab bar from **Replace** to **Append**, and paste a Linked Art JSON-LD record, fetch a second IIIF manifest URL, or upload a CSV file.
    - ChronoManifest merges the incoming records with the active timeline, deduplicates IDs automatically, re-sorts all items chronologically by `start`, updates the map trajectory, and focuses the newly appended item.
-2. **Using the `Add Item` Form (Single Resource Builder):**
+2. **Using the `Add Item` Form (Single Resource Builder — including Remote Video & WebVTT):**
    - Click **Ingest Data → Add Item** (defaults to **Append** mode).
-   - Enter **Title**, **Resource Type** (or leave on *Auto-detect from URL*), **Resource URL** (IIIF manifest, `.glb`, `.mp4`/`.mp3`, or Linked Art URI), optional **Target / Fragment** (`#xywh=...` or `#t=0,10`), **Start / End Date**, **Latitude / Longitude** or **WKT `navPlace` / `POLYGON((...))`**, and **Summary**.
+   - Enter **Title**, **Resource Type** (or leave on *Auto-detect from URL*), **Resource URL** (IIIF manifest, `.glb`, remote video/audio `.mp4`/`.webm`/`.mov`/`.ogv`/`.m4v`/`.mp3`, or Linked Art URI), optional **Target / Fragment** (`#xywh=...` or `#t=0,10`), **Start / End Date**, **Latitude / Longitude** or **WKT `navPlace` / `POLYGON((...))`**, and **Summary**.
+   - **Video / Audio & WebVTT Captions:** Whenever **Audio / Video (AV)** is selected—or automatically inferred from a remote video/audio URL—an extra fieldset appears with:
+     - **Media Format / MIME Type** (optional override for extensionless remote video/audio endpoints, e.g. `video/mp4`, `video/webm`, `video/ogg`, `audio/mpeg`),
+     - **Poster Image URL** (`posterUrl`),
+     - **Remote WebVTT Captions URL** (`vttUrl`, automatically fetched into the interactive synchronized transcript panel when CORS permits), and
+     - **Inline WebVTT Content** (`vttContent`) with a **Load `.vtt` file** picker. Pasted cues (including SRT comma timestamps) are automatically normalized with a `WEBVTT` header via `normalizeWebVtt()` and rendered as a same-origin `blob:` track so remote videos without CORS headers still play cleanly with captions.
    - Click **Add Item to Timeline** and repeat for each additional resource.
 
 ---
@@ -685,6 +718,7 @@ Available in the **Ingest Data → Sample Presets** modal or programmatically vi
 
 | Preset Key | Description |
 | :--- | :--- |
+| `'britishMuseum'` | **14-entry British Museum History & Collections Timeline (1753–2025)**: based on the [British Museum Wikipedia article](https://en.wikipedia.org/wiki/British_Museum), combining Sir Hans Sloane's founding bequest & Montagu House (1753–1759), MicroPasts IIIF manifests (Rosetta Stone EA24, Erechtheion Caryatid, georeferenced Bloomsbury London aerial), MicroPasts 3D `.glb` photogrammetry scans (colossal diorite Scarab EA74, Erechtheion Caryatid `1816,0610.128`, animated statue of A'a `Oc1911,0719.1`), Sir Robert Smirke's quadrangle & Round Reading Room, Natural History Museum & British Library separations, Sutton Hoo & WWII Aldwych evacuation Linked Art provenance, the Great Court & WCEC, and Linked Open Data AV + WebVTT. Also available as a standalone JSON file at `./examples/british-museum-history.chronomanifest.json` (load via `?url=./examples/british-museum-history.chronomanifest.json`). |
 | `'museumAtlas'` | **21-entry Museum 3D, IIIF, MicroPasts & PAS Atlas (1600 BCE–2026)**: verified museum `.glb` scans (Hatshepsut, Cairo garlanded coffin, Erechtheion Caryatid, British Museum scarab EA74, animated statue of A'a), live IIIF manifests (Rosetta Stone EA24, Caryatid, V&A Cambodia deity, Bodleian Book of Curiosities & Kalighat paintings, Wellcome 1859 volume, Laocoön WKT `navPlace`, London georeferenced aerial), live Getty Museum Linked Art JSON-LD endpoints, Portable Antiquities Scheme (WILT, NMS, KENT, LON) & MicroPasts Arreton Down Hoard records, plus synchronized AV. Also available as a standalone JSON file at `./examples/museum-pas-atlas.chronomanifest.json` (load via `?url=./examples/museum-pas-atlas.chronomanifest.json`). |
 | `'showcase'` | Default multi-modal tour combining IIIF (Cookbook + Bodleian + Laocoön WKT `navPlace`), 3D GLB (Egyptian Museum Cairo coffin + Bloomsbury camera), AV + WebVTT, CSV Roman Forum log, and CIDOC-CRM Linked Art with full custody timeline. |
 | `'iiif'` | IIIF Presentation 3.0 multi-canvas manifest with `navDate` and GeoJSON `navPlace` Point & Polygon footprints. |
@@ -701,7 +735,7 @@ Available in the **Ingest Data → Sample Presets** modal or programmatically vi
    ```bash
    npm run build:docs
    ```
-   This outputs the interactive example at `docs/index.html` (with relative-path `./assets/...`), the multi-page documentation site generated from `README.md` at `docs/guide/`, and `docs/.nojekyll`.
+   This outputs the interactive example at `docs/index.html` (with relative-path `./assets/...`, split vendor chunks, deduplicated MapLibre worker and Draco decoders, and zero Rollup/Vite warnings), the multi-page documentation site generated from `README.md` at `docs/guide/` (with repo-relative source links automatically resolved to GitHub), and `docs/.nojekyll`.
 2. **Automatic README → Docs Synchronization:**
    - **During local development (`npm run dev`):** Vite automatically watches `README.md`, regenerates `docs/guide/` on every save, and serves the documentation live at `/guide/index.html`.
    - **On demand:** Run `npm run docs:sync` anytime to regenerate `docs/guide/` from `README.md` without rebuilding the Vite bundle.

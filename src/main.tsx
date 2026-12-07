@@ -10,6 +10,8 @@ import {
   DEMO_PASTE_SAMPLES,
   DEMO_PRESET_OPTIONS,
   DEMO_SAMPLE_URLS,
+  loadPresetDataset,
+  type PresetKey,
 } from './data/presets';
 import { destroyDemoTour, hasSeenDemoTour, startDemoTour } from './demo/tour';
 import { Tooltip } from './components/Tooltip';
@@ -25,11 +27,35 @@ declare global {
   }
 }
 
+const VALID_PRESET_KEYS = new Set<PresetKey>([
+  'showcase',
+  'museumAtlas',
+  'britishMuseum',
+  'iiif',
+  'iiifWkt',
+  'linkedArt',
+  'csv',
+  'json',
+]);
+
+function parseBooleanParam(value: string | null): boolean | undefined {
+  if (value === null) return undefined;
+  const normalized = value.trim().toLowerCase();
+  if (normalized === '1' || normalized === 'true' || normalized === 'yes' || normalized === 'on') {
+    return true;
+  }
+  if (normalized === '0' || normalized === 'false' || normalized === 'no' || normalized === 'off') {
+    return false;
+  }
+  return undefined;
+}
+
 function readBootProps(): { props: ChronoManifestProps; tourParam: string | null } {
   const globalConfig = window.__CHRONOMANIFEST_CONFIG__ ?? {};
   const params = new URLSearchParams(window.location.search);
 
   const urlParam = params.get('url') || params.get('manifest') || params.get('data') || undefined;
+  const presetParam = params.get('preset') as PresetKey | null;
   const formatParam = params.get('format') as ChronoManifestProps['formatHint'] | null;
   const filterParam = params.get('filter') as (MediaType | 'all') | null;
   const titleParam = params.get('title') || undefined;
@@ -38,6 +64,18 @@ function readBootProps(): { props: ChronoManifestProps; tourParam: string | null
   const themeParam = params.get('theme');
   const tourParam = params.get('tour');
   const validTheme = themeParam === 'light' || themeParam === 'dark' ? themeParam : undefined;
+
+  const showIngestParam = parseBooleanParam(params.get('ingest') ?? params.get('showIngest'));
+  const disableIngestParam = parseBooleanParam(params.get('disableIngest'));
+  const showExportParam = parseBooleanParam(params.get('export') ?? params.get('showExport'));
+  const showThemeToggleParam = parseBooleanParam(
+    params.get('themeToggle') ?? params.get('showThemeToggle'),
+  );
+
+  const presetDataset =
+    presetParam && VALID_PRESET_KEYS.has(presetParam)
+      ? loadPresetDataset(presetParam)
+      : undefined;
 
   return {
     tourParam,
@@ -50,6 +88,7 @@ function readBootProps(): { props: ChronoManifestProps; tourParam: string | null
       fullViewport: true,
       syncDocumentTheme: true,
       ...globalConfig,
+      ...(presetDataset ? { initialData: presetDataset } : {}),
       ...(urlParam ? { initialUrl: urlParam } : {}),
       ...(formatParam ? { formatHint: formatParam } : {}),
       ...(filterParam ? { initialFilter: filterParam } : {}),
@@ -57,6 +96,10 @@ function readBootProps(): { props: ChronoManifestProps; tourParam: string | null
       ...(subtitleParam ? { subtitle: subtitleParam } : {}),
       ...(itemParam ? { initialItemId: itemParam } : {}),
       ...(validTheme ? { initialTheme: validTheme } : {}),
+      ...(showIngestParam !== undefined ? { showIngest: showIngestParam } : {}),
+      ...(disableIngestParam !== undefined ? { disableIngest: disableIngestParam } : {}),
+      ...(showExportParam !== undefined ? { showExport: showExportParam } : {}),
+      ...(showThemeToggleParam !== undefined ? { showThemeToggle: showThemeToggleParam } : {}),
     },
   };
 }

@@ -83,8 +83,125 @@ function syncReadmeDocsPlugin(): Plugin {
   };
 }
 
+/**
+ * Deduplicates heavy worker/WASM assets emitted by upstream dependencies:
+ * 1. `@micropasts/iiif-viewer` ships a prebuilt `navplace-map` chunk referencing its own
+ *    `maplibre-gl@6.7.0` worker via `new URL("assets/maplibre-gl-worker-*.js", import.meta.url)`.
+ *    Once `maplibre-gl` is deduped to the workspace version, redirect that worker reference to
+ *    the single shared `maplibre-gl/dist/maplibre-gl-worker.mjs` so only one worker is emitted
+ *    and main-thread/worker versions always match.
+ * 2. `three/examples/jsm/loaders/DRACOLoader.js` defines an exported `DRACO_GLTF_CONFIG` object
+ *    with `new URL("../libs/draco/gltf/...", import.meta.url)` calls that nothing imports, yet
+ *    Vite's `import.meta.url` asset transform eagerly emits a duplicate `draco_decoder.wasm` +
+ *    `draco_wasm_wrapper.js` pair. Clearing those unused URLs avoids emitting dead duplicates
+ *    while preserving `DRACOLoader`'s default `libs/draco/` fallback intact.
+ */
+function dedupeBundledAssetsPlugin(): Plugin {
+  const navplaceWorkerRe =
+    /new URL\((["'])assets\/maplibre-gl-worker-[^"']+\.js\1,\s*import\.meta\.url\)\.href/g;
+  const unusedDracoGltfUrlRe =
+    /new URL\(\s*['"]\.\.\/libs\/draco\/gltf\/(?:draco_wasm_wrapper\.js|draco_decoder\.wasm)['"]\s*,\s*import\.meta\.url\s*\)\.toString\(\)/g;
+
+  return {
+    name: 'chronomanifest-dedupe-bundled-assets',
+    enforce: 'pre',
+    transform(code, id) {
+      const normalizedId = id.replace(/\\/g, '/');
+
+      if (normalizedId.includes('@micropasts/iiif-viewer/dist/navplace-map')) {
+        if (navplaceWorkerRe.test(code)) {
+          navplaceWorkerRe.lastIndex = 0;
+          const rewritten = code.replace(
+            navplaceWorkerRe,
+            'new URL(__dedupedMaplibreWorkerUrl, window.location.href).href',
+          );
+          return {
+            code: `import __dedupedMaplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';\n${rewritten}`,
+            map: null,
+          };
+        }
+      }
+
+      if (normalizedId.endsWith('three/examples/jsm/loaders/DRACOLoader.js')) {
+        if (unusedDracoGltfUrlRe.test(code)) {
+          unusedDracoGltfUrlRe.lastIndex = 0;
+          return {
+            code: code.replace(unusedDracoGltfUrlRe, "''"),
+            map: null,
+          };
+        }
+      }
+
+      return null;
+    },
+  };
+}
+
+function getManualChunk(id: string): string | undefined {
+  const normalizedId = id.replace(/\\/g, '/');
+  if (!normalizedId.includes('/node_modules/')) return undefined;
+
+  // Keep lazy chunks from @micropasts/iiif-viewer (navplace-map, scene-viewer)
+  // and its dynamically imported @allmaps/maplibre stack (including @allmaps's
+  // pre-vendored maplibre-gl-shared.js) out of eager vendor chunks.
+  if (
+    normalizedId.includes('/@micropasts/iiif-viewer/dist/navplace-map') ||
+    normalizedId.includes('/@micropasts/iiif-viewer/dist/scene-viewer') ||
+    normalizedId.includes('/node_modules/@allmaps/')
+  ) {
+    return undefined;
+  }
+
+  if (
+    normalizedId.includes('/node_modules/react/') ||
+    normalizedId.includes('/node_modules/react-dom/') ||
+    normalizedId.includes('/node_modules/scheduler/')
+  ) {
+    return 'vendor-react';
+  }
+
+  if (
+    normalizedId.includes('/node_modules/maplibre-gl/') ||
+    normalizedId.includes('/node_modules/@mapbox/') ||
+    normalizedId.includes('/node_modules/@maplibre/')
+  ) {
+    return 'vendor-maplibre';
+  }
+
+  if (normalizedId.includes('/node_modules/three/')) {
+    return 'vendor-three';
+  }
+
+  if (
+    normalizedId.includes('/node_modules/three-mesh-bvh/') ||
+    normalizedId.includes('/node_modules/@micropasts/glb-model-viewer/')
+  ) {
+    return 'vendor-glb';
+  }
+
+  if (
+    normalizedId.includes('/node_modules/openseadragon/') ||
+    normalizedId.includes('/node_modules/@micropasts/iiif-viewer/')
+  ) {
+    return 'vendor-iiif';
+  }
+
+  if (
+    normalizedId.includes('/node_modules/@micropasts/linked-art-viewer/') ||
+    normalizedId.includes('/node_modules/@micropasts/provenance-timeline/') ||
+    normalizedId.includes('/node_modules/d3/') ||
+    normalizedId.includes('/node_modules/d3-') ||
+    normalizedId.includes('/node_modules/jsonld/')
+  ) {
+    return 'vendor-linked-art';
+  }
+
+  return undefined;
+}
+
 export default defineConfig({
   plugins: [
+    dedupeBundledAssetsPlugin(),
     react({
       babel: {
         browserslistConfigFile: false,
@@ -93,9 +210,32 @@ export default defineConfig({
     tailwindcss(),
     syncReadmeDocsPlugin(),
   ],
+  resolve: {
+    dedupe: ['maplibre-gl', 'three', 'react', 'react-dom'],
+  },
   server: {
     port: 5173,
     host: '127.0.0.1',
+  },
+  build: {
+    // MapLibre GL JS (~1.1 MB) and Three.js (~765 kB) are monolithic WebGL engines
+    // that remain above Vite's default 500 kB threshold even in dedicated vendor chunks.
+    chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      onwarn(warning, warn) {
+        // Silence harmless Rollup warnings caused by prose `@__PURE__` mentions in Zod v4 comments.
+        if (
+          warning.code === 'INVALID_ANNOTATION' &&
+          warning.id?.replace(/\\/g, '/').includes('/node_modules/zod/v4/core/')
+        ) {
+          return;
+        }
+        warn(warning);
+      },
+      output: {
+        manualChunks: getManualChunk,
+      },
+    },
   },
   optimizeDeps: {
     exclude: ['maplibre-gl', '@micropasts/iiif-viewer'],

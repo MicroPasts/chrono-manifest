@@ -1,8 +1,10 @@
 import type { ChronoDataset, ChronoLogoConfig, ChronoPresetOption } from '../types';
 import { ingestPayload } from '../adapters';
 import { MUSEUM_PAS_ATLAS_DATASET } from './museumAtlasPreset';
+import { BRITISH_MUSEUM_TIMELINE_DATASET } from './britishMuseumPreset';
 
 export { MUSEUM_PAS_ATLAS_DATASET } from './museumAtlasPreset';
+export { BRITISH_MUSEUM_TIMELINE_DATASET } from './britishMuseumPreset';
 
 const SAMPLE_VTT_TRANSCRIPT = `WEBVTT
 
@@ -802,6 +804,7 @@ csv-4,"Avebury Circle Field Footage (Inferred AV)",1928-08-19,1932-05-01,51.4286
 export type PresetKey =
   | 'showcase'
   | 'museumAtlas'
+  | 'britishMuseum'
   | 'iiif'
   | 'iiifWkt'
   | 'linkedArt'
@@ -811,6 +814,7 @@ export type PresetKey =
 export function loadPresetDataset(presetKey: PresetKey): ChronoDataset {
   if (presetKey === 'showcase') return DEFAULT_SHOWCASE_DATASET;
   if (presetKey === 'museumAtlas') return MUSEUM_PAS_ATLAS_DATASET;
+  if (presetKey === 'britishMuseum') return BRITISH_MUSEUM_TIMELINE_DATASET;
   if (presetKey === 'iiif') return ingestPayload(SAMPLE_RAW_PAYLOADS.iiif, { formatHint: 'iiif' });
   if (presetKey === 'iiifWkt') {
     return ingestPayload(SAMPLE_RAW_PAYLOADS.iiifWktNavPlace, { formatHint: 'iiif' });
@@ -836,6 +840,15 @@ export const DEMO_LOGO: ChronoLogoConfig = {
 };
 
 export const DEMO_PRESET_OPTIONS: ChronoPresetOption[] = [
+  {
+    id: 'britishMuseum',
+    badge: '14 ENTRIES · 1753–2025',
+    accentClass: 'text-amber-700 dark:text-amber-300 border-amber-500/40 bg-amber-500/10',
+    title: 'The British Museum — History & Collections',
+    description:
+      '14 historical milestones (1753–2025, Wikipedia): Sloane bequest, Montagu House, Rosetta Stone & Caryatid IIIF, Scarab EA74/Caryatid/A\'a 3D GLB, Smirke & Great Court, Sutton Hoo, and Linked Open Data AV.',
+    load: () => loadPresetDataset('britishMuseum'),
+  },
   {
     id: 'museumAtlas',
     badge: '21 ENTRIES · MUSEUM & PAS',

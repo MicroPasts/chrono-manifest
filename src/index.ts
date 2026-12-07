@@ -26,6 +26,9 @@ export {
   parseCsvRows,
   parseNormalizedJSON,
   parseFlexibleDate,
+  normalizeWebVtt,
+  extractYouTubeVideoId,
+  extractVimeoVideoId,
   extractNavPlaceSpatial,
   parseWktSpatial,
 } from './adapters';

@@ -55,6 +55,7 @@ export function App({
   fullViewport = true,
   syncDocumentTheme = false,
   showIngest = true,
+  disableIngest = false,
   showExport = true,
   showThemeToggle = true,
   headerActions,
@@ -109,12 +110,20 @@ export function App({
     }
   });
 
+  const ingestEnabled = showIngest && !disableIngest;
+
   const [activeFilter, setActiveFilter] = useState<MediaType | 'all'>(initialFilter);
   const [activeItem, setActiveItem] = useState<TimelineItem | null>(() =>
     pickInitialItem(dataset.items, initialItemId, initialFilter),
   );
   const [drawerOpen, setDrawerOpen] = useState<boolean>(initialDrawerOpen);
   const [ingestOpen, setIngestOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!ingestEnabled && ingestOpen) {
+      setIngestOpen(false);
+    }
+  }, [ingestEnabled, ingestOpen]);
   const [mobilePane, setMobilePane] = useState<'stage' | 'map'>('stage');
   const [liveIiifManifest, setLiveIiifManifest] = useState<ParsedManifest | null>(null);
   const [globalAnnouncement, setGlobalAnnouncement] = useState<string>('');
@@ -281,13 +290,15 @@ export function App({
         activeItem={activeItem}
         drawerOpen={drawerOpen}
         theme={theme}
-        showIngest={showIngest}
+        showIngest={ingestEnabled}
         showExport={showExport}
         showThemeToggle={showThemeToggle}
         headerActions={headerActions}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
         onToggleDrawer={() => setDrawerOpen((prev) => !prev)}
-        onOpenIngest={() => setIngestOpen(true)}
+        onOpenIngest={() => {
+          if (ingestEnabled) setIngestOpen(true);
+        }}
         onExportJson={() => downloadTimelineJSON(dataset)}
       />
 
@@ -418,10 +429,10 @@ export function App({
             activeItem={activeItem}
             theme={theme}
             logo={logo}
-            showIngestAction={showIngest}
+            showIngestAction={ingestEnabled}
             onManifestLoaded={handleManifestLoaded}
             onOpenProvenance={() => setDrawerOpen(true)}
-            onOpenIngest={() => setIngestOpen(true)}
+            onOpenIngest={ingestEnabled ? () => setIngestOpen(true) : undefined}
           />
         </div>
 
@@ -461,7 +472,7 @@ export function App({
       />
 
       {/* Multi-Source Dataset Ingestion Modal */}
-      {showIngest && (
+      {ingestEnabled && (
         <IngestionModal
           open={ingestOpen}
           onClose={() => setIngestOpen(false)}

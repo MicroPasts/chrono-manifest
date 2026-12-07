@@ -384,7 +384,13 @@ export function inferMediaType(
 
   const cleanUrl = (url || '').split('#')[0].split('?')[0].toLowerCase();
   if (cleanUrl.endsWith('.glb') || cleanUrl.endsWith('.gltf')) return '3d';
-  if (/\.(mp3|wav|ogg|m4a|flac|mp4|webm|mov|m3u8)$/.test(cleanUrl)) return 'av';
+  if (
+    /\.(mp3|wav|ogg|ogv|opus|m4a|m4v|flac|aac|mp4|webm|mov|m3u8)$/.test(cleanUrl) ||
+    extractYouTubeVideoId(url || '') !== null ||
+    extractVimeoVideoId(url || '') !== null
+  ) {
+    return 'av';
+  }
   if (
     cleanUrl.includes('iiif') ||
     cleanUrl.endsWith('/manifest') ||
@@ -395,4 +401,49 @@ export function inferMediaType(
   }
 
   return 'map';
+}
+
+/**
+ * Extracts a YouTube video ID from standard watch, short (`youtu.be`), embed, or shorts URLs.
+ */
+export function extractYouTubeVideoId(url: string): string | null {
+  if (!url || typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  const match = trimmed.match(
+    /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/)|youtube-nocookie\.com\/embed\/|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[?&#/]|$)/i,
+  );
+  return match ? match[1] : null;
+}
+
+/**
+ * Extracts a Vimeo video ID from standard or player embed URLs.
+ */
+export function extractVimeoVideoId(url: string): string | null {
+  if (!url || typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  const match = trimmed.match(
+    /^https?:\/\/(?:www\.|player\.)?vimeo\.com\/(?:video\/)?(\d+)(?:[?&#/]|$)/i,
+  );
+  return match ? match[1] : null;
+}
+
+/**
+ * Normalizes pasted or uploaded WebVTT/SRT cue text into valid WebVTT with a
+ * leading `WEBVTT` header and dot millisecond separators.
+ */
+export function normalizeWebVtt(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const cleaned = raw.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
+  if (!cleaned) return undefined;
+
+  // Convert SRT-style comma milliseconds on cue timing lines to WebVTT dots
+  const withDots = cleaned.replace(
+    /^(\d{1,2}:\d{2}(?::\d{2})?),(\d{3})(\s*-->\s*\d{1,2}:\d{2}(?::\d{2})?),(\d{3})/gm,
+    '$1.$2$3.$4',
+  );
+
+  if (/^WEBVTT(?:[\t \n]|$)/i.test(withDots)) {
+    return withDots;
+  }
+  return `WEBVTT\n\n${withDots}`;
 }

@@ -9,6 +9,7 @@ import {
   formatTimestamp,
   formatYear,
   inferMediaType,
+  normalizeWebVtt,
   parseFlexibleDate,
   parseWktSpatial,
   stripHtml,
@@ -210,11 +211,32 @@ describe('Adapter Utilities (utils.ts)', () => {
       expect(inferMediaType(undefined, 'https://example.org/model.glb')).toBe('3d');
       expect(inferMediaType(undefined, 'https://example.org/mesh.gltf?v=2')).toBe('3d');
       expect(inferMediaType(undefined, 'https://example.org/clip.mp4#t=0,5')).toBe('av');
+      expect(inferMediaType(undefined, 'https://example.org/clip.ogv')).toBe('av');
+      expect(inferMediaType(undefined, 'https://example.org/clip.m4v')).toBe('av');
       expect(inferMediaType(undefined, 'https://example.org/audio.mp3')).toBe('av');
       expect(inferMediaType(undefined, 'https://example.org/iiif/123/manifest.json')).toBe('iiif');
       expect(inferMediaType(undefined, 'urn:site:point-1')).toBe('map');
       expect(inferMediaType(undefined, 'https://example.org/asset', 'model/gltf-binary')).toBe('3d');
       expect(inferMediaType(undefined, 'https://example.org/stream', 'video/webm')).toBe('av');
+    });
+  });
+
+  describe('normalizeWebVtt', () => {
+    it('prepends WEBVTT header when omitted, converts SRT commas, and strips BOM', () => {
+      expect(normalizeWebVtt('')).toBeUndefined();
+      expect(normalizeWebVtt('   ')).toBeUndefined();
+
+      const fromSrt = normalizeWebVtt(
+        '\uFEFF1\r\n00:00:01,500 --> 00:00:04,250\r\nExcavation trench overview.',
+      );
+      expect(fromSrt).toBe(
+        'WEBVTT\n\n1\n00:00:01.500 --> 00:00:04.250\nExcavation trench overview.',
+      );
+
+      const alreadyVtt = normalizeWebVtt(
+        'WEBVTT\n\n00:00.000 --> 00:05.000\nAlready valid.',
+      );
+      expect(alreadyVtt).toBe('WEBVTT\n\n00:00.000 --> 00:05.000\nAlready valid.');
     });
   });
 });

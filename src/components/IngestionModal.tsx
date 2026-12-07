@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
+  Captions,
   CheckCircle2,
   FileSpreadsheet,
   FileUp,
@@ -9,6 +10,7 @@ import {
   Loader2,
   PlusCircle,
   Sparkles,
+  Upload,
   X,
 } from 'lucide-react';
 import type { ChronoDataset, ChronoPresetOption, MediaType, TimelineItem } from '../types';
@@ -17,6 +19,7 @@ import {
   inferMediaType,
   ingestFromUrl,
   ingestPayload,
+  normalizeWebVtt,
   parseFlexibleDate,
   parseWktSpatial,
   type IngestOptions,
@@ -63,6 +66,16 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
   const [singleLng, setSingleLng] = useState('');
   const [singleWkt, setSingleWkt] = useState('');
   const [singleSummary, setSingleSummary] = useState('');
+  const [singleMimeType, setSingleMimeType] = useState('');
+  const [singlePosterUrl, setSinglePosterUrl] = useState('');
+  const [singleVttUrl, setSingleVttUrl] = useState('');
+  const [singleVttContent, setSingleVttContent] = useState('');
+
+  const effectiveAddType: MediaType =
+    singleType === 'auto'
+      ? inferMediaType(undefined, singleUrl, singleMimeType || undefined)
+      : singleType;
+  const isAvAddItem = singleType === 'av' || effectiveAddType === 'av';
 
   const modalDialogRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -151,7 +164,16 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
     }
 
     const resolvedType: MediaType =
-      singleType === 'auto' ? inferMediaType(undefined, singleUrl) : singleType;
+      singleType === 'auto'
+        ? inferMediaType(undefined, singleUrl, singleMimeType || undefined)
+        : singleType;
+
+    if (resolvedType === 'av' && !singleUrl.trim()) {
+      setError('Please enter a remote video or audio URL for an AV item.');
+      return;
+    }
+
+    const normalizedVtt = resolvedType === 'av' ? normalizeWebVtt(singleVttContent) : undefined;
 
     const endMs =
       parsedEnd && parsedEnd.start > parsedStart.start ? parsedEnd.start : parsedStart.end;
@@ -172,6 +194,14 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
         type: resolvedType,
         sourceUrl: singleUrl.trim(),
         targetId: singleTargetId.trim() || undefined,
+        ...(resolvedType === 'av'
+          ? {
+              ...(singleMimeType.trim() ? { mimeType: singleMimeType.trim() } : {}),
+              ...(singlePosterUrl.trim() ? { posterUrl: singlePosterUrl.trim() } : {}),
+              ...(singleVttUrl.trim() ? { vttUrl: singleVttUrl.trim() } : {}),
+              ...(normalizedVtt ? { vttContent: normalizedVtt } : {}),
+            }
+          : {}),
       },
       raw: {
         __sourceFormat: resolvedType === 'linked-art' ? 'linked-art' : 'json',
@@ -197,10 +227,33 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
 
     onDatasetLoaded(singleDataset, ingestMode);
     setSingleTitle('');
+    setSingleType('auto');
     setSingleUrl('');
     setSingleTargetId('');
+    setSingleEnd('');
+    setSingleLat('');
+    setSingleLng('');
+    setSingleWkt('');
     setSingleSummary('');
+    setSingleMimeType('');
+    setSinglePosterUrl('');
+    setSingleVttUrl('');
+    setSingleVttContent('');
     onClose();
+  };
+
+  const handleVttFileLoad = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError(null);
+    try {
+      const text = await file.text();
+      setSingleVttContent(text);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      e.target.value = '';
+    }
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -586,14 +639,14 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
                     htmlFor="chrono-add-url"
                     className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1"
                   >
-                    Resource URL (IIIF manifest, .glb, .mp4/.mp3, or Linked Art URI)
+                    Resource URL (IIIF manifest, .glb, remote video/YouTube/audio, or Linked Art URI)
                   </label>
                   <input
                     id="chrono-add-url"
                     type="text"
                     value={singleUrl}
                     onChange={(e) => setSingleUrl(e.target.value)}
-                    placeholder="https://.../manifest.json or https://.../model.glb"
+                    placeholder="https://.../manifest.json or https://.../video.mp4"
                     className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
                   />
                 </div>
@@ -614,6 +667,112 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
                   />
                 </div>
               </div>
+
+              {isAvAddItem && (
+                <fieldset className="space-y-3 rounded-xl border border-rose-500/30 bg-rose-500/5 dark:bg-rose-500/10 p-3.5">
+                  <legend className="flex items-center gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+                    <Captions className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Video / Audio &amp; WebVTT Captions</span>
+                  </legend>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="chrono-add-mime"
+                        className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1"
+                      >
+                        Media Format / MIME Type (optional)
+                      </label>
+                      <select
+                        id="chrono-add-mime"
+                        value={singleMimeType}
+                        onChange={(e) => setSingleMimeType(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
+                      >
+                        <option value="">Auto-detect from URL</option>
+                        <option value="video/mp4">Video — MP4 (video/mp4)</option>
+                        <option value="video/webm">Video — WebM (video/webm)</option>
+                        <option value="video/ogg">Video — Ogg (video/ogg)</option>
+                        <option value="video/quicktime">Video — QuickTime (video/quicktime)</option>
+                        <option value="audio/mpeg">Audio — MP3 (audio/mpeg)</option>
+                        <option value="audio/wav">Audio — WAV (audio/wav)</option>
+                        <option value="audio/ogg">Audio — Ogg (audio/ogg)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="chrono-add-poster"
+                        className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1"
+                      >
+                        Poster Image URL (optional)
+                      </label>
+                      <input
+                        id="chrono-add-poster"
+                        type="url"
+                        value={singlePosterUrl}
+                        onChange={(e) => setSinglePosterUrl(e.target.value)}
+                        placeholder="https://.../poster.jpg"
+                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="chrono-add-vtt-url"
+                      className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1"
+                    >
+                      Remote WebVTT Captions URL (optional)
+                    </label>
+                    <input
+                      id="chrono-add-vtt-url"
+                      type="url"
+                      value={singleVttUrl}
+                      onChange={(e) => setSingleVttUrl(e.target.value)}
+                      placeholder="https://.../captions.vtt"
+                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="chrono-add-vtt-content"
+                        className="block text-[11px] font-medium text-slate-700 dark:text-slate-300"
+                      >
+                        Inline WebVTT Content (optional)
+                      </label>
+                      <label
+                        htmlFor="chrono-add-vtt-file"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-0.5 text-[10px] font-medium text-slate-700 dark:text-slate-300 transition hover:border-indigo-500 hover:text-indigo-700 dark:hover:text-indigo-300"
+                      >
+                        <Upload className="h-3 w-3" aria-hidden="true" />
+                        <span>Load .vtt file</span>
+                        <input
+                          id="chrono-add-vtt-file"
+                          type="file"
+                          accept=".vtt,.srt,text/vtt,text/plain"
+                          onChange={handleVttFileLoad}
+                          className="sr-only"
+                        />
+                      </label>
+                    </div>
+                    <textarea
+                      id="chrono-add-vtt-content"
+                      rows={4}
+                      spellCheck={false}
+                      value={singleVttContent}
+                      onChange={(e) => setSingleVttContent(e.target.value)}
+                      placeholder={`WEBVTT\n\n00:00.000 --> 00:05.000\nOpening field notes and site introduction.`}
+                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
+                    />
+                    <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
+                      Paste WebVTT (or SRT) cues directly or upload a <code>.vtt</code> file. The{' '}
+                      <code>WEBVTT</code> header is added automatically if omitted.
+                    </p>
+                  </div>
+                </fieldset>
+              )}
 
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div>

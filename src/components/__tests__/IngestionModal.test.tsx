@@ -146,6 +146,84 @@ describe('IngestionModal', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('adds a remote video item with poster URL, remote VTT URL, and normalized inline VTT content', async () => {
+    const user = userEvent.setup();
+    const onDatasetLoaded = vi.fn();
+    const onClose = vi.fn();
+
+    render(<IngestionModal open={true} onClose={onClose} onDatasetLoaded={onDatasetLoaded} />);
+
+    await user.click(screen.getByRole('tab', { name: /add item/i }));
+
+    await user.type(screen.getByPlaceholderText(/bronze age axe/i), 'Sutton Hoo Field Film');
+    // Pasting a remote .mp4 URL auto-reveals the Video/Audio & WebVTT fields
+    await user.type(
+      screen.getByPlaceholderText(/manifest\.json or https/i),
+      'https://example.org/media/sutton-hoo-1939.mp4',
+    );
+
+    const mimeSelect = screen.getByLabelText(/media format \/ mime type/i);
+    await user.selectOptions(mimeSelect, 'video/mp4');
+    await user.type(
+      screen.getByLabelText(/poster image url/i),
+      'https://example.org/media/sutton-hoo-poster.jpg',
+    );
+    await user.type(
+      screen.getByLabelText(/remote webvtt captions url/i),
+      'https://example.org/media/sutton-hoo.vtt',
+    );
+
+    const vttTextarea = screen.getByLabelText(/inline webvtt content/i);
+    await user.click(vttTextarea);
+    await user.paste('00:00:01,000 --> 00:00:06,500\nExcavation of the ship burial.');
+
+    await user.type(screen.getByPlaceholderText(/#xywh=/i), '#t=1,6.5');
+    const startInput = screen.getByPlaceholderText(/1892 or 450 bce/i);
+    await user.clear(startInput);
+    await user.type(startInput, '1939');
+
+    await user.click(screen.getByRole('button', { name: /add item to timeline/i }));
+
+    expect(onDatasetLoaded).toHaveBeenCalledWith(
+      expect.objectContaining({
+        items: [
+          expect.objectContaining({
+            title: 'Sutton Hoo Field Film',
+            media: expect.objectContaining({
+              type: 'av',
+              sourceUrl: 'https://example.org/media/sutton-hoo-1939.mp4',
+              targetId: '#t=1,6.5',
+              mimeType: 'video/mp4',
+              posterUrl: 'https://example.org/media/sutton-hoo-poster.jpg',
+              vttUrl: 'https://example.org/media/sutton-hoo.vtt',
+              vttContent:
+                'WEBVTT\n\n00:00:01.000 --> 00:00:06.500\nExcavation of the ship burial.',
+            }),
+          }),
+        ],
+      }),
+      'append',
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('requires a remote URL when Audio / Video (AV) is explicitly selected in Add Item', async () => {
+    const user = userEvent.setup();
+    const onDatasetLoaded = vi.fn();
+
+    render(<IngestionModal open={true} onClose={vi.fn()} onDatasetLoaded={onDatasetLoaded} />);
+
+    await user.click(screen.getByRole('tab', { name: /add item/i }));
+    await user.type(screen.getByPlaceholderText(/bronze age axe/i), 'Missing Video URL');
+    await user.selectOptions(screen.getByLabelText(/resource type/i), 'av');
+    expect(screen.getByLabelText(/inline webvtt content/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /add item to timeline/i }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/please enter a remote video or audio url/i);
+    expect(onDatasetLoaded).not.toHaveBeenCalled();
+  });
+
   it('fetches remote URLs cleanly and displays HTTP fetch errors', async () => {
     const user = userEvent.setup();
     const onDatasetLoaded = vi.fn();

@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Captions, Headphones, PlayCircle, Volume2 } from 'lucide-react';
+import { AlertCircle, Captions, ExternalLink, Headphones, PlayCircle, Volume2 } from 'lucide-react';
 import type { TimelineItem } from '../../types';
 import { emitAvProgress } from '../../events';
+import { extractVimeoVideoId, extractYouTubeVideoId, normalizeWebVtt } from '../../adapters';
 import { Tooltip } from '../Tooltip';
 
 interface AvStagePaneProps {
@@ -15,7 +16,8 @@ interface ParsedCue {
 }
 
 function parseVttTimestamp(ts: string): number {
-  const parts = ts.trim().split(':').map(Number);
+  const token = ts.trim().split(/\s+/)[0].replace(',', '.');
+  const parts = token.split(':').map(Number);
   if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
   if (parts.length === 2) return parts[0] * 60 + parts[1];
   return Number(parts[0]) || 0;
@@ -24,7 +26,7 @@ function parseVttTimestamp(ts: string): number {
 function parseVttCues(vttText?: string): ParsedCue[] {
   if (!vttText) return [];
   const cues: ParsedCue[] = [];
-  const blocks = vttText.replace(/\r\n/g, '\n').split(/\n{2,}/);
+  const blocks = vttText.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split(/\n{2,}/);
   for (const block of blocks) {
     const lines = block.trim().split('\n');
     const timeIdx = lines.findIndex((l) => l.includes('-->'));
@@ -32,11 +34,11 @@ function parseVttCues(vttText?: string): ParsedCue[] {
     const [startRaw, endRaw] = lines[timeIdx].split('-->');
     const text = lines.slice(timeIdx + 1).join(' ').trim();
     if (text) {
-      cues.push({
-        start: parseVttTimestamp(startRaw),
-        end: parseVttTimestamp(endRaw),
-        text,
-      });
+      const start = parseVttTimestamp(startRaw);
+      const end = parseVttTimestamp(endRaw);
+      if (Number.isFinite(start) && Number.isFinite(end)) {
+        cues.push({ start, end, text });
+      }
     }
   }
   return cues;
@@ -56,7 +58,24 @@ function isAudioUrl(url: string, mimeType?: string): boolean {
   if (mimeType?.toLowerCase().startsWith('audio/')) return true;
   if (mimeType?.toLowerCase().startsWith('video/')) return false;
   const clean = url.split('#')[0].split('?')[0].toLowerCase();
-  return /\.(mp3|wav|ogg|m4a|flac|aac)$/.test(clean);
+  return /\.(mp3|wav|ogg|opus|m4a|flac|aac)$/.test(clean);
+}
+
+function inferAvMimeType(url: string, mimeType?: string): string | undefined {
+  if (mimeType?.trim()) return mimeType.trim();
+  const clean = url.split('#')[0].split('?')[0].toLowerCase();
+  if (clean.endsWith('.mp4') || clean.endsWith('.m4v')) return 'video/mp4';
+  if (clean.endsWith('.webm')) return 'video/webm';
+  if (clean.endsWith('.ogv')) return 'video/ogg';
+  if (clean.endsWith('.mov')) return 'video/quicktime';
+  if (clean.endsWith('.mp3')) return 'audio/mpeg';
+  if (clean.endsWith('.wav')) return 'audio/wav';
+  if (clean.endsWith('.ogg')) return 'audio/ogg';
+  if (clean.endsWith('.opus')) return 'audio/opus';
+  if (clean.endsWith('.m4a')) return 'audio/mp4';
+  if (clean.endsWith('.flac')) return 'audio/flac';
+  if (clean.endsWith('.aac')) return 'audio/aac';
+  return undefined;
 }
 
 export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
@@ -65,29 +84,106 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
   const [duration, setDuration] = useState(0);
   const [captionsEnabled, setCaptionsEnabled] = useState(true);
   const [vttBlobUrl, setVttBlobUrl] = useState<string | null>(null);
+  const [remoteVttContent, setRemoteVttContent] = useState<string | undefined>(undefined);
+  const [mediaError, setMediaError] = useState<string | null>(null);
+  const [embedSeekStart, setEmbedSeekStart] = useState<number | null>(null);
 
-  const audioMode = isAudioUrl(item.media.sourceUrl, item.media.mimeType);
+  const youtubeId = useMemo(
+    () => extractYouTubeVideoId(item.media.sourceUrl),
+    [item.media.sourceUrl],
+  );
+  const vimeoId = useMemo(
+    () => (youtubeId ? null : extractVimeoVideoId(item.media.sourceUrl)),
+    [youtubeId, item.media.sourceUrl],
+  );
+  const isEmbeddedVideo = Boolean(youtubeId || vimeoId);
+
+  const audioMode = !isEmbeddedVideo && isAudioUrl(item.media.sourceUrl, item.media.mimeType);
+  const resolvedMimeType = useMemo(
+    () => (isEmbeddedVideo ? undefined : inferAvMimeType(item.media.sourceUrl, item.media.mimeType)),
+    [isEmbeddedVideo, item.media.sourceUrl, item.media.mimeType],
+  );
+  const normalizedInlineVtt = useMemo(
+    () => normalizeWebVtt(item.media.vttContent),
+    [item.media.vttContent],
+  );
   const fragment = useMemo(() => parseTemporalFragment(item.media.targetId), [item.media.targetId]);
-  const cues = useMemo(() => parseVttCues(item.media.vttContent), [item.media.vttContent]);
 
-  // Build Blob URL for inline WebVTT captions
+  const embedUrl = useMemo(() => {
+    if (youtubeId) {
+      const params = new URLSearchParams({ rel: '0' });
+      const startSec = embedSeekStart ?? fragment.start;
+      if (startSec != null && startSec > 0) {
+        params.set('start', String(Math.floor(startSec)));
+      }
+      if (fragment.end != null && fragment.end > 0) {
+        params.set('end', String(Math.floor(fragment.end)));
+      }
+      if (embedSeekStart != null) {
+        params.set('autoplay', '1');
+      }
+      return `https://www.youtube-nocookie.com/embed/${youtubeId}?${params.toString()}`;
+    }
+    if (vimeoId) {
+      const startSec = embedSeekStart ?? fragment.start;
+      const hash = startSec != null && startSec > 0 ? `#t=${Math.floor(startSec)}s` : '';
+      return `https://player.vimeo.com/video/${vimeoId}${hash}`;
+    }
+    return null;
+  }, [youtubeId, vimeoId, fragment.start, fragment.end, embedSeekStart]);
+
+  // Fetch remote WebVTT URL when no inline vttContent is provided so the interactive transcript works too
   useEffect(() => {
-    if (!item.media.vttContent) {
+    if (normalizedInlineVtt || !item.media.vttUrl || typeof fetch !== 'function') {
+      setRemoteVttContent(undefined);
+      return;
+    }
+    let cancelled = false;
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+
+    fetch(item.media.vttUrl, controller ? { signal: controller.signal } : undefined)
+      .then((res) => (res.ok ? res.text() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((text) => {
+        if (!cancelled) {
+          setRemoteVttContent(normalizeWebVtt(text));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setRemoteVttContent(undefined);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      controller?.abort();
+    };
+  }, [normalizedInlineVtt, item.media.vttUrl]);
+
+  const effectiveVttContent = normalizedInlineVtt || remoteVttContent;
+  const cues = useMemo(() => parseVttCues(effectiveVttContent), [effectiveVttContent]);
+
+  // Build Blob URL for inline WebVTT captions (works even when the remote media server lacks CORS headers)
+  useEffect(() => {
+    if (!normalizedInlineVtt) {
       setVttBlobUrl(null);
       return;
     }
-    const blob = new Blob([item.media.vttContent], { type: 'text/vtt' });
+    const blob = new Blob([normalizedInlineVtt], { type: 'text/vtt' });
     const url = URL.createObjectURL(blob);
     setVttBlobUrl(url);
     return () => URL.revokeObjectURL(url);
-  }, [item.media.vttContent]);
+  }, [normalizedInlineVtt]);
 
   const trackSrc = item.media.vttUrl || vttBlobUrl || undefined;
+  const needsCrossOrigin = Boolean(item.media.vttUrl);
 
   // Reset state when switching AV item
   useEffect(() => {
     setCurrentTime(0);
     setDuration(0);
+    setMediaError(null);
+    setEmbedSeekStart(null);
   }, [item.id, item.media.sourceUrl]);
 
   const handleLoadedMetadata = (e: React.SyntheticEvent<HTMLMediaElement>) => {
@@ -152,10 +248,22 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="font-mono text-[11px] text-slate-700 dark:text-slate-300">
-            {fmtTime(currentTime)} / {duration > 0 ? fmtTime(duration) : '--:--'}
-          </span>
-          {trackSrc && (
+          {isEmbeddedVideo ? (
+            <a
+              href={item.media.sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-7 items-center gap-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 transition hover:border-rose-500/60 hover:text-rose-700 dark:hover:text-rose-300"
+            >
+              <span>{youtubeId ? 'Open on YouTube' : 'Open on Vimeo'}</span>
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
+          ) : (
+            <span className="font-mono text-[11px] text-slate-700 dark:text-slate-300">
+              {fmtTime(currentTime)} / {duration > 0 ? fmtTime(duration) : '--:--'}
+            </span>
+          )}
+          {(trackSrc || cues.length > 0) && (
             <Tooltip content="Toggle synchronized WebVTT captions and transcript" placement="bottom" align="end">
               <button
                 type="button"
@@ -181,7 +289,19 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
 
       {/* Player Surface */}
       <div className="my-4 flex flex-1 flex-col items-center justify-center">
-        {audioMode ? (
+        {embedUrl ? (
+          <div className="relative w-full max-w-2xl overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-black shadow-2xl aspect-video">
+            <iframe
+              key={embedUrl}
+              src={embedUrl}
+              title={`${youtubeId ? 'YouTube' : 'Vimeo'} video player: ${item.title}`}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+              className="h-full w-full border-0"
+            />
+          </div>
+        ) : audioMode ? (
           <div className="w-full max-w-xl rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-6 shadow-xl">
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-medium text-rose-700 dark:text-rose-300">
@@ -199,12 +319,17 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
               key={item.media.sourceUrl}
               aria-label={`Archival audio player: ${item.title}`}
               controls
-              crossOrigin="anonymous"
+              crossOrigin={needsCrossOrigin ? 'anonymous' : undefined}
               onLoadedMetadata={handleLoadedMetadata}
               onTimeUpdate={handleTimeUpdate}
+              onError={() =>
+                setMediaError(
+                  'Unable to load the remote audio stream. Check the URL, format, or CORS headers.',
+                )
+              }
               className="w-full"
             >
-              <source src={item.media.sourceUrl} type={item.media.mimeType || undefined} />
+              <source src={item.media.sourceUrl} type={resolvedMimeType} />
               {trackSrc && (
                 <track kind="captions" src={trackSrc} srcLang="en" label="English" default />
               )}
@@ -219,17 +344,46 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
               key={item.media.sourceUrl}
               aria-label={`Archival video player: ${item.title}`}
               controls
-              crossOrigin="anonymous"
+              playsInline
+              crossOrigin={needsCrossOrigin ? 'anonymous' : undefined}
               poster={item.media.posterUrl}
               onLoadedMetadata={handleLoadedMetadata}
               onTimeUpdate={handleTimeUpdate}
+              onError={() =>
+                setMediaError(
+                  'Unable to load the remote video stream. Check the URL, codec support, or CORS headers.',
+                )
+              }
               className="max-h-[340px] w-full object-contain bg-black"
             >
-              <source src={item.media.sourceUrl} type={item.media.mimeType || 'video/mp4'} />
+              <source src={item.media.sourceUrl} type={resolvedMimeType} />
               {trackSrc && (
                 <track kind="captions" src={trackSrc} srcLang="en" label="English" default />
               )}
             </video>
+          </div>
+        )}
+
+        {mediaError && (
+          <div
+            role="alert"
+            className="mt-3 flex w-full max-w-2xl items-start justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-50 dark:bg-rose-950/60 px-3.5 py-2.5 text-xs text-rose-800 dark:text-rose-200"
+          >
+            <div className="flex items-start gap-2">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+              <span>{mediaError}</span>
+            </div>
+            {item.media.sourceUrl && (
+              <a
+                href={item.media.sourceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex shrink-0 items-center gap-1 font-medium text-sky-700 dark:text-sky-300 hover:underline"
+              >
+                <span>Open URL</span>
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            )}
           </div>
         )}
 
@@ -254,7 +408,9 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
                     aria-current={isCurrent ? 'true' : undefined}
                     aria-label={`Jump to ${fmtTime(cue.start)}: ${cue.text}`}
                     onClick={() => {
-                      if (mediaRef.current) {
+                      if (isEmbeddedVideo) {
+                        setEmbedSeekStart(cue.start);
+                      } else if (mediaRef.current) {
                         mediaRef.current.currentTime = cue.start;
                       }
                     }}

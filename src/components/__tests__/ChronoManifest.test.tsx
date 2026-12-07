@@ -228,6 +228,25 @@ describe('ChronoManifest Component Integration', () => {
     expect(root?.className).not.toContain('h-dvh w-screen');
   });
 
+  it('disables all ingest UI via disableIngest={true}, updates empty-state copy, and closes an open modal if toggled off', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<ChronoManifest disableIngest />);
+
+    expect(screen.queryByRole('button', { name: /ingest data/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/to load records into the timeline/i)).toBeInTheDocument();
+
+    // Re-enable ingest, open modal, then disable ingest dynamically
+    rerender(<ChronoManifest disableIngest={false} />);
+    await user.click(screen.getAllByRole('button', { name: /ingest data/i })[0]);
+    expect(screen.getByRole('dialog', { name: /ingest cultural heritage dataset/i })).toBeInTheDocument();
+
+    rerender(<ChronoManifest disableIngest={true} />);
+    expect(
+      screen.queryByRole('dialog', { name: /ingest cultural heritage dataset/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /ingest data/i })).not.toBeInTheDocument();
+  });
+
   it('isolates dark/light theme toggling to .chrono-manifest-root by default and syncs document when syncDocumentTheme={true}', async () => {
     const user = userEvent.setup();
     const { container, unmount } = render(

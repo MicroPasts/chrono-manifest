@@ -8,7 +8,7 @@ description: Stitches together a production-grade, WCAG 2.1 AA accessible, multi
 Use this skill when asked to build, scaffold, extend, audit, or package a spatio-temporal archival viewer (**ChronoManifest** / `@micropasts/chrono-manifest`) that ships BOTH:
 
 1. A **lean, publishable public npm React component library** (`dist/chrono-manifest.js`, `dist/chrono-manifest.css`, `dist/**/*.d.ts`) starting with minimal empty state (`EMPTY_DATASET`), zero bundled demo datasets, scoped CSS, and full prop-driven overrideability.
-2. A **standalone interactive demo & auto-synced documentation site** (`docs/index.html` + `docs/guide/`) with curated cultural heritage presets (including a 21-entry Museum 3D / IIIF / MicroPasts / Portable Antiquities Scheme Atlas), a responsive **Driver.js** walkthrough tour, and multi-page HTML docs synced automatically from `README.md`.
+2. A **standalone interactive demo & auto-synced documentation site** (`docs/index.html` + `docs/guide/`) with 8 curated cultural heritage presets (including the 14-entry **British Museum History & Collections 1753–2025** timeline and 21-entry **Museum 3D / IIIF / MicroPasts / PAS Atlas**), a responsive **Driver.js** walkthrough tour, and multi-page HTML docs synced automatically from `README.md`.
 
 ---
 
@@ -22,9 +22,9 @@ Use this skill when asked to build, scaffold, extend, audit, or package a spatio
   - Keep `react` and `react-dom` in `peerDependencies` (`^18.0.0 || ^19.0.0`) and externalize them (plus `@micropasts/*`, `maplibre-gl`, `three`, `lucide-react`) in `vite.lib.config.ts`.
   - Keep `src/index.css` strictly scoped to `.chrono-manifest-root` (never set global `html, body, #root { overflow: hidden }` in library CSS—put page-shell rules in `src/demo.css` for the standalone demo only).
   - Package metadata (`package.json`): `"author": "Daniel Pett"`, `"publishConfig": { "access": "public" }`, `"exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/chrono-manifest.js" }, "./style.css": "./dist/chrono-manifest.css" }`, `"files": ["dist", "README.md", "LICENSE.md"]`, `"prepublishOnly": "npm test && npm run build:lib"`.
-- **Standalone Demo & GitHub Pages Shell (`src/main.tsx` + `src/demo.css` + `vite.config.ts`):**
-  - Passes `DEFAULT_SHOWCASE_DATASET`, `DEMO_PRESET_OPTIONS` (all 7 presets including the 21-entry Museum/PAS Atlas), `DEMO_PASTE_SAMPLES`, `DEMO_SAMPLE_URLS`, `DEMO_LOGO`, `fullViewport={true}`, `syncDocumentTheme={true}`, and custom `headerActions` (**Docs** link `./guide/index.html` + Driver.js **Tour** launcher).
-  - Supports URL query configuration (`?url=` / `?manifest=` / `?data=`, `?format=`, `?title=`, `?subtitle=`, `?item=`, `?filter=`, `?theme=`, `?tour=1|0`) and `window.__CHRONOMANIFEST_CONFIG__`.
+- **Standalone Demo & Self-Hosted Shell (`src/main.tsx` + `src/demo.css` + `vite.config.ts`):**
+  - Passes `DEFAULT_SHOWCASE_DATASET`, `DEMO_PRESET_OPTIONS` (all 8 presets including the 14-entry British Museum timeline and 21-entry Museum/PAS Atlas), `DEMO_PASTE_SAMPLES`, `DEMO_SAMPLE_URLS`, `DEMO_LOGO`, `fullViewport={true}`, `syncDocumentTheme={true}`, and custom `headerActions` (**Docs** link `./guide/index.html` + Driver.js **Tour** launcher).
+  - Supports URL query configuration (`?url=` / `?manifest=` / `?data=`, `?preset=britishMuseum|museumAtlas|...`, `?format=`, `?title=`, `?subtitle=`, `?item=`, `?filter=`, `?theme=`, `?ingest=0|1`, `?disableIngest=1`, `?export=0|1`, `?themeToggle=0|1`, `?tour=1|0`) and `window.__CHRONOMANIFEST_CONFIG__` (including read-only lockdown via `disableIngest: true` or `showIngest: false`).
 
 ### B. Three-Zone Layout & Responsive Mobile Contract
 Structure `<ChronoManifest />` as a flexible Tailwind CSS v4 container (`h-dvh w-screen` when `fullViewport={true}`, or `h-full w-full min-h-[540px]` when `fullViewport={false}`), using dynamic viewport height (`100dvh`) + `viewport-fit=cover` + `pb-[env(safe-area-inset-bottom)]` on the timeline footer so mobile browser bars never clip the bottom timeline:
@@ -40,9 +40,9 @@ Structure `<ChronoManifest />` as a flexible Tailwind CSS v4 container (`h-dvh w
      - `iiif` → `@micropasts/iiif-viewer`
      - `3d` → `@micropasts/glb-model-viewer`
      - `linked-art` → tabbed `LinkedArtStagePane` (`@micropasts/linked-art-viewer` + `@micropasts/provenance-timeline` + Summary Card)
-     - `av` → HTML5 `<video>`/`<audio>` + WebVTT `<track>` captions + `#t=start,end` fragment seeking + interactive transcript cues
+     - `av` → HTML5 `<video>`/`<audio>` with URL-inferred `<source type>` (omitting `type` for extensionless remote streams), conditional `crossOrigin="anonymous"` (enabled only when a remote `vttUrl` is set so non-CORS video hosts still play with inline `blob:` WebVTT), remote `vttUrl` transcript fetching, `#t=start,end` fragment seeking, WebVTT cue-setting tolerance, interactive transcript cues, and non-crashing error banner with direct link.
      - `map` / CSV → structured archival metadata card
-     - Empty state → clean onboarding prompt with quick **Ingest Data** action
+     - Empty state → clean onboarding prompt with quick **Ingest Data** action (omitted with read-only copy whenever `showIngest={false}` or `disableIngest={true}`)
    - **Right Spatial Stage (`lg:col-span-5`):** MapLibre GL JS with API-key-free **OpenFreeMap** vector basemaps (`Dark`, `Positron`, `Liberty`), 2.5D pitch toggle (`55°` vs `0°`), fullscreen toggle (`Maximize`/`Minimize`), fit-bounds (`LocateFixed`), chronological `LineString` trajectory, clickable `Polygon` footprints, accessible color-coded DOM marker buttons, and adaptive Light/Dark popups.
 3. **Bottom Sliding Timeline (`h-[220px] sm:h-52 shrink-0`):**
    - Transport controls (`Previous`, `Guided Tour` auto-play, `Next`), media-type filter pills with live counts, zoom scale controls (`50%`–`800%`), fixed center indigo playhead needle, dynamic BCE–CE ruler ticks, duration bars (`start`–`end`) with AV progress overlay, pointer drag inertia physics, and keyboard track navigation (`ArrowLeft`, `ArrowRight`, `Home`, `End`).
@@ -104,6 +104,7 @@ export interface ChronoManifestProps {
   fullViewport?: boolean;
   syncDocumentTheme?: boolean;
   showIngest?: boolean;
+  disableIngest?: boolean;
   showExport?: boolean;
   showThemeToggle?: boolean;
   headerActions?: React.ReactNode;
@@ -141,18 +142,21 @@ Use `resolveInitialDataset(initialData, EMPTY_DATASET, options)` to normalize an
 
 ---
 
-## 4. Data Ingestion, Curated 21-Entry Museum/PAS Atlas & Export
+## 4. Data Ingestion, Curated Presets (British Museum & Museum/PAS Atlas) & Export
 
 1. **Adapters (`src/adapters/`):**
    - `parseIIIF` — Presentation 2/3, `navDate`, GeoJSON + WKT `navPlace` (`raw.navPlaceWkt`), `#xywh=` annotation targets.
    - `parseLinkedArt` — CIDOC-CRM single objects, arrays, `orderedItems`, `@graph`, `identified_by`, WKT `defined_by`, automatic media routing (`iiif` / `3d` / `av` / `linked-art`).
-   - `parseCSV` — RFC-4180 parser with UTF-8 BOM stripping, escaped quotes, case-insensitive headers, WKT footprints, and URL-extension media inference.
-   - `parseNormalizedJSON` & `parseFlexibleDate` — ISO, plain years, ranges (`"1889 – 1894"`), BCE (`"1470 BCE"`), epoch ms.
-2. **Incremental Multi-Modal Building (`IngestionModal.tsx`):**
+   - `parseCSV` — RFC-4180 parser with UTF-8 BOM stripping, escaped quotes, case-insensitive headers, WKT footprints, and URL-extension media inference (`.mp4`, `.webm`, `.mov`, `.ogv`, `.m4v`, `.mp3`, `.wav`, `.ogg`, `.opus`, `.m4a`, `.flac`, `.aac`).
+   - `parseNormalizedJSON`, `parseFlexibleDate`, and `normalizeWebVtt` (exported from `src/index.ts`; strips BOM, prepends `WEBVTT` when missing, converts SRT commas to dots).
+2. **Incremental Multi-Modal Building & Read-Only Lockdown (`IngestionModal.tsx` & `App.tsx`):**
    - **Replace / Append** mode toggle across **Paste Set**, **Fetch URL**, **Add Item**, and **Upload** (deduplicating IDs and re-sorting chronologically).
+   - **Add Item Remote Video + WebVTT:** Auto-reveals a **Video / Audio & WebVTT Captions** fieldset whenever `Audio / Video (AV)` is selected or inferred from a remote media URL, providing MIME format override, Poster Image URL, Remote WebVTT URL (`vttUrl`), and Inline WebVTT Content (`vttContent`) with a `.vtt`/`.srt` file loader.
+   - **Read-Only / Disabled Ingest Mode:** Passing `disableIngest={true}` or `showIngest={false}` (or `?ingest=0` / `?disableIngest=1` / `window.__CHRONOMANIFEST_CONFIG__.disableIngest = true` in self-hosted builds) removes the **Ingest Data** header button, empty-state ingest CTA, and modal mount, and updates the empty-state prompt cleanly.
    - Hide the **Presets** tab automatically when `presets` is empty (library default).
-3. **21-Entry Museum 3D, IIIF, MicroPasts & PAS Atlas (`src/data/museumAtlasPreset.ts` + `public/examples/museum-pas-atlas.chronomanifest.json`):**
-   - Combines verified museum `.glb` scans (Hatshepsut, Cairo garlanded coffin, Erechtheion Caryatid, British Museum scarab EA74, statue of A'a), live IIIF manifests (Rosetta Stone, V&A, Bodleian, Wellcome, Laocoön WKT `navPlace`), live Getty Museum Linked Art JSON-LD endpoints, Portable Antiquities Scheme & MicroPasts Arreton Down Hoard records, and synchronized AV.
+3. **Curated Heritage Presets (`src/data/` + `public/examples/`):**
+   - **14-Entry British Museum History & Collections Timeline (`src/data/britishMuseumPreset.ts` + `public/examples/british-museum-history.chronomanifest.json`):** Grounded in `https://en.wikipedia.org/wiki/British_Museum` (1753–2025), uniting Sir Hans Sloane's bequest, Montagu House, MicroPasts IIIF manifests (Rosetta Stone EA24, Erechtheion Caryatid, georeferenced Bloomsbury London aerial), MicroPasts 3D `.glb` scans (Scarab EA74, Caryatid `1816,0610.128`, animated statue of A'a `Oc1911,0719.1`), Smirke quadrangle & Reading Room, Natural History & British Library separations, Sutton Hoo & WWII Aldwych evacuation Linked Art custody, Great Court & WCEC, and Linked Open Data AV + WebVTT.
+   - **21-Entry Museum 3D, IIIF, MicroPasts & PAS Atlas (`src/data/museumAtlasPreset.ts` + `public/examples/museum-pas-atlas.chronomanifest.json`):** Combines verified museum `.glb` scans (Hatshepsut, Cairo garlanded coffin, Erechtheion Caryatid, British Museum scarab EA74, statue of A'a), live IIIF manifests (Rosetta Stone, V&A, Bodleian, Wellcome, Laocoön WKT `navPlace`), live Getty Museum Linked Art JSON-LD endpoints, Portable Antiquities Scheme & MicroPasts Arreton Down Hoard records, and synchronized AV.
 4. **Timeline JSON Export (`src/adapters/export.ts`):**
    - `buildExportableDataset()`, `serializeTimelineJSON()`, and `downloadTimelineJSON()` sort chronologically, strip `__rawManifest`, and round-trip cleanly back through `ingestPayload()`.
 
@@ -195,7 +199,7 @@ All library components MUST uphold these accessibility guarantees:
    - Styled in `src/demo.css` via `.chrono-driver-popover` for both Light and Dark themes.
    - Auto-starts once on first visit (`localStorage` key `chronomanifest:demo-tour-seen:v1`), respects `?tour=1` / `?tour=0`, and replays anytime via the **Tour** header button.
 2. **README-Driven Multi-Page Documentation (`scripts/build-docs-pages.mjs` → `docs/guide/`):**
-   - Zero-dependency Node ESM generator parses `README.md` dynamically at top-level `## ` sections (ignoring `#` inside fenced code blocks) into linked HTML pages (`docs/guide/index.html`, per-section `.html` pages, `docs.css`, `docs.js`, and `search-index.json`), sharing `chronomanifest:theme`, supporting instant `/` search, copy-code buttons, TOC, prev/next pagination, and pruning deleted sections automatically.
+   - Zero-dependency Node ESM generator parses `README.md` dynamically at top-level `## ` sections (ignoring `#` inside fenced code blocks) into linked HTML pages (`docs/guide/index.html`, per-section `.html` pages, `docs.css`, `docs.js`, and `search-index.json`), sharing `chronomanifest:theme`, supporting instant `/` search, copy-code buttons, TOC, prev/next pagination, resolving repo-relative `./src/*` links to GitHub `blob/main/` URLs (and `public/*` links to `../`), and pruning deleted sections automatically.
    - **Auto-Sync Hooks:**
      - **Vite Dev & Build Plugin (`vite.config.ts`):** Watches `README.md` during `npm run dev`, regenerates `docs/guide/` on every save, serves `/guide/*` live alongside the dev app, and regenerates `docs/guide/` on `closeBundle`.
      - **Scripts (`package.json`):** `"docs:sync": "node scripts/build-docs-pages.mjs"` and `"build:docs": "tsc && vite build --base=./ --outDir docs --emptyOutDir && node scripts/build-docs-pages.mjs && touch docs/.nojekyll"`.
@@ -206,7 +210,10 @@ All library components MUST uphold these accessibility guarantees:
 ## 8. Vite, Testing & Release Verification Checklist
 
 1. **Prevent `browserslist` Sandbox `EPERM` Errors:** Set `"browserslist": ["last 2 versions", "not dead"]` in `package.json` and `babel: { browserslistConfigFile: false }` in `vite.config.ts`, `vite.lib.config.ts`, and `vitest.config.ts`.
-2. **Prevent MapLibre Worker & OpenSeadragon ESM Issues:** Configure `optimizeDeps: { exclude: ['maplibre-gl', '@micropasts/iiif-viewer'], include: ['openseadragon', 'three'] }` in `vite.config.ts`.
+2. **Prevent MapLibre Worker, Duplicate Asset & Rollup Issues (`vite.config.ts`):**
+   - Configure `resolve: { dedupe: ['maplibre-gl', 'three', 'react', 'react-dom'] }` and `optimizeDeps: { exclude: ['maplibre-gl', '@micropasts/iiif-viewer'], include: ['openseadragon', 'three'] }`.
+   - Use `dedupeBundledAssetsPlugin()` (`enforce: 'pre'`) to redirect `@micropasts/iiif-viewer`'s prebuilt `navplace-map` MapLibre 6.7.0 worker reference to the single shared `maplibre-gl/dist/maplibre-gl-worker.mjs?url` (preventing a duplicate worker and main-thread/worker version mismatch) and clear Three.js r187's unused `DRACO_GLTF_CONFIG` `new URL(...)` calls so duplicate Draco WASM/wrapper files are not emitted.
+   - Split heavy dependencies with `manualChunks` (`vendor-react`, `vendor-maplibre`, `vendor-three`, `vendor-glb`, `vendor-iiif`, `vendor-linked-art`) while keeping `@micropasts/iiif-viewer/dist/navplace-map`, `scene-viewer`, and `@allmaps/*` lazy/async; silence harmless Zod v4 `INVALID_ANNOTATION` comment warnings in `rollupOptions.onwarn`; set `chunkSizeWarningLimit: 1200`.
 3. **Avoid `vitest.config.ts` / `vite.config.ts` Pitfalls:**
    - Do not put `#!/usr/bin/env node` on line 1 of `.mjs` helper scripts imported by `vite.config.ts` (esbuild config bundling fails on mid-bundle shebangs).
    - In `vitest.config.ts`, set `process.env.VITEST_SKIP_INSTALL_CHECKS ??= '1'` so `jsdom` resolves locally without walking parent directories in restricted sandboxes.

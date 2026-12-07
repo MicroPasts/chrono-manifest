@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TimelineItem } from '../../types';
@@ -72,8 +72,48 @@ describe('AvStagePane', () => {
     };
 
     const { container } = render(<AvStagePane item={videoItem} />);
-    expect(container.querySelector('video')).toBeTruthy();
+    const videoEl = container.querySelector('video');
+    expect(videoEl).toBeTruthy();
     expect(container.querySelector('audio')).toBeNull();
+    expect(container.querySelector('source')?.getAttribute('type')).toBe('video/mp4');
+    // Without a remote vttUrl, crossOrigin should remain unset so non-CORS video hosts play cleanly
+    expect(videoEl?.getAttribute('crossorigin')).toBeNull();
+  });
+
+  it('infers webm video MIME type, fetches remote vttUrl into synchronized transcript, and handles cue settings', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      text: async () =>
+        'WEBVTT\n\n00:00:02.000 --> 00:00:08.000 align:start position:0%\nRemote WebVTT caption line.',
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const videoItem: TimelineItem = {
+      id: 'av-3',
+      title: 'Remote WebM Lecture',
+      displayDate: '2024',
+      start: Date.UTC(2024, 0, 1),
+      media: {
+        type: 'av',
+        sourceUrl: 'https://example.org/video/lecture.webm',
+        vttUrl: 'https://example.org/video/lecture.vtt',
+      },
+    };
+
+    const { container } = render(<AvStagePane item={videoItem} />);
+    const videoEl = container.querySelector('video');
+    expect(videoEl).toBeTruthy();
+    expect(videoEl?.getAttribute('crossorigin')).toBe('anonymous');
+    expect(container.querySelector('source')?.getAttribute('type')).toBe('video/webm');
+    expect(container.querySelector('track')?.getAttribute('src')).toBe(
+      'https://example.org/video/lecture.vtt',
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Remote WebVTT caption line.')).toBeInTheDocument();
+    });
+
+    vi.unstubAllGlobals();
   });
 });
 

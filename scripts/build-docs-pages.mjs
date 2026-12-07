@@ -205,10 +205,34 @@ function splitTableRow(line) {
   return cells;
 }
 
+const DEFAULT_REPO_BLOB_BASE = 'https://github.com/MicroPasts/chrono-manifest/blob/main';
+
+function resolveRepoBlobBase(rootDir = DEFAULT_ROOT) {
+  try {
+    const pkgPath = path.join(rootDir, 'package.json');
+    if (fs.existsSync(pkgPath)) {
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+      const rawUrl = typeof pkg.repository === 'string' ? pkg.repository : pkg.repository?.url;
+      if (rawUrl) {
+        const clean = rawUrl
+          .replace(/^git\+/, '')
+          .replace(/\.git$/, '')
+          .replace(/\/$/, '');
+        if (/^https?:\/\//i.test(clean)) {
+          return `${clean}/blob/main`;
+        }
+      }
+    }
+  } catch {
+    // Fall back to default repository URL
+  }
+  return DEFAULT_REPO_BLOB_BASE;
+}
+
 /**
  * Renders inline markdown syntax (code spans, links, bold, italic).
  */
-function renderInline(text, anchorPageMap = new Map()) {
+function renderInline(text, anchorPageMap = new Map(), repoBlobBase = DEFAULT_REPO_BLOB_BASE) {
   // Protect inline code spans first
   const codePlaceholders = [];
   let work = String(text).replace(/`([^`]+)`/g, (_, code) => {
@@ -243,6 +267,15 @@ function renderInline(text, anchorPageMap = new Map()) {
       }
     } else if (/^https?:\/\//i.test(href)) {
       extraAttrs = ' target="_blank" rel="noreferrer"';
+    } else if (href.startsWith('public/') || href.startsWith('./public/')) {
+      resolvedHref = `../${href.replace(/^\.?\/?public\//, '')}`;
+    } else if (
+      !/^(mailto:|tel:|data:|javascript:|\/|\.\.\/)/i.test(href) &&
+      !/\.html?(?:[#?].*)?$/i.test(href)
+    ) {
+      const normalizedPath = href.replace(/^\.\//, '');
+      resolvedHref = `${repoBlobBase}/${normalizedPath}`;
+      extraAttrs = ' target="_blank" rel="noreferrer"';
     }
     return `<a href="${resolvedHref}"${extraAttrs}>${label}</a>`;
   });
@@ -260,7 +293,12 @@ function renderInline(text, anchorPageMap = new Map()) {
 /**
  * Converts a page's Markdown body into clean semantic HTML + extracted TOC headings.
  */
-export function renderMarkdownToHtml(markdown, anchorPageMap = new Map()) {
+export function renderMarkdownToHtml(
+  markdown,
+  anchorPageMap = new Map(),
+  options = {},
+) {
+  const repoBlobBase = options.repoBlobBase || DEFAULT_REPO_BLOB_BASE;
   const lines = markdown.replace(/\r\n/g, '\n').split('\n');
   const out = [];
   const headings = [];
@@ -356,7 +394,7 @@ export function renderMarkdownToHtml(markdown, anchorPageMap = new Map()) {
       headings.push({ level, id, text: plainText });
       out.push(
         `<h${level} id="${id}">` +
-          `${renderInline(rawText, anchorPageMap)}` +
+          `${renderInline(rawText, anchorPageMap, repoBlobBase)}` +
           `<a class="heading-anchor" href="#${id}" aria-label="Link to ${escapeHtml(plainText)}">#</a>` +
           `</h${level}>`,
       );
@@ -377,9 +415,9 @@ export function renderMarkdownToHtml(markdown, anchorPageMap = new Map()) {
         bodyRows.push(splitTableRow(lines[i]));
         i++;
       }
-      const thead = `<thead><tr>${headerCells.map((c) => `<th scope="col">${renderInline(c, anchorPageMap)}</th>`).join('')}</tr></thead>`;
+      const thead = `<thead><tr>${headerCells.map((c) => `<th scope="col">${renderInline(c, anchorPageMap, repoBlobBase)}</th>`).join('')}</tr></thead>`;
       const tbody = `<tbody>${bodyRows
-        .map((row) => `<tr>${row.map((c) => `<td>${renderInline(c, anchorPageMap)}</td>`).join('')}</tr>`)
+        .map((row) => `<tr>${row.map((c) => `<td>${renderInline(c, anchorPageMap, repoBlobBase)}</td>`).join('')}</tr>`)
         .join('')}</tbody>`;
       out.push(`<div class="table-wrap" tabindex="0"><table>${thead}${tbody}</table></div>`);
       continue;
@@ -392,7 +430,7 @@ export function renderMarkdownToHtml(markdown, anchorPageMap = new Map()) {
         quoteLines.push(lines[i].replace(/^\s*>\s?/, ''));
         i++;
       }
-      out.push(`<blockquote><p>${renderInline(quoteLines.join(' '), anchorPageMap)}</p></blockquote>`);
+      out.push(`<blockquote><p>${renderInline(quoteLines.join(' '), anchorPageMap, repoBlobBase)}</p></blockquote>`);
       continue;
     }
 
@@ -418,7 +456,7 @@ export function renderMarkdownToHtml(markdown, anchorPageMap = new Map()) {
         }
         listItems.push({ indent, ordered, content });
       }
-      out.push(renderNestedList(listItems, anchorPageMap));
+      out.push(renderNestedList(listItems, anchorPageMap, repoBlobBase));
       continue;
     }
 
@@ -437,14 +475,14 @@ export function renderMarkdownToHtml(markdown, anchorPageMap = new Map()) {
       i++;
     }
     if (paraLines.length > 0) {
-      out.push(`<p>${renderInline(paraLines.join(' '), anchorPageMap)}</p>`);
+      out.push(`<p>${renderInline(paraLines.join(' '), anchorPageMap, repoBlobBase)}</p>`);
     }
   }
 
   return { html: out.join('\n'), headings };
 }
 
-function renderNestedList(items, anchorPageMap) {
+function renderNestedList(items, anchorPageMap, repoBlobBase = DEFAULT_REPO_BLOB_BASE) {
   let html = '';
   const stack = [];
 
@@ -454,10 +492,10 @@ function renderNestedList(items, anchorPageMap) {
       html += `</li></${stack.pop().tag}>`;
     }
     if (stack.length === 0 || item.indent > stack[stack.length - 1].indent) {
-      html += `<${tag}><li>${renderInline(item.content, anchorPageMap)}`;
+      html += `<${tag}><li>${renderInline(item.content, anchorPageMap, repoBlobBase)}`;
       stack.push({ indent: item.indent, tag });
     } else {
-      html += `</li><li>${renderInline(item.content, anchorPageMap)}`;
+      html += `</li><li>${renderInline(item.content, anchorPageMap, repoBlobBase)}`;
     }
   }
 
@@ -1483,6 +1521,7 @@ export function syncDocsFromReadme(options = {}) {
   const rootDir = options.rootDir || DEFAULT_ROOT;
   const readmePath = options.readmePath || path.join(rootDir, 'README.md');
   const outDir = options.outDir || path.join(rootDir, 'docs', 'guide');
+  const repoBlobBase = options.repoBlobBase || resolveRepoBlobBase(rootDir);
 
   const markdown = fs.readFileSync(readmePath, 'utf8');
   const { projectTitle, pages } = parseReadmeToPages(markdown);
@@ -1491,7 +1530,7 @@ export function syncDocsFromReadme(options = {}) {
   const anchorPageMap = new Map();
   for (const page of pages) {
     anchorPageMap.set(headingAnchorId(page.pageTitle), page.fileName);
-    const { headings } = renderMarkdownToHtml(page.markdown);
+    const { headings } = renderMarkdownToHtml(page.markdown, new Map(), { repoBlobBase });
     for (const h of headings) {
       if (!anchorPageMap.has(h.id)) {
         anchorPageMap.set(h.id, page.fileName);
@@ -1505,7 +1544,7 @@ export function syncDocsFromReadme(options = {}) {
   const searchIndex = [];
 
   pages.forEach((page, pageIndex) => {
-    const { html, headings } = renderMarkdownToHtml(page.markdown, anchorPageMap);
+    const { html, headings } = renderMarkdownToHtml(page.markdown, anchorPageMap, { repoBlobBase });
     const fullHtml = renderPageHtml({
       page,
       pages,

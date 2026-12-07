@@ -76,7 +76,7 @@
         <div class="page-eyebrow">ChronoManifest Guide</div>
         <h1>Bidirectional Event Bus</h1>
         
-        <p>All zones synchronize through two custom <code>window</code> events defined in <a href="./src/events.ts">src/events.ts</a> with strict loop prevention:</p>
+        <p>All zones synchronize through two custom <code>window</code> events defined in <a href="https://github.com/MicroPasts/chrono-manifest/blob/main/src/events.ts" target="_blank" rel="noreferrer">src/events.ts</a> with strict loop prevention:</p>
 <h3 id="chronomanifestselect"><code>chronomanifest:select</code><a class="heading-anchor" href="#chronomanifestselect" aria-label="Link to chronomanifest:select">#</a></h3>
 <p>Carries <code>{ item: TimelineItem, source: &#39;timeline&#39; | &#39;scrub&#39; | &#39;map&#39; | &#39;stage&#39; | &#39;av&#39; }</code>:</p>
 <ul><li><code>source !== &#39;map&#39;</code> → MapLibre executes <code>map.flyTo(...)</code> and opens the item popup.</li><li><code>source === &#39;map&#39;</code> → Sliding timeline smoothly centers on the selected card (<code>viewport.scrollTo({ behavior: &#39;smooth&#39; })</code>) without calling <code>map.flyTo</code> again.</li><li><code>source === &#39;scrub&#39;</code> → Updates the polymorphic media stage and map without re-triggering programmatic timeline scrolling.</li></ul>

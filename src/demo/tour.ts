@@ -112,9 +112,9 @@ export function buildDemoTourSteps(options: BuildTourOptions = {}): DriveStep[] 
     {
       element: '[data-tour="ingest-button"]',
       popover: {
-        title: 'Ingest Datasets & 21-Entry Museum Atlas',
+        title: 'Ingest Datasets, British Museum & Museum Atlas',
         description:
-          'Open the Ingestion Modal to switch between 7 curated presets (including the 21-entry Museum 3D, IIIF & PAS Atlas), paste IIIF/Linked Art/CSV/JSON in Replace or Append mode, fetch remote URLs, or add records one by one.',
+          'Open the Ingestion Modal to switch between 8 curated presets (including the British Museum History timeline and 21-entry Museum Atlas), paste IIIF/Linked Art/CSV/JSON in Replace or Append mode, fetch remote URLs, or add records (including remote video + WebVTT) one by one.',
         side: 'bottom',
         align: 'end',
       },

@@ -119,8 +119,17 @@ export const PolymorphicStage: React.FC<PolymorphicStageProps> = ({
               No records loaded in the active timeline.
             </p>
             <p className="max-w-md text-xs text-slate-600 dark:text-slate-400">
-              Pass <code className="font-mono">initialData</code> or{' '}
-              <code className="font-mono">initialUrl</code> props, or ingest IIIF, 3D GLB, Linked Art, CSV, or JSON directly.
+              {showIngestAction ? (
+                <>
+                  Pass <code className="font-mono">initialData</code> or{' '}
+                  <code className="font-mono">initialUrl</code> props, or ingest IIIF, 3D GLB, Linked Art, AV, CSV, or JSON directly.
+                </>
+              ) : (
+                <>
+                  Pass <code className="font-mono">initialData</code> or{' '}
+                  <code className="font-mono">initialUrl</code> props to load records into the timeline.
+                </>
+              )}
             </p>
             {showIngestAction && onOpenIngest && (
               <button

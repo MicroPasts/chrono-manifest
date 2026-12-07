@@ -130,5 +130,12 @@ describe('README-to-Docs Multi-Page Generator', () => {
     expect(archHtml).toContain('mermaid.esm.min.mjs');
     const searchIndex = JSON.parse(fs.readFileSync(path.join(outDir, 'search-index.json'), 'utf8'));
     expect(searchIndex.length).toBeGreaterThan(15);
+
+    // Repo-relative source links (e.g. ./src/events.ts) should point to GitHub rather than 404ing in docs/guide/
+    const eventsHtml = fs.readFileSync(path.join(outDir, 'bidirectional-event-bus.html'), 'utf8');
+    expect(eventsHtml).toContain(
+      'https://github.com/MicroPasts/chrono-manifest/blob/main/src/events.ts',
+    );
+    expect(eventsHtml).not.toContain('href="./src/events.ts"');
   });
 });

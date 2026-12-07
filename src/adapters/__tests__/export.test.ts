@@ -5,6 +5,7 @@ import {
   ingestPayload,
   serializeTimelineJSON,
 } from '../index';
+import { loadPresetDataset } from '../../data/presets';
 import type { ChronoDataset } from '../../types';
 
 const SAMPLE_DATASET: ChronoDataset = {
@@ -97,5 +98,23 @@ describe('Timeline JSON Export (export.ts)', () => {
     revokeSpy.mockRestore();
     appendSpy.mockRestore();
     vi.useRealTimers();
+  });
+
+  it('loads the British Museum preset chronologically across all 5 modalities and round-trips through JSON export', () => {
+    const preset = loadPresetDataset('britishMuseum');
+    expect(preset.items).toHaveLength(14);
+
+    // Chronologically ordered from 1753 to 2014–2025
+    for (let i = 1; i < preset.items.length; i++) {
+      expect(preset.items[i].start).toBeGreaterThanOrEqual(preset.items[i - 1].start);
+    }
+
+    const mediaTypes = new Set(preset.items.map((item) => item.media.type));
+    expect(mediaTypes).toEqual(new Set(['iiif', '3d', 'linked-art', 'map', 'av']));
+
+    const serialized = serializeTimelineJSON(preset);
+    const reingested = ingestPayload(serialized);
+    expect(reingested.title).toBe(preset.title);
+    expect(reingested.items).toHaveLength(preset.items.length);
   });
 });

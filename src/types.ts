@@ -101,8 +101,10 @@ export interface ChronoManifestProps {
   fullViewport?: boolean;
   /** Sync `.dark` class on `document.documentElement` when toggling theme (default: false when embedded, true in standalone app). */
   syncDocumentTheme?: boolean;
-  /** Show the Ingest Data button & modal (default: true). */
+  /** Show the Ingest Data button & modal (default: true). Set `false` (or `disableIngest={true}`) for read-only / curated embeds. */
   showIngest?: boolean;
+  /** Convenience opt-out that disables the Ingest Data button, empty-state ingest CTA, and modal (default: false). Overrides `showIngest`. */
+  disableIngest?: boolean;
   /** Show the Export JSON button in the header (default: true). */
   showExport?: boolean;
   /** Show the Light/Dark theme toggle in the header (default: true). */
