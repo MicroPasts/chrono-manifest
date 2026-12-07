@@ -118,7 +118,7 @@ describe('IngestionModal', () => {
       screen.getByPlaceholderText(/manifest\.json or https/i),
       'https://example.org/models/coffin.glb',
     );
-    const startInput = screen.getByPlaceholderText(/1892 or 450 bce/i);
+    const startInput = screen.getByLabelText(/start date/i);
     await user.clear(startInput);
     await user.type(startInput, '950 BCE');
     await user.type(
@@ -178,7 +178,7 @@ describe('IngestionModal', () => {
     await user.paste('00:00:01,000 --> 00:00:06,500\nExcavation of the ship burial.');
 
     await user.type(screen.getByPlaceholderText(/#xywh=/i), '#t=1,6.5');
-    const startInput = screen.getByPlaceholderText(/1892 or 450 bce/i);
+    const startInput = screen.getByLabelText(/start date/i);
     await user.clear(startInput);
     await user.type(startInput, '1939');
 
@@ -222,6 +222,110 @@ describe('IngestionModal', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent(/please enter a remote video or audio url/i);
     expect(onDatasetLoaded).not.toHaveBeenCalled();
+  });
+
+  it('adds a Linked Pasts / Linked Places item via structured fields in Add Item', async () => {
+    const user = userEvent.setup();
+    const onDatasetLoaded = vi.fn();
+    const onClose = vi.fn();
+
+    render(<IngestionModal open={true} onClose={onClose} onDatasetLoaded={onDatasetLoaded} />);
+
+    await user.click(screen.getByRole('tab', { name: /add item/i }));
+    await user.selectOptions(screen.getByLabelText(/resource type/i), 'linked-places');
+
+    await user.type(screen.getByLabelText(/^title/i), 'Whitby Abbey');
+    const startInput = screen.getByLabelText(/start date/i);
+    await user.clear(startInput);
+    await user.type(startInput, '>=657');
+    await user.type(screen.getByLabelText(/latitude/i), '54.489');
+    await user.type(screen.getByLabelText(/longitude/i), '-0.608');
+
+    await user.type(screen.getByLabelText(/place type label/i), 'Monastery');
+    await user.type(
+      screen.getByLabelText(/place type uri/i),
+      'http://vocab.getty.edu/aat/300443474',
+    );
+    await user.selectOptions(screen.getByLabelText(/location certainty/i), 'less-certain');
+    await user.type(screen.getByLabelText(/alternate toponyms/i), 'Streoneshalh, Whitby');
+    await user.type(
+      screen.getByLabelText(/gazetteer \/ reference link uri/i),
+      'https://en.wikipedia.org/wiki/Whitby_Abbey',
+    );
+    await user.selectOptions(screen.getByLabelText(/link relation/i), 'closeMatch');
+
+    await user.click(screen.getByRole('button', { name: /add item to timeline/i }));
+
+    expect(onDatasetLoaded).toHaveBeenCalledWith(
+      expect.objectContaining({
+        format: 'linked-places',
+        items: [
+          expect.objectContaining({
+            title: 'Whitby Abbey',
+            displayDate: '≥ 657',
+            location: expect.objectContaining({ lat: 54.489, lng: -0.608 }),
+            media: expect.objectContaining({
+              type: 'map',
+              sourceUrl: 'https://en.wikipedia.org/wiki/Whitby_Abbey',
+            }),
+            raw: expect.objectContaining({
+              __sourceFormat: 'linked-places',
+              names: [{ toponym: 'Streoneshalh' }, { toponym: 'Whitby' }],
+              links: [
+                {
+                  identifier: 'https://en.wikipedia.org/wiki/Whitby_Abbey',
+                  type: 'closeMatch',
+                },
+              ],
+            }),
+          }),
+        ],
+      }),
+      'append',
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('adds a Linked Pasts item by pasting a raw Linked Places GeoJSON Feature in Add Item', async () => {
+    const user = userEvent.setup();
+    const onDatasetLoaded = vi.fn();
+    const onClose = vi.fn();
+
+    render(<IngestionModal open={true} onClose={onClose} onDatasetLoaded={onDatasetLoaded} />);
+
+    await user.click(screen.getByRole('tab', { name: /add item/i }));
+    await user.selectOptions(screen.getByLabelText(/resource type/i), 'linked-places');
+
+    const lpTextarea = screen.getByLabelText(/or paste linked places geojson feature/i);
+    await user.click(lpTextarea);
+    await user.paste(
+      JSON.stringify({
+        type: 'Feature',
+        '@id': 'https://w3id.org/locolligo/early-monasteries/25',
+        properties: { title: 'Jarrow', when: '>=684', founder: 'Benedict Biscop' },
+        geometry: { type: 'Point', coordinates: [-1.4722, 54.9804], certainty: 'certain' },
+        links: [{ identifier: 'https://en.wikipedia.org/wiki/Monkwearmouth%E2%80%93Jarrow_Abbey', type: 'seeAlso' }],
+      }),
+    );
+
+    await user.click(screen.getByRole('button', { name: /add item to timeline/i }));
+
+    expect(onDatasetLoaded).toHaveBeenCalledWith(
+      expect.objectContaining({
+        format: 'linked-places',
+        items: [
+          expect.objectContaining({
+            id: 'https://w3id.org/locolligo/early-monasteries/25',
+            title: 'Jarrow',
+            displayDate: '≥ 684',
+            location: expect.objectContaining({ lng: -1.4722, lat: 54.9804 }),
+            raw: expect.objectContaining({ __sourceFormat: 'linked-places' }),
+          }),
+        ],
+      }),
+      'append',
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('fetches remote URLs cleanly and displays HTTP fetch errors', async () => {

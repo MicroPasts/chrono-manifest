@@ -400,7 +400,7 @@ describe('ChronoManifest Component Integration', () => {
     await user.click(screen.getByRole('button', { name: /ingest data/i }));
     await user.click(screen.getByRole('tab', { name: /add item/i }));
     await user.type(screen.getByPlaceholderText(/bronze age axe/i), 'New Appended Find');
-    const startInput = screen.getByPlaceholderText(/1892 or 450 bce/i);
+    const startInput = screen.getByLabelText(/start date/i);
     await user.clear(startInput);
     await user.type(startInput, '1920');
     await user.click(screen.getByRole('button', { name: /add item to timeline/i }));

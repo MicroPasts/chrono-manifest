@@ -8,6 +8,7 @@ import {
   Globe,
   Layers,
   Loader2,
+  MapPin,
   PlusCircle,
   Sparkles,
   Upload,
@@ -21,6 +22,7 @@ import {
   ingestPayload,
   normalizeWebVtt,
   parseFlexibleDate,
+  parseLinkedPlaces,
   parseWktSpatial,
   type IngestOptions,
 } from '../adapters';
@@ -37,6 +39,10 @@ interface IngestionModalProps {
 }
 
 type ModalTab = 'presets' | 'paste' | 'url' | 'add' | 'file';
+type AddItemType = MediaType | 'auto' | 'linked-places';
+
+const LINKED_PASTS_URL_RE =
+  /\.geojson(?:[?#]|$)|linkedplaces|linked-places|locolligo|pleiades\.stoa\.org|whgazetteer\.org/i;
 
 export const IngestionModal: React.FC<IngestionModalProps> = ({
   open,
@@ -57,7 +63,7 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
 
   // Add Single Item form state
   const [singleTitle, setSingleTitle] = useState('');
-  const [singleType, setSingleType] = useState<MediaType | 'auto'>('auto');
+  const [singleType, setSingleType] = useState<AddItemType>('auto');
   const [singleUrl, setSingleUrl] = useState('');
   const [singleTargetId, setSingleTargetId] = useState('');
   const [singleStart, setSingleStart] = useState('1900');
@@ -70,12 +76,26 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
   const [singlePosterUrl, setSinglePosterUrl] = useState('');
   const [singleVttUrl, setSingleVttUrl] = useState('');
   const [singleVttContent, setSingleVttContent] = useState('');
+  // Linked Pasts / Linked Places fields
+  const [singleLpTypeLabel, setSingleLpTypeLabel] = useState('');
+  const [singleLpTypeUri, setSingleLpTypeUri] = useState('');
+  const [singleLpCertainty, setSingleLpCertainty] = useState<'certain' | 'less-certain' | 'uncertain'>('certain');
+  const [singleLpToponyms, setSingleLpToponyms] = useState('');
+  const [singleLpLinkUrl, setSingleLpLinkUrl] = useState('');
+  const [singleLpLinkRelation, setSingleLpLinkRelation] = useState<'seeAlso' | 'closeMatch' | 'sameAs' | 'subjectOf'>('seeAlso');
+  const [singleLpJson, setSingleLpJson] = useState('');
 
+  const isLinkedPlacesAddItem =
+    singleType === 'linked-places' ||
+    (singleType === 'auto' && LINKED_PASTS_URL_RE.test(singleUrl.trim()));
   const effectiveAddType: MediaType =
-    singleType === 'auto'
-      ? inferMediaType(undefined, singleUrl, singleMimeType || undefined)
-      : singleType;
-  const isAvAddItem = singleType === 'av' || effectiveAddType === 'av';
+    singleType === 'linked-places'
+      ? 'map'
+      : singleType === 'auto'
+        ? inferMediaType(undefined, singleUrl, singleMimeType || undefined)
+        : singleType;
+  const isAvAddItem = !isLinkedPlacesAddItem && (singleType === 'av' || effectiveAddType === 'av');
+  const hasInlineLpJson = isLinkedPlacesAddItem && singleLpJson.trim().length > 0;
 
   const modalDialogRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -132,9 +152,167 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
     }
   };
 
+  const resetSingleItemForm = () => {
+    setSingleTitle('');
+    setSingleType('auto');
+    setSingleUrl('');
+    setSingleTargetId('');
+    setSingleEnd('');
+    setSingleLat('');
+    setSingleLng('');
+    setSingleWkt('');
+    setSingleSummary('');
+    setSingleMimeType('');
+    setSinglePosterUrl('');
+    setSingleVttUrl('');
+    setSingleVttContent('');
+    setSingleLpTypeLabel('');
+    setSingleLpTypeUri('');
+    setSingleLpCertainty('certain');
+    setSingleLpToponyms('');
+    setSingleLpLinkUrl('');
+    setSingleLpLinkRelation('seeAlso');
+    setSingleLpJson('');
+  };
+
   const handleAddSingleItem = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    // Linked Pasts / Linked Places GeoJSON path (raw Feature/FeatureCollection paste OR structured form)
+    if (isLinkedPlacesAddItem) {
+      if (singleLpJson.trim()) {
+        try {
+          const parsedJson = JSON.parse(singleLpJson.trim());
+          const lpDataset = parseLinkedPlaces(
+            parsedJson,
+            singleUrl.trim() || undefined,
+            singleTitle.trim() || 'Linked Pasts Place',
+          );
+          if (singleTitle.trim() && lpDataset.items.length === 1) {
+            lpDataset.items[0] = { ...lpDataset.items[0], title: singleTitle.trim() };
+          }
+          if (singleSummary.trim() && lpDataset.items.length === 1) {
+            lpDataset.items[0] = { ...lpDataset.items[0], summary: singleSummary.trim() };
+          }
+          onDatasetLoaded(lpDataset, ingestMode);
+          resetSingleItemForm();
+          onClose();
+          return;
+        } catch (err) {
+          setError(
+            `Invalid Linked Places GeoJSON: ${err instanceof Error ? err.message : String(err)}`,
+          );
+          return;
+        }
+      }
+
+      if (!singleTitle.trim()) {
+        setError('Please enter a place title (or paste a Linked Places GeoJSON Feature).');
+        return;
+      }
+
+      const parsedStart = parseFlexibleDate(singleStart);
+      if (!parsedStart) {
+        setError('Please enter a valid start date (e.g. >=657, 1892, or 450 BCE).');
+        return;
+      }
+      const parsedEnd = singleEnd.trim() ? parseFlexibleDate(singleEnd) : null;
+
+      let geometry: Record<string, unknown> | null = null;
+      if (singleWkt.trim()) {
+        const wktSpatial = parseWktSpatial(singleWkt.trim());
+        if (wktSpatial.footprint && wktSpatial.footprint.length >= 3) {
+          const ring = [...wktSpatial.footprint];
+          if (
+            ring[0][0] !== ring[ring.length - 1][0] ||
+            ring[0][1] !== ring[ring.length - 1][1]
+          ) {
+            ring.push([...ring[0]]);
+          }
+          geometry = {
+            type: 'Polygon',
+            coordinates: [ring],
+            certainty: singleLpCertainty,
+          };
+        } else if (wktSpatial.location) {
+          geometry = {
+            type: 'Point',
+            coordinates: [wktSpatial.location.lng, wktSpatial.location.lat],
+            certainty: singleLpCertainty,
+          };
+        }
+      }
+
+      const latNum = singleLat.trim() !== '' ? Number(singleLat) : NaN;
+      const lngNum = singleLng.trim() !== '' ? Number(singleLng) : NaN;
+      if (Number.isFinite(latNum) && Number.isFinite(lngNum)) {
+        geometry = {
+          type: 'Point',
+          coordinates: [lngNum, latNum],
+          certainty: singleLpCertainty,
+        };
+      }
+
+      const names = singleLpToponyms
+        .split(',')
+        .map((n) => n.trim())
+        .filter(Boolean)
+        .map((toponym) => ({ toponym }));
+
+      const types =
+        singleLpTypeLabel.trim() || singleLpTypeUri.trim()
+          ? [
+              {
+                ...(singleLpTypeUri.trim() ? { identifier: singleLpTypeUri.trim() } : {}),
+                label: singleLpTypeLabel.trim() || singleLpTypeUri.trim(),
+                ...(singleLpTypeLabel.trim() ? { sourceLabels: [singleLpTypeLabel.trim()] } : {}),
+              },
+            ]
+          : undefined;
+
+      const links: Array<{ identifier: string; type: string }> = [];
+      if (singleLpLinkUrl.trim()) {
+        links.push({ identifier: singleLpLinkUrl.trim(), type: singleLpLinkRelation });
+      }
+      if (singleUrl.trim() && /^https?:\/\//i.test(singleUrl.trim()) && singleUrl.trim() !== singleLpLinkUrl.trim()) {
+        links.push({ identifier: singleUrl.trim(), type: 'seeAlso' });
+      }
+
+      const lpFeature: Record<string, unknown> = {
+        '@context': 'https://linkedpasts.org/assets/linkedplaces-context-v1.1.jsonld',
+        type: 'Feature',
+        '@id': singleUrl.trim() || `urn:chronomanifest:linkedplaces:${Date.now()}`,
+        properties: {
+          title: singleTitle.trim(),
+          when: singleStart.trim(),
+          ...(singleEnd.trim() ? { end: singleEnd.trim() } : {}),
+          ...(singleSummary.trim() ? { description: singleSummary.trim() } : {}),
+        },
+        ...(names.length > 0 ? { names } : {}),
+        ...(types ? { types } : {}),
+        when: {
+          timespans: [
+            {
+              start: { in: singleStart.trim() },
+              ...(parsedEnd ? { end: { in: singleEnd.trim() } } : {}),
+            },
+          ],
+          label:
+            parsedEnd && parsedEnd.start > parsedStart.start
+              ? formatDateRange(parsedStart.start, parsedEnd.start)
+              : parsedStart.displayDate,
+        },
+        geometry,
+        ...(links.length > 0 ? { links } : {}),
+      };
+
+      const lpDataset = parseLinkedPlaces(lpFeature, singleUrl.trim() || undefined, singleTitle.trim());
+      onDatasetLoaded(lpDataset, ingestMode);
+      resetSingleItemForm();
+      onClose();
+      return;
+    }
 
     if (!singleTitle.trim()) {
       setError('Please enter a title for the timeline item.');
@@ -163,10 +341,7 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
       location = { lng: lngNum, lat: latNum, zoom: 14, pitch: 55 };
     }
 
-    const resolvedType: MediaType =
-      singleType === 'auto'
-        ? inferMediaType(undefined, singleUrl, singleMimeType || undefined)
-        : singleType;
+    const resolvedType: MediaType = effectiveAddType;
 
     if (resolvedType === 'av' && !singleUrl.trim()) {
       setError('Please enter a remote video or audio URL for an AV item.');
@@ -226,20 +401,22 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
     };
 
     onDatasetLoaded(singleDataset, ingestMode);
-    setSingleTitle('');
-    setSingleType('auto');
-    setSingleUrl('');
-    setSingleTargetId('');
-    setSingleEnd('');
-    setSingleLat('');
-    setSingleLng('');
-    setSingleWkt('');
-    setSingleSummary('');
-    setSingleMimeType('');
-    setSinglePosterUrl('');
-    setSingleVttUrl('');
-    setSingleVttContent('');
+    resetSingleItemForm();
     onClose();
+  };
+
+  const handleLpFileLoad = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError(null);
+    try {
+      const text = await file.text();
+      setSingleLpJson(text);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      e.target.value = '';
+    }
   };
 
   const handleVttFileLoad = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -604,7 +781,7 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
                   <input
                     id="chrono-add-title"
                     type="text"
-                    required
+                    required={!hasInlineLpJson}
                     value={singleTitle}
                     onChange={(e) => setSingleTitle(e.target.value)}
                     placeholder="e.g., Bronze Age Axe Scan or Archival Folio"
@@ -621,7 +798,7 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
                   <select
                     id="chrono-add-type"
                     value={singleType}
-                    onChange={(e) => setSingleType(e.target.value as MediaType | 'auto')}
+                    onChange={(e) => setSingleType(e.target.value as AddItemType)}
                     className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
                   >
                     <option value="auto">Auto-detect from URL</option>
@@ -629,6 +806,7 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
                     <option value="3d">3D Model (.glb / .gltf)</option>
                     <option value="av">Audio / Video (AV)</option>
                     <option value="linked-art">Linked Art (JSON-LD)</option>
+                    <option value="linked-places">Linked Pasts / Linked Places (GeoJSON)</option>
                     <option value="map">Map / CSV Point</option>
                   </select>
                 </div>
@@ -775,6 +953,167 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
                 </fieldset>
               )}
 
+              {isLinkedPlacesAddItem && (
+                <fieldset className="space-y-3 rounded-xl border border-teal-500/30 bg-teal-500/5 dark:bg-teal-500/10 p-3.5">
+                  <legend className="flex items-center gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+                    <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Linked Pasts / Linked Places (GeoJSON)</span>
+                  </legend>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="chrono-add-lp-type-label"
+                        className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1"
+                      >
+                        Place Type Label (optional)
+                      </label>
+                      <input
+                        id="chrono-add-lp-type-label"
+                        type="text"
+                        value={singleLpTypeLabel}
+                        onChange={(e) => setSingleLpTypeLabel(e.target.value)}
+                        placeholder="e.g., Monastery, Roman Fort"
+                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="chrono-add-lp-type-uri"
+                        className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1"
+                      >
+                        Place Type URI / Getty AAT (optional)
+                      </label>
+                      <input
+                        id="chrono-add-lp-type-uri"
+                        type="url"
+                        value={singleLpTypeUri}
+                        onChange={(e) => setSingleLpTypeUri(e.target.value)}
+                        placeholder="http://vocab.getty.edu/aat/300443474"
+                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div>
+                      <label
+                        htmlFor="chrono-add-lp-certainty"
+                        className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1"
+                      >
+                        Location Certainty
+                      </label>
+                      <select
+                        id="chrono-add-lp-certainty"
+                        value={singleLpCertainty}
+                        onChange={(e) =>
+                          setSingleLpCertainty(
+                            e.target.value as 'certain' | 'less-certain' | 'uncertain',
+                          )
+                        }
+                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
+                      >
+                        <option value="certain">Certain</option>
+                        <option value="less-certain">Less certain</option>
+                        <option value="uncertain">Uncertain</option>
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label
+                        htmlFor="chrono-add-lp-toponyms"
+                        className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1"
+                      >
+                        Alternate Toponyms / Names (comma-separated, optional)
+                      </label>
+                      <input
+                        id="chrono-add-lp-toponyms"
+                        type="text"
+                        value={singleLpToponyms}
+                        onChange={(e) => setSingleLpToponyms(e.target.value)}
+                        placeholder="e.g., Streoneshalh, Whitby"
+                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="sm:col-span-2">
+                      <label
+                        htmlFor="chrono-add-lp-link"
+                        className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1"
+                      >
+                        Gazetteer / Reference Link URI (optional)
+                      </label>
+                      <input
+                        id="chrono-add-lp-link"
+                        type="url"
+                        value={singleLpLinkUrl}
+                        onChange={(e) => setSingleLpLinkUrl(e.target.value)}
+                        placeholder="https://en.wikipedia.org/wiki/Whitby_Abbey"
+                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="chrono-add-lp-rel"
+                        className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1"
+                      >
+                        Link Relation
+                      </label>
+                      <select
+                        id="chrono-add-lp-rel"
+                        value={singleLpLinkRelation}
+                        onChange={(e) =>
+                          setSingleLpLinkRelation(
+                            e.target.value as 'seeAlso' | 'closeMatch' | 'sameAs' | 'subjectOf',
+                          )
+                        }
+                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
+                      >
+                        <option value="seeAlso">seeAlso</option>
+                        <option value="closeMatch">closeMatch</option>
+                        <option value="sameAs">sameAs</option>
+                        <option value="subjectOf">subjectOf</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="chrono-add-lp-json"
+                        className="block text-[11px] font-medium text-slate-700 dark:text-slate-300"
+                      >
+                        Or Paste Linked Places GeoJSON Feature (optional)
+                      </label>
+                      <label
+                        htmlFor="chrono-add-lp-file"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-0.5 text-[10px] font-medium text-slate-700 dark:text-slate-300 transition hover:border-teal-500 hover:text-teal-700 dark:hover:text-teal-300"
+                      >
+                        <Upload className="h-3 w-3" aria-hidden="true" />
+                        <span>Load .geojson</span>
+                        <input
+                          id="chrono-add-lp-file"
+                          type="file"
+                          accept=".geojson,.json,.jsonld,application/geo+json,application/json"
+                          onChange={handleLpFileLoad}
+                          className="sr-only"
+                        />
+                      </label>
+                    </div>
+                    <textarea
+                      id="chrono-add-lp-json"
+                      rows={3}
+                      spellCheck={false}
+                      value={singleLpJson}
+                      onChange={(e) => setSingleLpJson(e.target.value)}
+                      placeholder='{"type":"Feature","@id":"https://w3id.org/locolligo/early-monasteries/12","properties":{"title":"Whitby","when":">=657"},"geometry":{"type":"Point","coordinates":[-0.608,54.489]}}'
+                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
+                    />
+                  </div>
+                </fieldset>
+              )}
+
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div>
                   <label
@@ -786,10 +1125,10 @@ export const IngestionModal: React.FC<IngestionModalProps> = ({
                   <input
                     id="chrono-add-start"
                     type="text"
-                    required
+                    required={!hasInlineLpJson}
                     value={singleStart}
                     onChange={(e) => setSingleStart(e.target.value)}
-                    placeholder="1892 or 450 BCE"
+                    placeholder="1892, >=657, or 450 BCE"
                     className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500"
                   />
                 </div>
