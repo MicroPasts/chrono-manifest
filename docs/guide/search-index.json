@@ -72,9 +72,9 @@
     "excerpt": "Import ChronoManifest (or App) from src/index.ts and pass any supported dataset, remote URL, theme, filter, or lifecycle callback via props. All interactive UI tools (Ingest Data m"
   },
   {
-    "title": "4. Standalone / Self-Hosted Setup (URL Query Parameters & Global Config)",
+    "title": "4. Deep Linking & Standalone / Self-Hosted Setup (URL Query Parameters & Global Config)",
     "pageTitle": "Instantiation & Props",
-    "href": "./instantiation-props.html#4-standalone-self-hosted-setup-url-query-parameters-global-config",
+    "href": "./instantiation-props.html#4-deep-linking-standalone-self-hosted-setup-url-query-parameters-global-config",
     "excerpt": "Import ChronoManifest (or App) from src/index.ts and pass any supported dataset, remote URL, theme, filter, or lifecycle callback via props. All interactive UI tools (Ingest Data m"
   },
   {

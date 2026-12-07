@@ -206,8 +206,11 @@ function splitTableRow(line) {
 }
 
 const DEFAULT_REPO_BLOB_BASE = 'https://github.com/MicroPasts/chrono-manifest/blob/main';
+const DEFAULT_HOMEPAGE_BASE = 'https://micropasts.github.io/chrono-manifest/';
 
-function resolveRepoBlobBase(rootDir = DEFAULT_ROOT) {
+function resolvePackageLinks(rootDir = DEFAULT_ROOT) {
+  let repoBlobBase = DEFAULT_REPO_BLOB_BASE;
+  let homepageBase = DEFAULT_HOMEPAGE_BASE;
   try {
     const pkgPath = path.join(rootDir, 'package.json');
     if (fs.existsSync(pkgPath)) {
@@ -219,20 +222,28 @@ function resolveRepoBlobBase(rootDir = DEFAULT_ROOT) {
           .replace(/\.git$/, '')
           .replace(/\/$/, '');
         if (/^https?:\/\//i.test(clean)) {
-          return `${clean}/blob/main`;
+          repoBlobBase = `${clean}/blob/main`;
         }
+      }
+      if (typeof pkg.homepage === 'string' && /^https?:\/\//i.test(pkg.homepage)) {
+        homepageBase = pkg.homepage.endsWith('/') ? pkg.homepage : `${pkg.homepage}/`;
       }
     }
   } catch {
-    // Fall back to default repository URL
+    // Fall back to default repository/homepage URLs
   }
-  return DEFAULT_REPO_BLOB_BASE;
+  return { repoBlobBase, homepageBase };
 }
 
 /**
  * Renders inline markdown syntax (code spans, links, bold, italic).
  */
-function renderInline(text, anchorPageMap = new Map(), repoBlobBase = DEFAULT_REPO_BLOB_BASE) {
+function renderInline(
+  text,
+  anchorPageMap = new Map(),
+  repoBlobBase = DEFAULT_REPO_BLOB_BASE,
+  homepageBase = DEFAULT_HOMEPAGE_BASE,
+) {
   // Protect inline code spans first
   const codePlaceholders = [];
   let work = String(text).replace(/`([^`]+)`/g, (_, code) => {
@@ -264,6 +275,15 @@ function renderInline(text, anchorPageMap = new Map(), repoBlobBase = DEFAULT_RE
       const targetPage = anchorPageMap.get(targetAnchor);
       if (targetPage) {
         resolvedHref = `${targetPage}#${targetAnchor}`;
+      }
+    } else if (homepageBase && href.startsWith(homepageBase)) {
+      // Rewrite demo deep links (e.g. https://micropasts.github.io/chrono-manifest/?preset=...)
+      // to relative ../index.html?... so they work identically in local dev, preview, and GitHub Pages.
+      const suffix = href.slice(homepageBase.length);
+      if (!suffix || suffix.startsWith('?') || suffix.startsWith('#')) {
+        resolvedHref = `../index.html${suffix}`;
+      } else {
+        resolvedHref = `../${suffix}`;
       }
     } else if (/^https?:\/\//i.test(href)) {
       extraAttrs = ' target="_blank" rel="noreferrer"';
@@ -299,6 +319,7 @@ export function renderMarkdownToHtml(
   options = {},
 ) {
   const repoBlobBase = options.repoBlobBase || DEFAULT_REPO_BLOB_BASE;
+  const homepageBase = options.homepageBase ?? DEFAULT_HOMEPAGE_BASE;
   const lines = markdown.replace(/\r\n/g, '\n').split('\n');
   const out = [];
   const headings = [];
@@ -394,7 +415,7 @@ export function renderMarkdownToHtml(
       headings.push({ level, id, text: plainText });
       out.push(
         `<h${level} id="${id}">` +
-          `${renderInline(rawText, anchorPageMap, repoBlobBase)}` +
+          `${renderInline(rawText, anchorPageMap, repoBlobBase, homepageBase)}` +
           `<a class="heading-anchor" href="#${id}" aria-label="Link to ${escapeHtml(plainText)}">#</a>` +
           `</h${level}>`,
       );
@@ -415,9 +436,9 @@ export function renderMarkdownToHtml(
         bodyRows.push(splitTableRow(lines[i]));
         i++;
       }
-      const thead = `<thead><tr>${headerCells.map((c) => `<th scope="col">${renderInline(c, anchorPageMap, repoBlobBase)}</th>`).join('')}</tr></thead>`;
+      const thead = `<thead><tr>${headerCells.map((c) => `<th scope="col">${renderInline(c, anchorPageMap, repoBlobBase, homepageBase)}</th>`).join('')}</tr></thead>`;
       const tbody = `<tbody>${bodyRows
-        .map((row) => `<tr>${row.map((c) => `<td>${renderInline(c, anchorPageMap, repoBlobBase)}</td>`).join('')}</tr>`)
+        .map((row) => `<tr>${row.map((c) => `<td>${renderInline(c, anchorPageMap, repoBlobBase, homepageBase)}</td>`).join('')}</tr>`)
         .join('')}</tbody>`;
       out.push(`<div class="table-wrap" tabindex="0"><table>${thead}${tbody}</table></div>`);
       continue;
@@ -430,7 +451,7 @@ export function renderMarkdownToHtml(
         quoteLines.push(lines[i].replace(/^\s*>\s?/, ''));
         i++;
       }
-      out.push(`<blockquote><p>${renderInline(quoteLines.join(' '), anchorPageMap, repoBlobBase)}</p></blockquote>`);
+      out.push(`<blockquote><p>${renderInline(quoteLines.join(' '), anchorPageMap, repoBlobBase, homepageBase)}</p></blockquote>`);
       continue;
     }
 
@@ -456,7 +477,7 @@ export function renderMarkdownToHtml(
         }
         listItems.push({ indent, ordered, content });
       }
-      out.push(renderNestedList(listItems, anchorPageMap, repoBlobBase));
+      out.push(renderNestedList(listItems, anchorPageMap, repoBlobBase, homepageBase));
       continue;
     }
 
@@ -475,14 +496,19 @@ export function renderMarkdownToHtml(
       i++;
     }
     if (paraLines.length > 0) {
-      out.push(`<p>${renderInline(paraLines.join(' '), anchorPageMap, repoBlobBase)}</p>`);
+      out.push(`<p>${renderInline(paraLines.join(' '), anchorPageMap, repoBlobBase, homepageBase)}</p>`);
     }
   }
 
   return { html: out.join('\n'), headings };
 }
 
-function renderNestedList(items, anchorPageMap, repoBlobBase = DEFAULT_REPO_BLOB_BASE) {
+function renderNestedList(
+  items,
+  anchorPageMap,
+  repoBlobBase = DEFAULT_REPO_BLOB_BASE,
+  homepageBase = DEFAULT_HOMEPAGE_BASE,
+) {
   let html = '';
   const stack = [];
 
@@ -492,10 +518,10 @@ function renderNestedList(items, anchorPageMap, repoBlobBase = DEFAULT_REPO_BLOB
       html += `</li></${stack.pop().tag}>`;
     }
     if (stack.length === 0 || item.indent > stack[stack.length - 1].indent) {
-      html += `<${tag}><li>${renderInline(item.content, anchorPageMap, repoBlobBase)}`;
+      html += `<${tag}><li>${renderInline(item.content, anchorPageMap, repoBlobBase, homepageBase)}`;
       stack.push({ indent: item.indent, tag });
     } else {
-      html += `</li><li>${renderInline(item.content, anchorPageMap, repoBlobBase)}`;
+      html += `</li><li>${renderInline(item.content, anchorPageMap, repoBlobBase, homepageBase)}`;
     }
   }
 
@@ -1521,7 +1547,9 @@ export function syncDocsFromReadme(options = {}) {
   const rootDir = options.rootDir || DEFAULT_ROOT;
   const readmePath = options.readmePath || path.join(rootDir, 'README.md');
   const outDir = options.outDir || path.join(rootDir, 'docs', 'guide');
-  const repoBlobBase = options.repoBlobBase || resolveRepoBlobBase(rootDir);
+  const pkgLinks = resolvePackageLinks(rootDir);
+  const repoBlobBase = options.repoBlobBase || pkgLinks.repoBlobBase;
+  const homepageBase = options.homepageBase ?? pkgLinks.homepageBase;
 
   const markdown = fs.readFileSync(readmePath, 'utf8');
   const { projectTitle, pages } = parseReadmeToPages(markdown);
@@ -1530,7 +1558,10 @@ export function syncDocsFromReadme(options = {}) {
   const anchorPageMap = new Map();
   for (const page of pages) {
     anchorPageMap.set(headingAnchorId(page.pageTitle), page.fileName);
-    const { headings } = renderMarkdownToHtml(page.markdown, new Map(), { repoBlobBase });
+    const { headings } = renderMarkdownToHtml(page.markdown, new Map(), {
+      repoBlobBase,
+      homepageBase,
+    });
     for (const h of headings) {
       if (!anchorPageMap.has(h.id)) {
         anchorPageMap.set(h.id, page.fileName);
@@ -1544,7 +1575,10 @@ export function syncDocsFromReadme(options = {}) {
   const searchIndex = [];
 
   pages.forEach((page, pageIndex) => {
-    const { html, headings } = renderMarkdownToHtml(page.markdown, anchorPageMap, { repoBlobBase });
+    const { html, headings } = renderMarkdownToHtml(page.markdown, anchorPageMap, {
+      repoBlobBase,
+      homepageBase,
+    });
     const fullHtml = renderPageHtml({
       page,
       pages,

@@ -227,27 +227,30 @@ export function CuratedExhibition({ dataUrl }: { dataUrl: string }) {
 }
 ```
 
-#### 4. Standalone / Self-Hosted Setup (URL Query Parameters & Global Config)
+#### 4. Deep Linking & Standalone / Self-Hosted Setup (URL Query Parameters & Global Config)
 
-When hosting your own static version (for example on GitHub Pages via `docs/`), [src/main.tsx](./src/main.tsx) automatically reads `window.__CHRONOMANIFEST_CONFIG__` and URL query parameters and forwards them as `ChronoManifestProps`:
+When hosted statically (for example on GitHub Pages via `docs/`), [src/main.tsx](./src/main.tsx) and [src/demo/deepLink.ts](./src/demo/deepLink.ts) read URL query parameters (or hash parameters such as `#preset=british-museum&item=bm-03-rosetta-stone-iiif`) and `window.__CHRONOMANIFEST_CONFIG__`, forward them as `ChronoManifestProps`, and keep the browser URL live-synced via `history.replaceState` as users switch presets or select records. A one-click **Share** button in the header copies the active deep link straight to the clipboard.
 
 - **Query parameters:**
-  - `?manifest=<url>` (or `?url=<url>` or `?data=<url>`) → `initialUrl`
-  - `?preset=historicEngland|britishMuseum|museumAtlas|showcase|iiif|iiifWkt|linkedArt|csv|json` → loads a built-in preset as `initialData`
+  - `?preset=<slug>` (or `?timeline=<slug>`) → loads a built-in example timeline as `initialData` (accepts kebab-case, camelCase, or short aliases: `historic-england` / `he`, `british-museum` / `bm`, `museum-atlas` / `pas`, `showcase`, `iiif`, `iiif-wkt`, `linked-art`, `csv`, `json`)
+  - `?manifest=<url>` (or `?url=<url>` or `?data=<url>`) → `initialUrl` (loads any remote JSON, IIIF Manifest, Linked Art JSON-LD, or CSV)
+  - `?item=<id>` → `initialItemId` (jumps straight to a specific record on load)
   - `?format=iiif|linked-art|csv|json` → `formatHint`
   - `?title=...` / `?subtitle=...` → `title` / `subtitle`
-  - `?item=<id>` → `initialItemId`
   - `?filter=all|iiif|3d|av|map|linked-art` → `initialFilter`
+  - `?drawer=1|true` → opens the Manifest & Provenance drawer on startup (`initialDrawerOpen: true`)
   - `?theme=light|dark` → `initialTheme`
   - `?ingest=0|false` or `?disableIngest=1|true` → disables the **Ingest Data** button and modal (`showIngest: false` / `disableIngest: true`)
   - `?export=0|false` → hides the **Export JSON** button (`showExport: false`)
   - `?themeToggle=0|false` → hides the Light/Dark theme toggle (`showThemeToggle: false`)
-  - `?tour=0|1` → suppresses or forces the interactive Driver.js walkthrough tour
+  - `?tour=0|1` → suppresses or forces the interactive Driver.js walkthrough tour (suppressed automatically on deep-linked URLs unless `?tour=1`)
 
-  Example (read-only British Museum timeline without ingest UI or auto-tour):
-  ```text
-  https://micropasts.github.io/chrono-manifest/?preset=britishMuseum&ingest=0&tour=0
-  ```
+  **Example deep links:**
+  - [Historic England Timeline (1882–2026)](https://micropasts.github.io/chrono-manifest/?preset=historic-england)
+  - [Historic England — 1945 RAF Stonehenge Aerial IIIF](https://micropasts.github.io/chrono-manifest/?preset=historic-england&item=he-04-raf-stonehenge-aerial-iiif)
+  - [British Museum Timeline (1753–2017, read-only)](https://micropasts.github.io/chrono-manifest/?preset=british-museum&ingest=0)
+  - [British Museum — Rosetta Stone IIIF](https://micropasts.github.io/chrono-manifest/?preset=british-museum&item=bm-03-rosetta-stone-iiif)
+  - [Museum 3D, IIIF, MicroPasts & PAS Atlas](https://micropasts.github.io/chrono-manifest/?preset=museum-atlas)
 
 - **Global config before script execution (lock down your own hosted deployment in `index.html`):**
   ```html
@@ -716,17 +719,17 @@ Emitted by `AvStagePane` on `<audio>`/`<video>` `timeupdate` with `{ itemId, cur
 
 Available in the **Ingest Data → Sample Presets** modal or programmatically via `loadPresetDataset(key)` from [src/data/presets.ts](./src/data/presets.ts):
 
-| Preset Key | Description |
-| :--- | :--- |
-| `'historicEngland'` | **19-entry Historic England — Statutory Protection, Archive & Public Heritage Timeline (1882–2026)**: based on [Historic England (Wikipedia)](https://en.wikipedia.org/wiki/Historic_England) and [historicengland.org.uk](https://historicengland.org.uk/), spanning Avebury, Stonehenge (live 1945 RAF vertical aerial IIIF `raf_106g_uk_915_rp_3203.json`), Hadrian's Wall, Swindon (The Engine House 12M-item Archive), Portsmouth (Fort Cumberland), Goodwin Sands (*Rooswijk* Protected Wreck), Shrewsbury Flaxmill Maltings, York (NHLE & Heritage Schools), London (Cannon Bridge House & georeferenced Aerial Photo Explorer IIIF), official Historic England YouTube films (2021 mission film `AxeEc-r23q8` and *Searching for Romani Gypsy Heritage* `vsGGBPoygT0`), Ilkley (2024 inaugural National Blue Plaque for Daphne Steele), and the 2026 Co-Chief Executives leadership era (Claudia Kenyatta CBE & Emma Squire CBE). No proxy 3D models. Also available as a standalone JSON file at `./examples/historic-england-heritage.chronomanifest.json` (load via `?url=./examples/historic-england-heritage.chronomanifest.json` or `?preset=historicEngland`). |
-| `'britishMuseum'` | **14-entry British Museum History & Collections Timeline (1753–2017)**: based on the [British Museum Wikipedia article](https://en.wikipedia.org/wiki/British_Museum), combining Sir Hans Sloane's founding bequest & Montagu House (1753–1759), MicroPasts IIIF manifests (Rosetta Stone EA24, Erechtheion Caryatid, georeferenced Bloomsbury London aerial), MicroPasts 3D `.glb` photogrammetry scans (colossal diorite Scarab EA74, Erechtheion Caryatid `1816,0610.128`, animated statue of A'a `Oc1911,0719.1`), Sir Robert Smirke's quadrangle & Round Reading Room, Natural History Museum & British Library separations, Sutton Hoo & WWII Aldwych evacuation Linked Art provenance, the Great Court & WCEC, and the August 2017 *Virtual Pilgrimage: The Great Shrine of Amaravati* exhibition video (British Museum × Google Creative Lab, YouTube embed). Also available as a standalone JSON file at `./examples/british-museum-history.chronomanifest.json` (load via `?url=./examples/british-museum-history.chronomanifest.json` or `?preset=britishMuseum`). |
-| `'museumAtlas'` | **21-entry Museum 3D, IIIF, MicroPasts & PAS Atlas (1600 BCE–2026)**: verified museum `.glb` scans (Hatshepsut, Cairo garlanded coffin, Erechtheion Caryatid, British Museum scarab EA74, animated statue of A'a), live IIIF manifests (Rosetta Stone EA24, Caryatid, V&A Cambodia deity, Bodleian Book of Curiosities & Kalighat paintings, Wellcome 1859 volume, Laocoön WKT `navPlace`, London georeferenced aerial), live Getty Museum Linked Art JSON-LD endpoints, Portable Antiquities Scheme (WILT, NMS, KENT, LON) & MicroPasts Arreton Down Hoard records, plus synchronized AV. Also available as a standalone JSON file at `./examples/museum-pas-atlas.chronomanifest.json` (load via `?url=./examples/museum-pas-atlas.chronomanifest.json`). |
-| `'showcase'` | Default multi-modal tour combining IIIF (Cookbook + Bodleian + Laocoön WKT `navPlace`), 3D GLB (Egyptian Museum Cairo coffin + Bloomsbury camera), AV + WebVTT, CSV Roman Forum log, and CIDOC-CRM Linked Art with full custody timeline. |
-| `'iiif'` | IIIF Presentation 3.0 multi-canvas manifest with `navDate` and GeoJSON `navPlace` Point & Polygon footprints. |
-| `'iiifWkt'` | Live Laocoön IIIF v3 manifest demonstrating WKT `POLYGON` and `POINT` `navPlace` parsing across Getty Center & National Gallery of Art. |
-| `'linkedArt'` | Linked Art JSON-LD collection demonstrating WKT geometry parsing and automatic routing to 3D GLB, IIIF, and Linked Art views. |
-| `'csv'` | Tabular CSV dataset with quoted commas and automatic extension-based media routing. |
-| `'json'` | Direct normalized `{ title, items: TimelineItem[] }` wrapper example. |
+| Preset Key | Deep Link | Description |
+| :--- | :--- | :--- |
+| `'historicEngland'` | [Open `?preset=historic-england`](https://micropasts.github.io/chrono-manifest/?preset=historic-england) | **19-entry Historic England — Statutory Protection, Archive & Public Heritage Timeline (1882–2026)**: based on [Historic England (Wikipedia)](https://en.wikipedia.org/wiki/Historic_England) and [historicengland.org.uk](https://historicengland.org.uk/), spanning Avebury, Stonehenge ([1945 RAF aerial IIIF](https://micropasts.github.io/chrono-manifest/?preset=historic-england&item=he-04-raf-stonehenge-aerial-iiif)), Hadrian's Wall, Swindon (The Engine House 12M-item Archive), Portsmouth (Fort Cumberland), Goodwin Sands (*Rooswijk* Protected Wreck), Shrewsbury Flaxmill Maltings, York (NHLE & Heritage Schools), London (Cannon Bridge House & georeferenced Aerial Photo Explorer IIIF), official Historic England YouTube films (`AxeEc-r23q8` & *Searching for Romani Gypsy Heritage* `vsGGBPoygT0`), Ilkley (2024 inaugural National Blue Plaque for Daphne Steele), and the 2026 Co-Chief Executives era. Standalone JSON: `./examples/historic-england-heritage.chronomanifest.json`. |
+| `'britishMuseum'` | [Open `?preset=british-museum`](https://micropasts.github.io/chrono-manifest/?preset=british-museum) | **14-entry British Museum History & Collections Timeline (1753–2017)**: based on the [British Museum Wikipedia article](https://en.wikipedia.org/wiki/British_Museum), combining Sir Hans Sloane's founding bequest & Montagu House (1753–1759), MicroPasts IIIF manifests ([Rosetta Stone EA24](https://micropasts.github.io/chrono-manifest/?preset=british-museum&item=bm-03-rosetta-stone-iiif), Erechtheion Caryatid, georeferenced Bloomsbury London aerial), MicroPasts 3D `.glb` scans (Scarab EA74, Caryatid `1816,0610.128`, animated statue of A'a `Oc1911,0719.1`), Smirke quadrangle & Round Reading Room, Natural History & British Library separations, Sutton Hoo & WWII Aldwych evacuation Linked Art provenance, Great Court & WCEC, and the August 2017 *Shrine of Amaravati* British Museum × Google video. Standalone JSON: `./examples/british-museum-history.chronomanifest.json`. |
+| `'museumAtlas'` | [Open `?preset=museum-atlas`](https://micropasts.github.io/chrono-manifest/?preset=museum-atlas) | **21-entry Museum 3D, IIIF, MicroPasts & PAS Atlas (1600 BCE–2026)**: verified museum `.glb` scans (Hatshepsut, Cairo garlanded coffin, Erechtheion Caryatid, British Museum scarab EA74, animated statue of A'a), live IIIF manifests (Rosetta Stone EA24, Caryatid, V&A Cambodia deity, Bodleian Book of Curiosities & Kalighat paintings, Wellcome 1859 volume, Laocoön WKT `navPlace`, London georeferenced aerial), live Getty Museum Linked Art JSON-LD endpoints, Portable Antiquities Scheme (WILT, NMS, KENT, LON) & MicroPasts Arreton Down Hoard records, plus synchronized AV. Standalone JSON: `./examples/museum-pas-atlas.chronomanifest.json`. |
+| `'showcase'` | [Open `?preset=showcase`](https://micropasts.github.io/chrono-manifest/?preset=showcase) | Default multi-modal tour combining IIIF (Cookbook + Bodleian + Laocoön WKT `navPlace`), 3D GLB (Egyptian Museum Cairo coffin + Bloomsbury camera), AV + WebVTT, CSV Roman Forum log, and CIDOC-CRM Linked Art with full custody timeline. |
+| `'iiif'` | [Open `?preset=iiif`](https://micropasts.github.io/chrono-manifest/?preset=iiif) | IIIF Presentation 3.0 multi-canvas manifest with `navDate` and GeoJSON `navPlace` Point & Polygon footprints. |
+| `'iiifWkt'` | [Open `?preset=iiif-wkt`](https://micropasts.github.io/chrono-manifest/?preset=iiif-wkt) | Live Laocoön IIIF v3 manifest demonstrating WKT `POLYGON` and `POINT` `navPlace` parsing across Getty Center & National Gallery of Art. |
+| `'linkedArt'` | [Open `?preset=linked-art`](https://micropasts.github.io/chrono-manifest/?preset=linked-art) | Linked Art JSON-LD collection demonstrating WKT geometry parsing and automatic routing to 3D GLB, IIIF, and Linked Art views. |
+| `'csv'` | [Open `?preset=csv`](https://micropasts.github.io/chrono-manifest/?preset=csv) | Tabular CSV dataset with quoted commas and automatic extension-based media routing. |
+| `'json'` | [Open `?preset=json`](https://micropasts.github.io/chrono-manifest/?preset=json) | Direct normalized `{ title, items: TimelineItem[] }` wrapper example. |
 
 ---
 

@@ -137,5 +137,10 @@ describe('README-to-Docs Multi-Page Generator', () => {
       'https://github.com/MicroPasts/chrono-manifest/blob/main/src/events.ts',
     );
     expect(eventsHtml).not.toContain('href="./src/events.ts"');
+
+    // Demo deep links to the GitHub Pages homepage should localize to ../index.html?... inside docs/guide/
+    const presetsHtml = fs.readFileSync(path.join(outDir, 'built-in-sample-presets.html'), 'utf8');
+    expect(presetsHtml).toContain('href="../index.html?preset=historic-england"');
+    expect(presetsHtml).toContain('href="../index.html?preset=british-museum"');
   });
 });
