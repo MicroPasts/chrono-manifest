@@ -44,8 +44,12 @@
   // Mobile sidebar drawer
   var menuBtn = document.getElementById('docs-menu-toggle');
   var sidebar = document.getElementById('docs-sidebar');
+  var topbar = document.querySelector('.topbar');
   if (menuBtn && sidebar) {
     menuBtn.addEventListener('click', function () {
+      if (topbar) {
+        sidebar.style.top = topbar.offsetHeight + 'px';
+      }
       var open = sidebar.classList.toggle('open');
       menuBtn.setAttribute('aria-expanded', String(open));
     });

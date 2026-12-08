@@ -76,6 +76,19 @@ describe('maplibreWorker auto-configuration', () => {
     expect(URL.createObjectURL).not.toHaveBeenCalled();
   });
 
+  it('replaces MapLibre v6 auto-synthesized node_modules dev worker URL with a clean Blob worker', async () => {
+    maplibreState.workerUrl =
+      'http://localhost:5173/node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs?v=6.21.0';
+
+    expect(needsAsyncMaplibreWorkerInit()).toBe(true);
+    const url = await ensureMaplibreWorkerUrl();
+
+    expect(url).toBe('blob:http://localhost:5173/mock-maplibre-worker');
+    expect(maplibreState.setWorkerUrl).toHaveBeenCalledWith(
+      'blob:http://localhost:5173/mock-maplibre-worker',
+    );
+  });
+
   it('skips v6 worker injection on MapLibre GL v5', async () => {
     maplibreState.version = '5.10.0';
 

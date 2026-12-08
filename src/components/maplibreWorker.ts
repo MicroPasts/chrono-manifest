@@ -12,11 +12,16 @@ function getMaplibreExport<T>(name: 'getWorkerUrl' | 'setWorkerUrl' | 'getVersio
   }
 }
 
+function isAutoSynthesizedDevWorkerUrl(url: string): boolean {
+  return /\/node_modules\/maplibre-gl\/dist\/maplibre-gl-worker(?:-dev)?\.mjs\?v=/i.test(url);
+}
+
 function readExistingWorkerUrl(): string {
   const getter = getMaplibreExport<() => string>('getWorkerUrl');
   if (typeof getter !== 'function') return '';
   try {
-    return getter() || '';
+    const url = getter() || '';
+    return isAutoSynthesizedDevWorkerUrl(url) ? '' : url;
   } catch {
     return '';
   }

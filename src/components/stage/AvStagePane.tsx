@@ -231,23 +231,20 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
   };
 
   return (
-    <div className="flex h-full w-full flex-col justify-between overflow-y-auto bg-gradient-to-b from-slate-50 via-white to-slate-100 dark:from-slate-950 dark:via-slate-900/90 dark:to-slate-950 p-5 transition-colors">
-      {/* Media Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800/80">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-rose-500/40 bg-rose-500/15 text-rose-600 dark:text-rose-300">
-            {audioMode ? <Headphones className="h-4 w-4" /> : <PlayCircle className="h-4 w-4" />}
+    <div className="flex h-full w-full flex-col justify-between overflow-y-auto bg-gradient-to-b from-slate-50 via-white to-slate-100 dark:from-slate-950 dark:via-slate-900/90 dark:to-slate-950 p-3 sm:p-5 transition-colors">
+      {/* Compact Media Metadata & Controls Bar (title is already shown in PolymorphicStage context bar) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-slate-800/80">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-rose-500/40 bg-rose-500/15 text-rose-600 dark:text-rose-300">
+            {audioMode ? <Headphones className="h-3.5 w-3.5" aria-hidden="true" /> : <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />}
           </div>
-          <div>
-            <div className="text-xs font-semibold text-slate-900 dark:text-white">{item.title}</div>
-            <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-              {item.displayDate}
-              {item.media.targetId ? ` · Fragment ${item.media.targetId}` : ''}
-            </div>
+          <div className="truncate font-mono text-[11px] text-slate-600 dark:text-slate-300">
+            <span>{item.displayDate}</span>
+            {item.media.targetId ? ` · Fragment ${item.media.targetId}` : ''}
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {isEmbeddedVideo ? (
             <a
               href={item.media.sourceUrl}

@@ -621,12 +621,13 @@ body {
   position: sticky;
   top: 0;
   z-index: 40;
-  height: 60px;
+  min-height: 60px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0 1.25rem;
+  gap: 0.75rem 1rem;
+  padding: 0.55rem 1.25rem;
   border-bottom: 1px solid var(--border);
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(10px);
@@ -635,19 +636,22 @@ body {
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.65rem;
   min-width: 0;
+  flex: 0 1 auto;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.55rem;
+  min-width: 0;
   text-decoration: none;
   color: var(--text);
   font-weight: 700;
   font-size: 0.95rem;
   letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
 .brand-mark {
@@ -750,6 +754,8 @@ body {
   font-size: 0.8rem;
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: background-color 140ms ease, border-color 140ms ease;
 }
@@ -1199,14 +1205,43 @@ body {
 }
 
 @media (max-width: 860px) {
+  .topbar {
+    padding: 0.55rem 0.85rem;
+    gap: 0.5rem;
+  }
+  .topbar-left {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .topbar-right {
+    width: 100%;
+    gap: 0.45rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--border);
+  }
   .menu-toggle {
     display: inline-flex;
   }
   .brand-badge {
     display: none;
   }
+  .search-wrap {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
   .search-input {
-    width: 130px;
+    width: 100%;
+    min-width: 0;
+  }
+  .search-results {
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-width: none;
+  }
+  .btn {
+    padding: 0.32rem 0.6rem;
+    font-size: 0.76rem;
   }
   .layout {
     grid-template-columns: 1fr;
@@ -1214,7 +1249,7 @@ body {
   }
   .sidebar {
     position: fixed;
-    top: 60px;
+    top: 106px;
     left: 0;
     bottom: 0;
     width: 280px;
@@ -1292,8 +1327,12 @@ function buildDocsJs() {
   // Mobile sidebar drawer
   var menuBtn = document.getElementById('docs-menu-toggle');
   var sidebar = document.getElementById('docs-sidebar');
+  var topbar = document.querySelector('.topbar');
   if (menuBtn && sidebar) {
     menuBtn.addEventListener('click', function () {
+      if (topbar) {
+        sidebar.style.top = topbar.offsetHeight + 'px';
+      }
       var open = sidebar.classList.toggle('open');
       menuBtn.setAttribute('aria-expanded', String(open));
     });
@@ -1456,6 +1495,8 @@ function renderPageHtml({ page, pages, pageIndex, htmlBody, headings, projectTit
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${escapeHtml(fullTitle)}</title>
     <meta name="description" content="${escapeHtml(page.summary || projectTitle)}" />
+    <link rel="icon" type="image/png" href="../favicon.png" />
+    <link rel="apple-touch-icon" href="../favicon.png" />
     <link rel="stylesheet" href="./docs.css" />
     <script>
       (function () {

@@ -17,7 +17,12 @@ import type { AppTheme, ChronoDataset, ChronoManifestProps, ChronoPresetOption, 
 import './index.css';
 import './demo.css';
 
-maplibregl.setWorkerUrl(new URL(maplibreWorkerUrl, window.location.href).href);
+// In production builds, point MapLibre at the static emitted worker asset;
+// in dev mode, let SpatialMap's built-in Blob worker (maplibreWorker.ts) run
+// so Vite does not inject an extra HMR WebSocket into maplibre-gl-worker.mjs.
+if (import.meta.env.PROD) {
+  maplibregl.setWorkerUrl(new URL(maplibreWorkerUrl, window.location.href).href);
+}
 
 declare global {
   interface Window {

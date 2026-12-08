@@ -338,6 +338,24 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
       map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
       map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
 
+      // Supply a 1x1 transparent fallback for any missing upstream sprite patterns
+      // (e.g. OpenFreeMap's optional "wood-pattern") so MapLibre stays warning-free across v5 & v6.
+      const registerTransparentFallbackImage = (id: string) => {
+        if (!id || typeof map.hasImage !== 'function' || typeof map.addImage !== 'function') return;
+        if (!map.hasImage(id)) {
+          map.addImage(id, { width: 1, height: 1, data: new Uint8Array(4) });
+        }
+      };
+      if (typeof map.setMissingStyleImageResolver === 'function') {
+        map.setMissingStyleImageResolver((id: string) => {
+          registerTransparentFallbackImage(id);
+        });
+      } else {
+        map.on('styleimagemissing', (e: { id: string }) => {
+          registerTransparentFallbackImage(e.id);
+        });
+      }
+
       map.on('load', () => {
         setMapReady(true);
         syncGeoLayers(map, itemsRef.current, activeItemRef.current?.id);

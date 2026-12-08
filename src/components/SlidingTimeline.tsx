@@ -470,16 +470,21 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
     }
   };
 
-  // Convert vertical mouse wheel over timeline into horizontal scroll
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+  // Convert vertical mouse wheel over timeline into horizontal scroll using a non-passive
+  // native listener (React's synthetic onWheel is passive, causing preventDefault() warnings).
+  useEffect(() => {
     const vp = viewportRef.current;
     if (!vp) return;
-    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-      e.preventDefault();
-      setIsAutoPlaying(false);
-      vp.scrollLeft += e.deltaY;
-    }
-  };
+    const handleWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        if (e.cancelable) e.preventDefault();
+        setIsAutoPlaying(false);
+        vp.scrollLeft += e.deltaY;
+      }
+    };
+    vp.addEventListener('wheel', handleWheel, { passive: false });
+    return () => vp.removeEventListener('wheel', handleWheel);
+  }, []);
 
   // Prev / Next transport
   const activeIdx = filteredItems.findIndex((it) => it.id === activeItem?.id);
@@ -549,7 +554,7 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
         className="h-10 shrink-0 flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800/80 px-3 bg-slate-100/90 dark:bg-slate-900/70"
       >
         {/* Transport Controls */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           <Tooltip content="Previous record" placement="top" align="start">
             <button
               type="button"
@@ -605,7 +610,7 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
             </button>
           </Tooltip>
 
-          <span className="ml-1 font-mono text-[11px] text-slate-700 dark:text-slate-300">
+          <span className="ml-0.5 sm:ml-1 shrink-0 whitespace-nowrap font-mono text-[11px] tabular-nums text-slate-700 dark:text-slate-300">
             {filteredItems.length > 0 ? `${Math.max(1, activeIdx + 1)} / ${filteredItems.length}` : '0 / 0'}
           </span>
         </div>
@@ -615,7 +620,7 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
           role="group"
           aria-label="Filter timeline by media type"
           data-tour="timeline-filters"
-          className="flex items-center gap-1 overflow-x-auto no-scrollbar py-1"
+          className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto no-scrollbar py-1"
         >
           {FILTER_OPTIONS.map((opt) => {
             const count = counts[opt.id] ?? 0;
@@ -649,7 +654,7 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
         </div>
 
         {/* Zoom -/+ Scale Controls (+ compact cluster indicator on dense datasets) */}
-        <div role="group" aria-label="Timeline zoom controls" className="flex items-center gap-1">
+        <div role="group" aria-label="Timeline zoom controls" className="flex shrink-0 items-center gap-1">
           {isDenseDataset && (
             <span
               data-testid="chrono-cluster-summary"
@@ -728,7 +733,6 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          onWheel={handleWheel}
           className="h-full w-full overflow-x-auto overflow-y-hidden cursor-grab active:cursor-grabbing chrono-timeline-scroll"
         >
           <div className="relative h-full" style={{ width: `${layout.totalWidth}px` }}>

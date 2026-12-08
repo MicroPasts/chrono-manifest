@@ -38,7 +38,9 @@ describe('AvStagePane', () => {
 
     const { container } = render(<AvStagePane item={avItem} />);
 
-    expect(screen.getByText('Excavation Oral History')).toBeInTheDocument();
+    expect(screen.queryByText('Excavation Oral History')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Archival audio player: Excavation Oral History')).toBeInTheDocument();
+    expect(screen.getByText('1938')).toBeInTheDocument();
     expect(screen.getByText(/Opening field remarks\./)).toBeInTheDocument();
     expect(screen.getByText(/Trench strata description\./)).toBeInTheDocument();
 
