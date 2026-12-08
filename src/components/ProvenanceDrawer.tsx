@@ -47,10 +47,19 @@ export const ProvenanceDrawer: React.FC<ProvenanceDrawerProps> = ({
   const drawerTimelineRef = useRef<HTMLDivElement | null>(null);
   const drawerTimelineInstanceRef = useRef<ProvenanceTimeline | null>(null);
 
+  const handleRequestClose = () => {
+    const backdrop = modalHostRef.current?.querySelector('[data-el="modal-backdrop"]');
+    if (backdrop && !backdrop.classList.contains('hidden')) {
+      modalViewerRef.current?.closeModal();
+      return;
+    }
+    onClose();
+  };
+
   useFocusTrap({
     open,
     containerRef: drawerDialogRef,
-    onClose,
+    onClose: handleRequestClose,
     initialFocusRef: closeButtonRef,
   });
 
@@ -228,11 +237,9 @@ export const ProvenanceDrawer: React.FC<ProvenanceDrawerProps> = ({
                       onClick={() => modalViewerRef.current?.openModal()}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/60 bg-amber-500/15 px-3 py-1.5 text-xs font-medium text-amber-800 dark:text-amber-200 transition hover:bg-amber-500/25 hover:text-amber-950 dark:hover:text-white"
                     >
-                      <Network className="h-3.5 w-3.5" />
+                      <Network className="h-3.5 w-3.5" aria-hidden="true" />
                       Open Linked Art Graph Modal
                     </button>
-                    {/* Hidden mount for modal-mode LinkedArtViewer */}
-                    <div ref={modalHostRef} className="hidden" />
                   </div>
                 )}
               </div>
@@ -421,6 +428,15 @@ export const ProvenanceDrawer: React.FC<ProvenanceDrawerProps> = ({
           )}
         </div>
       </div>
+
+      {/* Sibling mount for modal-mode LinkedArtViewer: hides its duplicate trigger button
+          while allowing its [data-el="modal-backdrop"] overlay to render above the drawer */}
+      {isLinkedArtRecord && hasLinkedArtSource && (
+        <div
+          ref={modalHostRef}
+          className="linked-art-viewer-host relative z-[60] [&_[data-action='open-modal']]:hidden [&_[data-el='modal-backdrop']]:z-[60]"
+        />
+      )}
     </div>
   );
 };
