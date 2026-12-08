@@ -105,9 +105,14 @@ function dedupeBundledAssetsPlugin(): Plugin {
   const unusedDracoGltfUrlRe =
     /new URL\(\s*['"]\.\.\/libs\/draco\/gltf\/(?:draco_wasm_wrapper\.js|draco_decoder\.wasm)['"]\s*,\s*import\.meta\.url\s*\)\.toString\(\)/g;
 
+  let isBuild = false;
+
   return {
     name: 'chronomanifest-dedupe-bundled-assets',
     enforce: 'pre',
+    configResolved(config) {
+      isBuild = config.command === 'build';
+    },
     resolveId(source) {
       if (source === virtualCssId) return resolvedVirtualCssId;
       return null;
@@ -146,10 +151,10 @@ function dedupeBundledAssetsPlugin(): Plugin {
         }
       }
 
-      // In the standalone demo/docs app, src/main.tsx already configures the shared
-      // static MapLibre GL worker asset before React mounts, so omit the duplicate
-      // raw worker fallback chunk from docs/assets/.
-      if (normalizedId.endsWith('/src/components/maplibreWorkerSource.ts')) {
+      // In the standalone production demo/docs build, src/main.tsx already configures
+      // the shared static MapLibre GL worker asset before React mounts, so omit the
+      // duplicate raw worker fallback chunk from docs/assets/ (keep active in dev).
+      if (isBuild && normalizedId.endsWith('/src/components/maplibreWorkerSource.ts')) {
         return {
           code: "export default '';\n",
           map: null,
@@ -157,6 +162,28 @@ function dedupeBundledAssetsPlugin(): Plugin {
       }
 
       return null;
+    },
+    generateBundle(_options, bundle) {
+      // Strip dangling upstream sourceMappingURL comments (e.g. maplibre-gl-worker.mjs
+      // and inline Allmaps worker blobs) so Safari Web Inspector never logs 404 .map errors.
+      const sourceMapCommentRe = /\r?\n?(?:\/\/#|\/\*#)\s*sourceMappingURL=[^\r\n`"'*]*(?:\s*\*\/)?/g;
+      for (const [fileName, item] of Object.entries(bundle)) {
+        if (!/\.(?:m?js|css)$/i.test(fileName)) continue;
+        if (bundle[`${fileName}.map`]) continue;
+        if (item.type === 'chunk') {
+          if (item.code.includes('sourceMappingURL=')) {
+            item.code = item.code.replace(sourceMapCommentRe, '');
+          }
+        } else if (item.type === 'asset') {
+          const text =
+            typeof item.source === 'string'
+              ? item.source
+              : Buffer.from(item.source).toString('utf8');
+          if (text.includes('sourceMappingURL=')) {
+            item.source = text.replace(sourceMapCommentRe, '');
+          }
+        }
+      }
     },
   };
 }
