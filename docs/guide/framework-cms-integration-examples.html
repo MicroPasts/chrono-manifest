@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Framework &amp; CMS Integration Examples — ChronoManifest (@micropasts/chrono-manifest) Docs</title>
+    <meta name="description" content="Ready-to-run integration examples for non-Tailwind stacks and content management systems live under examples/. Both examples use the Shadow DOM Web Component (&lt;chrono-manifest&gt;) by" />
+    <link rel="icon" type="image/png" href="../favicon.png" />
+    <link rel="apple-touch-icon" href="../favicon.png" />
+    <link rel="stylesheet" href="./docs.css" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('chronomanifest:theme');
+          if (t === 'light') document.documentElement.classList.remove('dark');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to documentation content</a>
+    <div id="docs-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <button
+          id="docs-menu-toggle"
+          type="button"
+          class="btn menu-toggle"
+          aria-expanded="false"
+          aria-controls="docs-sidebar"
+          aria-label="Toggle documentation navigation"
+        >
+          Menu
+        </button>
+        <a class="brand" href="./index.html">
+          <span class="brand-mark" aria-hidden="true">CM</span>
+          <span>ChronoManifest</span>
+          <span class="brand-badge">Docs</span>
+        </a>
+      </div>
+
+      <div class="topbar-right">
+        <div class="search-wrap">
+          <label class="sr-only" for="docs-search-input">Search documentation</label>
+          <input
+            id="docs-search-input"
+            type="search"
+            class="search-input"
+            placeholder="Search docs (press /)…"
+            autocomplete="off"
+          />
+          <div id="docs-search-results" class="search-results" role="region" aria-label="Search results"></div>
+        </div>
+        <button id="docs-theme-toggle" type="button" class="btn" aria-pressed="true">Light</button>
+        <a class="btn btn-primary" href="../index.html">Launch Live Demo</a>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav id="docs-sidebar" class="sidebar" aria-label="Documentation sections">
+        <div class="sidebar-label">Guide</div>
+        <ul class="nav-list">
+          <li><a class="nav-link" href="./index.html">Overview &amp; Features</a></li>
+<li><a class="nav-link" href="./architecture.html">Architecture</a></li>
+<li><a class="nav-link" href="./installation-quick-start.html">Installation &amp; Quick Start</a></li>
+<li><a class="nav-link" href="./instantiation-props.html">Instantiation &amp; Props</a></li>
+<li><a class="nav-link" href="./framework-cms-integration-examples.html" aria-current="page">Framework &amp; CMS Integration Examples</a></li>
+<li><a class="nav-link" href="./building-a-multi-modal-timeline.html">Building a Multi-Modal Timeline</a></li>
+<li><a class="nav-link" href="./normalized-data-schema.html">Normalized Data Schema</a></li>
+<li><a class="nav-link" href="./parsing-data-ingestion-adapters.html">Parsing &amp; Data Ingestion Adapters</a></li>
+<li><a class="nav-link" href="./bidirectional-event-bus.html">Bidirectional Event Bus</a></li>
+<li><a class="nav-link" href="./built-in-sample-presets.html">Built-in Sample Presets</a></li>
+<li><a class="nav-link" href="./profiling-application-memory-webgl.html">Profiling Application Memory &amp; WebGL</a></li>
+<li><a class="nav-link" href="./deploying-to-github-pages.html">Deploying to GitHub Pages</a></li>
+        </ul>
+      </nav>
+
+      <main id="main-content" class="content">
+        <div class="page-eyebrow">ChronoManifest Guide</div>
+        <h1>Framework &amp; CMS Integration Examples (Bootstrap 5 &amp; WordPress)</h1>
+        
+        <p>Ready-to-run integration examples for non-Tailwind stacks and content management systems live under <a href="https://github.com/MicroPasts/chrono-manifest/blob/main/examples/" target="_blank" rel="noreferrer"><code>examples/</code></a>. Both examples use the <strong>Shadow DOM Web Component (<code>&lt;chrono-manifest&gt;</code>)</strong> by default so host CSS (Bootstrap Reboot or WordPress theme stylesheets) never collides with ChronoManifest&#39;s internal Tailwind v4 styles — and both also include a zero-JS <strong>responsive <code>&lt;iframe&gt;</code> fallback</strong>.</p>
+<h3 id="1-bootstrap-5-integration-examplesbootstrap">1. Bootstrap 5 Integration (<a href="https://github.com/MicroPasts/chrono-manifest/blob/main/examples/bootstrap/README.md" target="_blank" rel="noreferrer"><code>examples/bootstrap/</code></a>)<a class="heading-anchor" href="#1-bootstrap-5-integration-examplesbootstrap" aria-label="Link to 1. Bootstrap 5 Integration (examples/bootstrap/)">#</a></h3>
+<ul><li><strong><a href="./examples/bootstrap/index.html"><code>examples/bootstrap/index.html</code></a></strong> — Complete Bootstrap 5.3 exhibition page (run locally via <code>npm run dev</code> → <code>http://127.0.0.1:5173/examples/bootstrap/index.html</code>) featuring:<ul><li>Bootstrap 5 Navbar with dataset switcher, accent picker (<code>#0d6efd</code> Bootstrap Primary + presets), and bidirectional <code>data-bs-theme=&quot;light|dark&quot;</code> ↔ <code>chrono-theme-change</code> sync.</li><li>Responsive Bootstrap Grid (<code>col-lg-9</code> viewer card + <code>col-lg-3</code> live active-record Card, Event Bus log, and JSON inspector Modal synced via <code>chrono-select</code> and <code>chrono-dataset-change</code>).</li><li>Bootstrap Tabs switching between <code>&lt;chrono-manifest&gt;</code> and a zero-JS <code>.ratio</code> <code>&lt;iframe&gt;</code> embed.</li></ul></li><li><strong><a href="./examples/bootstrap/standalone-cdn.html"><code>examples/bootstrap/standalone-cdn.html</code></a></strong> — Single-file, zero-build HTML example loading Bootstrap 5.3 from jsDelivr and <code>&lt;chrono-manifest&gt;</code> directly from <code>https://esm.sh/@micropasts/chrono-manifest/web-component</code>.</li><li><strong><a href="https://github.com/MicroPasts/chrono-manifest/blob/main/examples/bootstrap/README.md" target="_blank" rel="noreferrer"><code>examples/bootstrap/README.md</code></a></strong> — Includes a complete React + Vite + Bootstrap 5 component snippet.</li></ul>
+<h3 id="2-wordpress-integration-exampleswordpress">2. WordPress Integration (<a href="https://github.com/MicroPasts/chrono-manifest/blob/main/examples/wordpress/README.md" target="_blank" rel="noreferrer"><code>examples/wordpress/</code></a>)<a class="heading-anchor" href="#2-wordpress-integration-exampleswordpress" aria-label="Link to 2. WordPress Integration (examples/wordpress/)">#</a></h3>
+<ul><li><strong>Zero-Plugin Custom HTML Block</strong> — Paste a responsive <code>&lt;iframe&gt;</code> snippet directly into Gutenberg (works on both WordPress.com and self-hosted WordPress):</li></ul>
+<div class="code-block"><div class="code-header"><span class="code-lang">html</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy html code snippet">Copy</button></div><pre tabindex="0"><code class="language-html">  &lt;iframe
+    src=&quot;https://micropasts.github.io/chrono-manifest/?preset=ancient-egypt&amp;theme=light&amp;accent=emerald&amp;ingest=0&amp;tour=0&quot;
+    title=&quot;Ancient &amp; Historical Egypt — ChronoManifest Timeline&quot;
+    style=&quot;width: 100%; height: 680px; min-height: 540px; border: 0; border-radius: 12px; display: block;&quot;
+    loading=&quot;lazy&quot;
+    allow=&quot;fullscreen&quot;
+  &gt;&lt;/iframe&gt;</code></pre></div>
+<ul><li><strong>Installable WordPress Plugin (<a href="https://github.com/MicroPasts/chrono-manifest/blob/main/examples/wordpress/chrono-manifest-wp/" target="_blank" rel="noreferrer"><code>examples/wordpress/chrono-manifest-wp/</code></a>)</strong> — Zero-build plugin you can zip and upload via <strong>Plugins → Add New → Upload Plugin</strong>, providing:<ul><li><strong>ChronoManifest Viewer Gutenberg Block</strong> (<code>chrono-manifest/viewer</code>) with InspectorControls for Embed Mode (<code>Shadow DOM</code> vs <code>Iframe</code>), Dataset URL, Built-in Preset, Theme, Accent, Height, and Read-Only toggles.</li><li><strong><code>[chrono_manifest]</code> Shortcode</strong> for Classic Editor, Elementor, Divi, or PHP templates:</li></ul></li></ul>
+<div class="code-block"><div class="code-header"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy text code snippet">Copy</button></div><pre tabindex="0"><code class="language-text">    [chrono_manifest preset=&quot;ancient-egypt&quot; theme=&quot;light&quot; accent=&quot;amber&quot; height=&quot;680px&quot;]
+    [chrono_manifest url=&quot;https://example.org/wp-content/uploads/timeline.json&quot; title=&quot;Excavation Archive&quot; disable_ingest=&quot;true&quot;]</code></pre></div>
+<ul><li><strong>Settings → ChronoManifest</strong> admin screen for configuring default viewer URLs (including self-hosted deployments without external CDNs), default theme/accent, and optional Administrator <code>.json</code> / <code>.geojson</code> Media Library uploads.</li><li>Conditional ES module enqueueing (uses WordPress 6.5+ <code>wp_enqueue_script_module</code> with a <code>type=&quot;module&quot;</code> fallback for WordPress 6.2–6.4) so viewer scripts only load on posts that embed a timeline.</li></ul>
+        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="./instantiation-props.html"><span class="pager-dir">← Previous</span><span class="pager-title">Instantiation &amp; Props</span></a><a class="pager-link next" href="./building-a-multi-modal-timeline.html"><span class="pager-dir">Next →</span><span class="pager-title">Building a Multi-Modal Timeline</span></a></nav>
+        <footer class="docs-footer">
+          <span>Synced automatically from <code>README.md</code> · <code>@micropasts/chrono-manifest</code></span>
+          <a href="../index.html">Open Interactive Example →</a>
+        </footer>
+      </main>
+
+      <aside class="toc" aria-label="On this page"><div class="sidebar-label">On This Page</div><ul class="toc-list"><li class="toc-item depth-3"><a href="#1-bootstrap-5-integration-examplesbootstrap">1. Bootstrap 5 Integration (examples/bootstrap/)</a></li><li class="toc-item depth-3"><a href="#2-wordpress-integration-exampleswordpress">2. WordPress Integration (examples/wordpress/)</a></li></ul></aside>
+    </div>
+
+    <script src="./docs.js"></script>
+  </body>
+</html>
