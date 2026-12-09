@@ -37,7 +37,7 @@
     <!-- Bootstrap 5 Navbar -->
     <nav class="navbar navbar-expand-lg bg-body border-bottom sticky-top">
       <div class="container-xl">
-        <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="#">
+        <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="../../">
           <span class="badge text-bg-primary">BS 5</span>
           <span>ChronoManifest Exhibition</span>
         </a>
@@ -58,19 +58,19 @@
           <div class="ms-auto d-flex flex-wrap align-items-center gap-2 pt-3 pt-lg-0">
             <label for="datasetSelect" class="visually-hidden">Select exhibition dataset</label>
             <select id="datasetSelect" class="form-select form-select-sm w-auto">
-              <option value="/examples/ancient-egypt-heritage.chronomanifest.json" selected>
+              <option value="../../examples/ancient-egypt-heritage.chronomanifest.json" selected>
                 Ancient Egypt (3150 BCE – 2025)
               </option>
-              <option value="/examples/british-museum-history.chronomanifest.json">
+              <option value="../../examples/british-museum-history.chronomanifest.json">
                 British Museum History (1753 – 2017)
               </option>
-              <option value="/examples/historic-england-heritage.chronomanifest.json">
+              <option value="../../examples/historic-england-heritage.chronomanifest.json">
                 Historic England (1882 – 2026)
               </option>
-              <option value="/examples/museum-pas-atlas.chronomanifest.json">
+              <option value="../../examples/museum-pas-atlas.chronomanifest.json">
                 Museum 3D, IIIF &amp; PAS Atlas
               </option>
-              <option value="/examples/early-monasteries-linkedplaces.geojson">
+              <option value="../../examples/early-monasteries-linkedplaces.geojson">
                 Early Monasteries (Linked Places)
               </option>
             </select>
@@ -156,7 +156,7 @@
                 <div class="card-body p-2">
                   <chrono-manifest
                     id="bs-chrono-viewer"
-                    initial-url="/examples/ancient-egypt-heritage.chronomanifest.json"
+                    initial-url="../../examples/ancient-egypt-heritage.chronomanifest.json"
                     title="Ancient & Historical Egypt"
                     subtitle="Bootstrap 5 Shadow DOM Integration"
                     theme="light"
@@ -231,7 +231,7 @@
                 <iframe
                   id="bs-chrono-iframe"
                   title="ChronoManifest Embedded Timeline"
-                  src="/?preset=ancient-egypt&theme=light&accent=%230d6efd&ingest=0&tour=0"
+                  src="../../?preset=ancient-egypt&theme=light&accent=%230d6efd&ingest=0&tour=0"
                   class="rounded border-0"
                   loading="lazy"
                   allow="fullscreen"
@@ -275,9 +275,15 @@
       crossorigin="anonymous"
     ></script>
 
-    <!-- Local Vite dev import; in external apps use '@micropasts/chrono-manifest/web-component' -->
+    <!-- Local Vite dev / docs build import; in external apps use '@micropasts/chrono-manifest/web-component' -->
     <script type="module">
-      import '/src/web-component.ts';
+      import * as maplibregl from 'maplibre-gl';
+      import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+      import '../../src/web-component.ts';
+
+      if (import.meta.env.PROD) {
+        maplibregl.setWorkerUrl(new URL(maplibreWorkerUrl, window.location.href).href);
+      }
 
       const viewer = document.getElementById('bs-chrono-viewer');
       const iframe = document.getElementById('bs-chrono-iframe');
@@ -296,11 +302,11 @@
       const clearLogBtn = document.getElementById('clearLogBtn');
 
       const DATASET_PRESET_SLUGS = {
-        '/examples/ancient-egypt-heritage.chronomanifest.json': 'ancient-egypt',
-        '/examples/british-museum-history.chronomanifest.json': 'british-museum',
-        '/examples/historic-england-heritage.chronomanifest.json': 'historic-england',
-        '/examples/museum-pas-atlas.chronomanifest.json': 'museum-atlas',
-        '/examples/early-monasteries-linkedplaces.geojson': 'early-monasteries',
+        '../../examples/ancient-egypt-heritage.chronomanifest.json': 'ancient-egypt',
+        '../../examples/british-museum-history.chronomanifest.json': 'british-museum',
+        '../../examples/historic-england-heritage.chronomanifest.json': 'historic-england',
+        '../../examples/museum-pas-atlas.chronomanifest.json': 'museum-atlas',
+        '../../examples/early-monasteries-linkedplaces.geojson': 'early-monasteries',
       };
 
       let logInitialized = false;
@@ -339,7 +345,7 @@
           ingest: '0',
           tour: '0',
         });
-        iframe.src = `/?${params.toString()}`;
+        iframe.src = `../../?${params.toString()}`;
       }
 
       // Sync Bootstrap navbar controls -> <chrono-manifest>

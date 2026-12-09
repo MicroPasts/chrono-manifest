@@ -335,9 +335,9 @@ When hosted statically (for example on GitHub Pages via `docs/`), [src/main.tsx]
 
 Ready-to-run integration examples for non-Tailwind stacks and content management systems live under [`examples/`](./examples/). Both examples use the **Shadow DOM Web Component (`<chrono-manifest>`)** by default so host CSS (Bootstrap Reboot or WordPress theme stylesheets) never collides with ChronoManifest's internal Tailwind v4 styles — and both also include a zero-JS **responsive `<iframe>` fallback**.
 
-### 1. Bootstrap 5 Integration ([`examples/bootstrap/`](./examples/bootstrap/README.md))
+### 1. Bootstrap 5 Integration ([`examples/bootstrap/`](./examples/bootstrap/README.md) · [Live Bootstrap 5 Demo](https://micropasts.github.io/chrono-manifest/examples/bootstrap/index.html))
 
-- **[`examples/bootstrap/index.html`](./examples/bootstrap/index.html)** — Complete Bootstrap 5.3 exhibition page (run locally via `npm run dev` → `http://127.0.0.1:5173/examples/bootstrap/index.html`) featuring:
+- **[Live Bootstrap 5 Exhibition Page](https://micropasts.github.io/chrono-manifest/examples/bootstrap/index.html)** ([source: `examples/bootstrap/index.html`](./examples/bootstrap/index.html)) — Complete Bootstrap 5.3 exhibition page (also available locally via `npm run dev` → `http://127.0.0.1:5173/examples/bootstrap/index.html` and built into `docs/examples/bootstrap/index.html`) featuring:
   - Bootstrap 5 Navbar with dataset switcher, accent picker (`#0d6efd` Bootstrap Primary + presets), and bidirectional `data-bs-theme="light|dark"` ↔ `chrono-theme-change` sync.
   - Responsive Bootstrap Grid (`col-lg-9` viewer card + `col-lg-3` live active-record Card, Event Bus log, and JSON inspector Modal synced via `chrono-select` and `chrono-dataset-change`).
   - Bootstrap Tabs switching between `<chrono-manifest>` and a zero-JS `.ratio` `<iframe>` embed.

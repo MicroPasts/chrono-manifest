@@ -273,6 +273,10 @@ export default defineConfig({
     // that remain above Vite's default 500 kB threshold even in dedicated vendor chunks.
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, 'index.html'),
+        bootstrap: path.resolve(__dirname, 'examples/bootstrap/index.html'),
+      },
       onwarn(warning, warn) {
         // Silence harmless Rollup warnings caused by prose `@__PURE__` mentions in Zod v4 comments.
         if (

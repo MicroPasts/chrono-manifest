@@ -96,9 +96,9 @@
     "excerpt": "Ready-to-run integration examples for non-Tailwind stacks and content management systems live under examples/. Both examples use the Shadow DOM Web Component (<chrono-manifest>) by"
   },
   {
-    "title": "1. Bootstrap 5 Integration (examples/bootstrap/)",
+    "title": "1. Bootstrap 5 Integration (examples/bootstrap/ · Live Bootstrap 5 Demo)",
     "pageTitle": "Framework & CMS Integration Examples",
-    "href": "./framework-cms-integration-examples.html#1-bootstrap-5-integration-examplesbootstrap",
+    "href": "./framework-cms-integration-examples.html#1-bootstrap-5-integration-examplesbootstrap-live-bootstrap-5-demo",
     "excerpt": "Ready-to-run integration examples for non-Tailwind stacks and content management systems live under examples/. Both examples use the Shadow DOM Web Component (<chrono-manifest>) by"
   },
   {
