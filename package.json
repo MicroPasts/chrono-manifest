@@ -50,7 +50,9 @@
     "LICENSE.md"
   ],
   "sideEffects": [
-    "*.css"
+    "*.css",
+    "./dist/web-component.js",
+    "./src/web-component.ts"
   ],
   "browserslist": [
     "last 2 versions",

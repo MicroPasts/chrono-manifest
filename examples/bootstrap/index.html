@@ -279,7 +279,9 @@
     <script type="module">
       import * as maplibregl from 'maplibre-gl';
       import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-      import '../../src/web-component.ts';
+      import { defineChronoManifest } from '../../src/web-component.ts';
+
+      defineChronoManifest();
 
       if (import.meta.env.PROD) {
         maplibregl.setWorkerUrl(new URL(maplibreWorkerUrl, window.location.href).href);
