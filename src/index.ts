@@ -3,6 +3,29 @@ import './index.css';
 export { App, ChronoManifest } from './App';
 export { Tooltip, type TooltipProps } from './components/Tooltip';
 export {
+  BUILTIN_CHRONO_LOCALES,
+  CHRONO_LOCALE_STORAGE_KEY,
+  ChronoI18nProvider,
+  useChronoI18n,
+  registerLocale,
+  getRegisteredLocales,
+  normalizeLocaleCode,
+  detectBrowserLocale,
+  getLocaleInfo,
+  getLocaleDirection,
+  resolveMessages,
+  formatMessage,
+  type BuiltinChronoLocale,
+  type ChronoDirection,
+  type ChronoI18nContextValue,
+  type ChronoI18nProviderProps,
+  type ChronoLocale,
+  type ChronoLocaleInfo,
+  type ChronoMessageKey,
+  type ChronoMessages,
+  type ChronoTranslateFn,
+} from './i18n';
+export {
   CHRONO_ACCENT_PRESETS,
   isChronoAccentPreset,
   resolveChronoThemeStyles,

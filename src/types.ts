@@ -1,4 +1,5 @@
 import type * as React from 'react';
+import type { ChronoLocale, ChronoMessages } from './i18n/types';
 
 export type MediaType = 'iiif' | '3d' | 'av' | 'map' | 'linked-art';
 
@@ -153,6 +154,16 @@ export interface ChronoManifestProps {
   showExport?: boolean;
   /** Show the Light/Dark theme toggle in the header (default: true). */
   showThemeToggle?: boolean;
+  /** Initial UI locale (e.g. `'en'`, `'fr'`, `'cy'`, `'ar'`). Defaults to saved `localStorage` or browser `navigator.language`. */
+  initialLocale?: ChronoLocale;
+  /** Controlled UI locale. Updating it immediately translates the interface and adjusts RTL/LTR direction. */
+  locale?: ChronoLocale;
+  /** Optional partial dictionary overriding built-in UI translation strings for this instance. */
+  messages?: Partial<ChronoMessages>;
+  /** Show the compact language selector in the header (default: true). */
+  showLocaleToggle?: boolean;
+  /** Callback fired whenever the user selects a different UI language. */
+  onLocaleChange?: (locale: ChronoLocale) => void;
   /** Optional custom controls rendered inside the top header action bar (e.g., a demo tour launcher). */
   headerActions?: React.ReactNode;
   /** Optional custom class name on the outer ChronoManifest container. */

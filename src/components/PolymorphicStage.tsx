@@ -9,6 +9,7 @@ import {
   type TimelineItem,
 } from '../types';
 import { Tooltip } from './Tooltip';
+import { useChronoI18n } from '../i18n';
 import { IIIFStagePane } from './stage/IIIFStagePane';
 import { GlbStagePane } from './stage/GlbStagePane';
 import { AvStagePane } from './stage/AvStagePane';
@@ -34,6 +35,7 @@ export const PolymorphicStage: React.FC<PolymorphicStageProps> = ({
   onOpenProvenance,
   onOpenIngest,
 }) => {
+  const { t } = useChronoI18n();
   const mediaType = activeItem?.media.type;
   const badge = getItemBadgeKind(activeItem);
   const style = activeItem ? MEDIA_TYPE_COLORS[activeItem.media.type] : MEDIA_TYPE_COLORS.map;
@@ -77,7 +79,7 @@ export const PolymorphicStage: React.FC<PolymorphicStageProps> = ({
               className="flex min-h-7 min-w-7 shrink-0 items-center justify-center gap-1 rounded-md border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-950/80 px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 transition hover:border-indigo-500/60 hover:text-slate-950 dark:hover:text-white"
             >
               <Info className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
-              <span className="hidden sm:inline">Provenance</span>
+              <span className="hidden sm:inline">{t('header.provenance')}</span>
             </button>
           </Tooltip>
         )}
@@ -116,14 +118,11 @@ export const PolymorphicStage: React.FC<PolymorphicStageProps> = ({
         {!activeItem && (
           <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
             <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-              No records loaded in the active timeline.
+              {t('app.emptyTitle')}
             </p>
             <p className="max-w-md text-xs text-slate-600 dark:text-slate-400">
               {showIngestAction ? (
-                <>
-                  Pass <code className="font-mono">initialData</code> or{' '}
-                  <code className="font-mono">initialUrl</code> props, or ingest IIIF, 3D GLB, Linked Art, AV, CSV, or JSON directly.
-                </>
+                t('app.emptyDescription')
               ) : (
                 <>
                   Pass <code className="font-mono">initialData</code> or{' '}
@@ -139,7 +138,7 @@ export const PolymorphicStage: React.FC<PolymorphicStageProps> = ({
                 className="mt-1 inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-500"
               >
                 <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Ingest Data</span>
+                <span>{t('header.ingestData')}</span>
               </button>
             )}
           </div>

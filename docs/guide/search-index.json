@@ -90,6 +90,18 @@
     "excerpt": "Import ChronoManifest (or App) from src/index.ts and pass any supported dataset, remote URL, theme, filter, or lifecycle callback via props. All interactive UI tools (Ingest Data m"
   },
   {
+    "title": "Internationalization",
+    "pageTitle": "Internationalization (i18n & RTL)",
+    "href": "./internationalization.html",
+    "excerpt": "ChronoManifest includes a zero-dependency internationalization system with 10 built-in languages, automatic browser-language detection (navigator.languages / navigator.language) wi"
+  },
+  {
+    "title": "Overriding Strings or Registering Custom Languages",
+    "pageTitle": "Internationalization",
+    "href": "./internationalization.html#overriding-strings-or-registering-custom-languages",
+    "excerpt": "ChronoManifest includes a zero-dependency internationalization system with 10 built-in languages, automatic browser-language detection (navigator.languages / navigator.language) wi"
+  },
+  {
     "title": "Framework & CMS Integration Examples",
     "pageTitle": "Framework & CMS Integration Examples (Bootstrap 5 & WordPress)",
     "href": "./framework-cms-integration-examples.html",

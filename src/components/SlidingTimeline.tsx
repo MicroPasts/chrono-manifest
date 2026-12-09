@@ -15,6 +15,7 @@ import {
 } from '../types';
 import { emitChronoSelect, onAvProgress, onChronoSelect } from '../events';
 import { Tooltip } from './Tooltip';
+import { useChronoI18n, type ChronoMessageKey } from '../i18n';
 
 interface SlidingTimelineProps {
   allItems: TimelineItem[];
@@ -527,6 +528,7 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
     }
   };
 
+  const { t } = useChronoI18n();
   // Counts per media filter pill
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: allItems.length, iiif: 0, '3d': 0, av: 0, map: 0, 'linked-art': 0 };
@@ -555,12 +557,12 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
       >
         {/* Transport Controls */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-          <Tooltip content="Previous record" placement="top" align="start">
+          <Tooltip content={t('timeline.prevRecord')} placement="top" align="start">
             <button
               type="button"
               onClick={() => handleStep(-1)}
               disabled={filteredItems.length === 0}
-              aria-label="Previous record"
+              aria-label={t('timeline.prevRecord')}
               className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 transition hover:border-slate-400 dark:hover:border-slate-500 hover:text-slate-950 dark:hover:text-white disabled:opacity-40"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -568,7 +570,7 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
           </Tooltip>
 
           <Tooltip
-            content={isAutoPlaying ? 'Pause guided timeline tour' : 'Start auto-play guided timeline tour'}
+            content={isAutoPlaying ? t('timeline.pauseTour') : t('timeline.playTour')}
             placement="top"
           >
             <button
@@ -576,13 +578,13 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
               onClick={() =>
                 setIsAutoPlaying((p) => {
                   const next = !p;
-                  setTimelineStatus(next ? 'Guided timeline tour started.' : 'Guided timeline tour paused.');
+                  setTimelineStatus(next ? t('timeline.playTour') : t('timeline.pauseTour'));
                   return next;
                 })
               }
               disabled={filteredItems.length <= 1}
               aria-pressed={isAutoPlaying}
-              aria-label={isAutoPlaying ? 'Pause guided tour' : 'Start auto-play guided tour'}
+              aria-label={isAutoPlaying ? t('timeline.pauseTour') : t('timeline.playTour')}
               className={`flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition disabled:opacity-40 ${
                 isAutoPlaying
                   ? 'border-indigo-500 bg-indigo-600 text-white'
@@ -594,16 +596,16 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
               ) : (
                 <Play className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              <span className="hidden sm:inline">{isAutoPlaying ? 'Touring' : 'Guided Tour'}</span>
+              <span className="hidden sm:inline">{isAutoPlaying ? t('timeline.pauseTour') : t('timeline.playTour')}</span>
             </button>
           </Tooltip>
 
-          <Tooltip content="Next record" placement="top">
+          <Tooltip content={t('timeline.nextRecord')} placement="top">
             <button
               type="button"
               onClick={() => handleStep(1)}
               disabled={filteredItems.length === 0}
-              aria-label="Next record"
+              aria-label={t('timeline.nextRecord')}
               className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 transition hover:border-slate-400 dark:hover:border-slate-500 hover:text-slate-950 dark:hover:text-white disabled:opacity-40"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -626,6 +628,15 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
             const count = counts[opt.id] ?? 0;
             const active = activeFilter === opt.id;
             const dotColor = opt.id === 'all' ? 'var(--chrono-accent, #6366f1)' : MEDIA_TYPE_COLORS[opt.id].hex;
+            const filterKeyMap: Record<MediaType | 'all', ChronoMessageKey> = {
+              all: 'timeline.filterAll',
+              iiif: 'timeline.filterIiif',
+              '3d': 'timeline.filter3d',
+              'linked-art': 'timeline.filterLinkedArt',
+              av: 'timeline.filterAv',
+              map: 'timeline.filterMap',
+            };
+            const translatedLabel = t(filterKeyMap[opt.id]);
             return (
               <button
                 key={opt.id}
@@ -633,7 +644,7 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
                 aria-pressed={active}
                 onClick={() => {
                   onFilterChange(opt.id);
-                  setTimelineStatus(`Filtered timeline to ${opt.label} (${count} records).`);
+                  setTimelineStatus(`${translatedLabel} (${count})`);
                 }}
                 className={`flex min-h-6 shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition ${
                   active
@@ -646,7 +657,7 @@ export const SlidingTimeline: React.FC<SlidingTimelineProps> = ({
                   className="h-1.5 w-1.5 rounded-full"
                   style={{ backgroundColor: dotColor }}
                 />
-                <span>{opt.label}</span>
+                <span>{translatedLabel}</span>
                 <span className="font-mono text-[10px] opacity-80">{count}</span>
               </button>
             );

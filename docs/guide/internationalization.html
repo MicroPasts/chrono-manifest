@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Internationalization — ChronoManifest (@micropasts/chrono-manifest) Docs</title>
+    <meta name="description" content="ChronoManifest includes a zero-dependency internationalization system with 10 built-in languages, automatic browser-language detection (navigator.languages / navigator.language) wi" />
+    <link rel="icon" type="image/png" href="../favicon.png" />
+    <link rel="apple-touch-icon" href="../favicon.png" />
+    <link rel="stylesheet" href="./docs.css" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('chronomanifest:theme');
+          if (t === 'light') document.documentElement.classList.remove('dark');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to documentation content</a>
+    <div id="docs-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <button
+          id="docs-menu-toggle"
+          type="button"
+          class="btn menu-toggle"
+          aria-expanded="false"
+          aria-controls="docs-sidebar"
+          aria-label="Toggle documentation navigation"
+        >
+          Menu
+        </button>
+        <a class="brand" href="./index.html">
+          <span class="brand-mark" aria-hidden="true">CM</span>
+          <span>ChronoManifest</span>
+          <span class="brand-badge">Docs</span>
+        </a>
+      </div>
+
+      <div class="topbar-right">
+        <div class="search-wrap">
+          <label class="sr-only" for="docs-search-input">Search documentation</label>
+          <input
+            id="docs-search-input"
+            type="search"
+            class="search-input"
+            placeholder="Search docs (press /)…"
+            autocomplete="off"
+          />
+          <div id="docs-search-results" class="search-results" role="region" aria-label="Search results"></div>
+        </div>
+        <button id="docs-theme-toggle" type="button" class="btn" aria-pressed="true">Light</button>
+        <a class="btn btn-primary" href="../index.html">Launch Live Demo</a>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav id="docs-sidebar" class="sidebar" aria-label="Documentation sections">
+        <div class="sidebar-label">Guide</div>
+        <ul class="nav-list">
+          <li><a class="nav-link" href="./index.html">Overview &amp; Features</a></li>
+<li><a class="nav-link" href="./architecture.html">Architecture</a></li>
+<li><a class="nav-link" href="./installation-quick-start.html">Installation &amp; Quick Start</a></li>
+<li><a class="nav-link" href="./instantiation-props.html">Instantiation &amp; Props</a></li>
+<li><a class="nav-link" href="./internationalization.html" aria-current="page">Internationalization</a></li>
+<li><a class="nav-link" href="./framework-cms-integration-examples.html">Framework &amp; CMS Integration Examples</a></li>
+<li><a class="nav-link" href="./building-a-multi-modal-timeline.html">Building a Multi-Modal Timeline</a></li>
+<li><a class="nav-link" href="./normalized-data-schema.html">Normalized Data Schema</a></li>
+<li><a class="nav-link" href="./parsing-data-ingestion-adapters.html">Parsing &amp; Data Ingestion Adapters</a></li>
+<li><a class="nav-link" href="./bidirectional-event-bus.html">Bidirectional Event Bus</a></li>
+<li><a class="nav-link" href="./built-in-sample-presets.html">Built-in Sample Presets</a></li>
+<li><a class="nav-link" href="./profiling-application-memory-webgl.html">Profiling Application Memory &amp; WebGL</a></li>
+<li><a class="nav-link" href="./deploying-to-github-pages.html">Deploying to GitHub Pages</a></li>
+        </ul>
+      </nav>
+
+      <main id="main-content" class="content">
+        <div class="page-eyebrow">ChronoManifest Guide</div>
+        <h1>Internationalization (i18n &amp; RTL)</h1>
+        
+        <p>ChronoManifest includes a zero-dependency internationalization system with <strong>10 built-in languages</strong>, automatic browser-language detection (<code>navigator.languages</code> / <code>navigator.language</code>) with <code>localStorage</code> persistence, a header language switcher, <code>?lang=</code> deep linking, <code>&lt;chrono-manifest locale=&quot;...&quot;&gt;</code> Web Component attributes, and scoped <strong>Right-to-Left (RTL)</strong> layout support (<code>dir=&quot;rtl&quot;</code> on <code>.chrono-manifest-root</code>).</p>
+<div class="table-wrap" tabindex="0"><table><thead><tr><th scope="col">Code</th><th scope="col">Language</th><th scope="col">Native Label</th><th scope="col">Direction</th></tr></thead><tbody><tr><td><code>en</code></td><td>English (default fallback)</td><td>English</td><td>LTR</td></tr><tr><td><code>fr</code></td><td>French</td><td>Français</td><td>LTR</td></tr><tr><td><code>de</code></td><td>German</td><td>Deutsch</td><td>LTR</td></tr><tr><td><code>es</code></td><td>Spanish</td><td>Español</td><td>LTR</td></tr><tr><td><code>it</code></td><td>Italian</td><td>Italiano</td><td>LTR</td></tr><tr><td><code>cy</code></td><td>Welsh</td><td>Cymraeg</td><td>LTR</td></tr><tr><td><code>ar</code></td><td>Arabic</td><td>العربية</td><td><strong>RTL</strong></td></tr><tr><td><code>nl</code></td><td>Dutch</td><td>Nederlands</td><td>LTR</td></tr><tr><td><code>pt</code></td><td>Portuguese</td><td>Português</td><td>LTR</td></tr><tr><td><code>el</code></td><td>Greek</td><td>Ελληνικά</td><td>LTR</td></tr></tbody></table></div>
+<h3 id="overriding-strings-or-registering-custom-languages">Overriding Strings or Registering Custom Languages<a class="heading-anchor" href="#overriding-strings-or-registering-custom-languages" aria-label="Link to Overriding Strings or Registering Custom Languages">#</a></h3>
+<div class="code-block"><div class="code-header"><span class="code-lang">tsx</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy tsx code snippet">Copy</button></div><pre tabindex="0"><code class="language-tsx">import { ChronoManifest, registerLocale } from &#39;@micropasts/chrono-manifest&#39;;
+import &#39;@micropasts/chrono-manifest/style.css&#39;;
+
+// Register a custom language once at app startup (omitted keys fall back to English)
+registerLocale(
+  &#39;ga&#39;,
+  {
+    &#39;header.ingestData&#39;: &#39;Iompórtáil Sonraí&#39;,
+    &#39;header.exportJson&#39;: &#39;Easpórtáil JSON&#39;,
+    &#39;header.provenanceFull&#39;: &#39;Mainiféist &amp; Foinse&#39;,
+  },
+  { label: &#39;Irish&#39;, nativeLabel: &#39;Gaeilge&#39;, dir: &#39;ltr&#39; },
+);
+
+export function MultilingualViewer({ dataUrl }: { dataUrl: string }) {
+  return (
+    &lt;ChronoManifest
+      initialUrl={dataUrl}
+      initialLocale=&quot;cy&quot;
+      messages={{ &#39;header.ingestData&#39;: &#39;Upload Catalogue&#39; }}
+      onLocaleChange={(loc) =&gt; console.log(&#39;Active locale:&#39;, loc)}
+    /&gt;
+  );
+}</code></pre></div>
+        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="./instantiation-props.html"><span class="pager-dir">← Previous</span><span class="pager-title">Instantiation &amp; Props</span></a><a class="pager-link next" href="./framework-cms-integration-examples.html"><span class="pager-dir">Next →</span><span class="pager-title">Framework &amp; CMS Integration Examples</span></a></nav>
+        <footer class="docs-footer">
+          <span>Synced automatically from <code>README.md</code> · <code>@micropasts/chrono-manifest</code></span>
+          <a href="../index.html">Open Interactive Example →</a>
+        </footer>
+      </main>
+
+      <aside class="toc" aria-label="On this page"><div class="sidebar-label">On This Page</div><ul class="toc-list"><li class="toc-item depth-3"><a href="#overriding-strings-or-registering-custom-languages">Overriding Strings or Registering Custom Languages</a></li></ul></aside>
+    </div>
+
+    <script src="./docs.js"></script>
+  </body>
+</html>

@@ -166,6 +166,11 @@ When installed from npm (`@micropasts/chrono-manifest`), `<ChronoManifest />` sh
 | `disableIngest` | `boolean` | `false` | Convenience opt-out prop that disables all **Ingest Data** UI (overrides `showIngest`, useful as `<ChronoManifest initialData={data} disableIngest />`). |
 | `showExport` | `boolean` | `true` | Shows or hides the **Export JSON** button in the top header bar. |
 | `showThemeToggle` | `boolean` | `true` | Shows or hides the Light/Dark theme toggle button in the top header bar. |
+| `initialLocale` | `ChronoLocale` | Saved `localStorage` or browser `navigator.language` | Initial UI language (`'en'`, `'fr'`, `'de'`, `'es'`, `'it'`, `'cy'`, `'ar'`, `'nl'`, `'pt'`, `'el'`, or any custom code registered via `registerLocale`). |
+| `locale` | `ChronoLocale` | `undefined` | Optional controlled/reactive locale prop. Updating it immediately translates the UI and toggles `dir="rtl"` for RTL languages (such as Arabic). |
+| `messages` | `Partial<ChronoMessages>` | `undefined` | Optional per-instance dictionary overriding any UI label, tooltip, or ARIA announcement. |
+| `showLocaleToggle` | `boolean` | `true` | Shows or hides the compact language selector in the top header bar. |
+| `onLocaleChange` | `(locale: ChronoLocale) => void` | `undefined` | Fired whenever the user switches UI languages. |
 | `className` / `style` | `string` / `React.CSSProperties` | `undefined` | Custom styling applied to the outer `.chrono-manifest-root` container. |
 | `onSelectItem` | `(item: TimelineItem, source: SelectSource) => void` | `undefined` | Fired whenever an item is selected from `'timeline'`, `'scrub'`, `'map'`, `'stage'`, or `'av'`. |
 | `onDatasetChange` | `(dataset: ChronoDataset) => void` | `undefined` | Fired whenever a dataset is loaded via props or the interactive Ingestion Modal. |
@@ -302,6 +307,7 @@ When hosted statically (for example on GitHub Pages via `docs/`), [src/main.tsx]
   - `?filter=all|iiif|3d|av|map|linked-art` → `initialFilter`
   - `?drawer=1|true` → opens the Manifest & Provenance drawer on startup (`initialDrawerOpen: true`)
   - `?theme=light|dark` → `initialTheme`
+  - `?lang=en|fr|de|es|it|cy|ar|nl|pt|el` (or `?locale=...`) → `initialLocale` (auto-enables RTL for `ar`)
   - `?accent=<preset-or-color>` → `accent` (e.g. `?accent=emerald` or `?accent=%238b1e3f`)
   - `?ingest=0|false` or `?disableIngest=1|true` → disables the **Ingest Data** button and modal (`showIngest: false` / `disableIngest: true`)
   - `?export=0|false` → hides the **Export JSON** button (`showExport: false`)
@@ -328,6 +334,54 @@ When hosted statically (for example on GitHub Pages via `docs/`), [src/main.tsx]
     };
   </script>
   ```
+
+---
+
+## Internationalization (i18n & RTL)
+
+ChronoManifest includes a zero-dependency internationalization system with **10 built-in languages**, automatic browser-language detection (`navigator.languages` / `navigator.language`) with `localStorage` persistence, a header language switcher, `?lang=` deep linking, `<chrono-manifest locale="...">` Web Component attributes, and scoped **Right-to-Left (RTL)** layout support (`dir="rtl"` on `.chrono-manifest-root`).
+
+| Code | Language | Native Label | Direction |
+| :--- | :--- | :--- | :--- |
+| `en` | English (default fallback) | English | LTR |
+| `fr` | French | Français | LTR |
+| `de` | German | Deutsch | LTR |
+| `es` | Spanish | Español | LTR |
+| `it` | Italian | Italiano | LTR |
+| `cy` | Welsh | Cymraeg | LTR |
+| `ar` | Arabic | العربية | **RTL** |
+| `nl` | Dutch | Nederlands | LTR |
+| `pt` | Portuguese | Português | LTR |
+| `el` | Greek | Ελληνικά | LTR |
+
+### Overriding Strings or Registering Custom Languages
+
+```tsx
+import { ChronoManifest, registerLocale } from '@micropasts/chrono-manifest';
+import '@micropasts/chrono-manifest/style.css';
+
+// Register a custom language once at app startup (omitted keys fall back to English)
+registerLocale(
+  'ga',
+  {
+    'header.ingestData': 'Iompórtáil Sonraí',
+    'header.exportJson': 'Easpórtáil JSON',
+    'header.provenanceFull': 'Mainiféist & Foinse',
+  },
+  { label: 'Irish', nativeLabel: 'Gaeilge', dir: 'ltr' },
+);
+
+export function MultilingualViewer({ dataUrl }: { dataUrl: string }) {
+  return (
+    <ChronoManifest
+      initialUrl={dataUrl}
+      initialLocale="cy"
+      messages={{ 'header.ingestData': 'Upload Catalogue' }}
+      onLocaleChange={(loc) => console.log('Active locale:', loc)}
+    />
+  );
+}
+```
 
 ---
 

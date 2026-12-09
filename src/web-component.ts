@@ -23,6 +23,8 @@ const STRING_ATTR_MAP: Record<string, keyof ChronoManifestProps> = {
   'initial-filter': 'initialFilter',
   'initial-theme': 'initialTheme',
   theme: 'theme',
+  'initial-locale': 'initialLocale',
+  locale: 'locale',
   accent: 'accent',
   'custom-css': 'customCss',
 };
@@ -34,6 +36,7 @@ const BOOLEAN_ATTR_MAP: Record<string, keyof ChronoManifestProps> = {
   'disable-ingest': 'disableIngest',
   'show-export': 'showExport',
   'show-theme-toggle': 'showThemeToggle',
+  'show-locale-toggle': 'showLocaleToggle',
   'initial-drawer-open': 'initialDrawerOpen',
 };
 
@@ -49,7 +52,7 @@ const TOKEN_ATTR_MAP: Record<string, keyof Omit<ChronoThemeTokens, 'cssVars'>> =
 };
 
 const LOGO_ATTRS = ['logo-src', 'logo-alt', 'logo-href', 'logo-width', 'logo-height'] as const;
-const JSON_ATTRS = ['initial-data', 'theme-tokens'] as const;
+const JSON_ATTRS = ['initial-data', 'theme-tokens', 'messages'] as const;
 
 export const CHRONO_OBSERVED_ATTRIBUTES: readonly string[] = [
   ...Object.keys(STRING_ATTR_MAP),
@@ -182,6 +185,20 @@ export function attributesToChronoProps(el: HTMLElement): Partial<ChronoManifest
     props.themeTokens = parsedTokens;
   }
 
+  if (el.hasAttribute('messages')) {
+    const rawMessages = el.getAttribute('messages');
+    if (rawMessages) {
+      try {
+        const obj = JSON.parse(rawMessages);
+        if (obj && typeof obj === 'object') {
+          props.messages = obj as ChronoManifestProps['messages'];
+        }
+      } catch {
+        // Ignore malformed JSON in messages attribute
+      }
+    }
+  }
+
   return props;
 }
 
@@ -302,6 +319,17 @@ export class ChronoManifestElement extends BaseHTMLElement {
     return this.viewerProps.theme;
   }
 
+  set locale(value: ChronoManifestProps['locale']) {
+    this.viewerProps = { ...this.viewerProps, locale: value };
+    if (this.isConnected) {
+      this.renderViewer();
+    }
+  }
+
+  get locale(): ChronoManifestProps['locale'] {
+    return this.viewerProps.locale;
+  }
+
   set accent(value: ChronoAccent | undefined) {
     this.viewerProps = { ...this.viewerProps, accent: value };
     if (this.isConnected) {
@@ -355,6 +383,16 @@ export class ChronoManifestElement extends BaseHTMLElement {
           }),
         );
         this.viewerProps.onThemeChange?.(nextTheme);
+      },
+      onLocaleChange: (nextLocale) => {
+        this.dispatchEvent(
+          new CustomEvent('chrono-locale-change', {
+            detail: nextLocale,
+            bubbles: true,
+            composed: true,
+          }),
+        );
+        this.viewerProps.onLocaleChange?.(nextLocale);
       },
       onError: (err: Error) => {
         this.dispatchEvent(

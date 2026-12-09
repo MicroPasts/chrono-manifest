@@ -18,6 +18,17 @@ import {
 } from './adapters';
 import { emitChronoSelect, onChronoSelect } from './events';
 import { resolveChronoThemeStyles } from './theme';
+import {
+  CHRONO_LOCALE_STORAGE_KEY,
+  ChronoI18nProvider,
+  detectBrowserLocale,
+  formatMessage,
+  getLocaleDirection,
+  getLocaleInfo,
+  normalizeLocaleCode,
+  resolveMessages,
+  type ChronoLocale,
+} from './i18n';
 import { HeaderBar } from './components/HeaderBar';
 import { PolymorphicStage } from './components/PolymorphicStage';
 import { SpatialMap } from './components/SpatialMap';
@@ -63,22 +74,69 @@ export function App({
   disableIngest = false,
   showExport = true,
   showThemeToggle = true,
+  initialLocale,
+  locale: controlledLocale,
+  messages: messageOverrides,
+  showLocaleToggle = true,
   headerActions,
   className = '',
   style,
   onSelectItem,
   onDatasetChange,
   onThemeChange,
+  onLocaleChange,
   onError,
 }: ChronoManifestProps = {}) {
   const onSelectItemRef = useRef(onSelectItem);
   const onDatasetChangeRef = useRef(onDatasetChange);
   const onThemeChangeRef = useRef(onThemeChange);
+  const onLocaleChangeRef = useRef(onLocaleChange);
   const onErrorRef = useRef(onError);
   onSelectItemRef.current = onSelectItem;
   onDatasetChangeRef.current = onDatasetChange;
   onThemeChangeRef.current = onThemeChange;
+  onLocaleChangeRef.current = onLocaleChange;
   onErrorRef.current = onError;
+
+  const [locale, setLocale] = useState<ChronoLocale>(() => {
+    const controlled = normalizeLocaleCode(controlledLocale);
+    if (controlled) return controlled;
+    const initial = normalizeLocaleCode(initialLocale);
+    if (initial) return initial;
+    return detectBrowserLocale();
+  });
+
+  useEffect(() => {
+    const controlled = normalizeLocaleCode(controlledLocale);
+    if (controlled) {
+      setLocale(controlled);
+    }
+  }, [controlledLocale]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(CHRONO_LOCALE_STORAGE_KEY, locale);
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [locale]);
+
+  const dir = useMemo(() => getLocaleDirection(locale), [locale]);
+  const appMessages = useMemo(
+    () => resolveMessages(locale, messageOverrides),
+    [locale, messageOverrides],
+  );
+
+  const handleLocaleChange = useCallback((next: ChronoLocale) => {
+    const normalized = normalizeLocaleCode(next) ?? 'en';
+    setLocale(normalized);
+    onLocaleChangeRef.current?.(normalized);
+    const info = getLocaleInfo(normalized);
+    const nextMessages = resolveMessages(normalized, messageOverrides);
+    setGlobalAnnouncement(
+      formatMessage(nextMessages['app.switchedLocale'], { language: info.nativeLabel }),
+    );
+  }, [messageOverrides]);
 
   const [theme, setTheme] = useState<AppTheme>(() => {
     if (controlledTheme === 'light' || controlledTheme === 'dark') return controlledTheme;
@@ -309,9 +367,17 @@ export function App({
   const sizeClasses = fullViewport ? 'h-dvh w-screen' : 'h-full w-full min-h-[540px]';
 
   return (
+    <ChronoI18nProvider
+      locale={locale}
+      messages={messageOverrides}
+      onLocaleChange={handleLocaleChange}
+    >
     <div
       style={rootStyle}
+      dir={dir}
+      lang={locale}
       data-chrono-theme={theme}
+      data-chrono-locale={locale}
       data-chrono-accent={resolvedTheme.accentName}
       part="root"
       className={`chrono-manifest-root ${theme === 'dark' ? 'dark' : ''} ${sizeClasses} overflow-hidden flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors ${className}`}
@@ -326,6 +392,7 @@ export function App({
         showIngest={ingestEnabled}
         showExport={showExport}
         showThemeToggle={showThemeToggle}
+        showLocaleToggle={showLocaleToggle}
         headerActions={headerActions}
         onToggleTheme={() =>
           setTheme((prev) => {
@@ -354,7 +421,7 @@ export function App({
           className="flex shrink-0 items-center justify-center gap-2 border-b border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-950/60 px-4 py-1.5 text-xs text-indigo-800 dark:text-indigo-200"
         >
           <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
-          <span>Fetching and normalizing dataset from {initialUrl}…</span>
+          <span>{appMessages['app.loadingDataset']}</span>
         </div>
       )}
 
@@ -371,7 +438,7 @@ export function App({
             type="button"
             onClick={() => setBootError(null)}
             className="flex min-h-6 min-w-6 items-center justify-center rounded p-1 text-rose-700 dark:text-rose-300 hover:bg-rose-200/60 dark:hover:bg-rose-900/60"
-            aria-label="Dismiss error"
+            aria-label={appMessages['app.dismissError']}
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -410,7 +477,7 @@ export function App({
           }`}
         >
           <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Media Stage</span>
+          <span>{appMessages['app.mobileStageTab']}</span>
           {activeItem && (
             <span
               className={`rounded px-1.5 py-0.25 text-[9px] font-bold uppercase tracking-wider ${
@@ -441,7 +508,7 @@ export function App({
           }`}
         >
           <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Spatial Map</span>
+          <span>{appMessages['app.mobileMapTab']}</span>
           <span
             className={`rounded px-1.5 py-0.25 font-mono text-[10px] ${
               mobilePane === 'map'
@@ -523,6 +590,7 @@ export function App({
         />
       )}
     </div>
+    </ChronoI18nProvider>
   );
 }
 

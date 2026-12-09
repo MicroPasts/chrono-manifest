@@ -133,6 +133,22 @@ const DemoShell: React.FC<{ boot: DeepLinkBootResult }> = ({ boot }) => {
     [boot.props, syncBrowserUrl],
   );
 
+  const handleLocaleChange = useCallback(
+    (nextLocale: string) => {
+      if (typeof window !== 'undefined' && window.history?.replaceState) {
+        const nextUrl = buildDeepLinkUrl({
+          currentHref: window.location.href,
+          lang: nextLocale,
+        });
+        if (nextUrl !== window.location.href) {
+          window.history.replaceState(null, '', nextUrl);
+        }
+      }
+      boot.props.onLocaleChange?.(nextLocale);
+    },
+    [boot.props],
+  );
+
   const handleCopyDeepLink = async () => {
     const shareUrl = buildDeepLinkUrl({
       currentHref: window.location.href,
@@ -183,6 +199,7 @@ const DemoShell: React.FC<{ boot: DeepLinkBootResult }> = ({ boot }) => {
         onDatasetChange={handleDatasetChange}
         onSelectItem={handleSelectItem}
         onThemeChange={handleThemeChange}
+        onLocaleChange={handleLocaleChange}
         headerActions={
           <>
             <Tooltip content="Copy shareable deep link to this timeline and active record" placement="bottom" align="start">

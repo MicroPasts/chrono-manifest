@@ -161,6 +161,7 @@ export function parseDeepLinkBoot(
   const subtitleParam = params.get('subtitle') || undefined;
   const itemParam = params.get('item') || undefined;
   const themeParam = params.get('theme');
+  const langParam = params.get('lang') || params.get('locale') || undefined;
   const accentParam = params.get('accent')?.trim() || undefined;
   const tourParam = params.get('tour');
   const validTheme = themeParam === 'light' || themeParam === 'dark' ? themeParam : undefined;
@@ -170,6 +171,9 @@ export function parseDeepLinkBoot(
   const showExportParam = parseBooleanParam(params.get('export') ?? params.get('showExport'));
   const showThemeToggleParam = parseBooleanParam(
     params.get('themeToggle') ?? params.get('showThemeToggle'),
+  );
+  const showLocaleToggleParam = parseBooleanParam(
+    params.get('localeToggle') ?? params.get('showLocaleToggle'),
   );
   const drawerParam = parseBooleanParam(params.get('drawer'));
 
@@ -195,12 +199,14 @@ export function parseDeepLinkBoot(
     ...(subtitleParam ? { subtitle: subtitleParam } : {}),
     ...(itemParam ? { initialItemId: itemParam } : {}),
     ...(validTheme ? { initialTheme: validTheme } : {}),
+    ...(langParam ? { initialLocale: langParam } : {}),
     ...(accentParam ? { accent: accentParam } : {}),
     ...(drawerParam !== undefined ? { initialDrawerOpen: drawerParam } : {}),
     ...(showIngestParam !== undefined ? { showIngest: showIngestParam } : {}),
     ...(disableIngestParam !== undefined ? { disableIngest: disableIngestParam } : {}),
     ...(showExportParam !== undefined ? { showExport: showExportParam } : {}),
     ...(showThemeToggleParam !== undefined ? { showThemeToggle: showThemeToggleParam } : {}),
+    ...(showLocaleToggleParam !== undefined ? { showLocaleToggle: showLocaleToggleParam } : {}),
   };
 
   return {
@@ -216,18 +222,20 @@ export interface BuildDeepLinkOptions {
   presetKey?: PresetKey | null;
   itemId?: string | null;
   theme?: AppTheme | null;
+  lang?: string | null;
   clearRemoteUrl?: boolean;
 }
 
 /**
  * Builds a shareable deep-link URL preserving unrelated flags (`ingest`, `export`, etc.)
- * while updating `preset`, `item`, and `theme` (`'light' | 'dark'`) cleanly.
+ * while updating `preset`, `item`, `theme` (`'light' | 'dark'`), and `lang` cleanly.
  */
 export function buildDeepLinkUrl({
   currentHref,
   presetKey,
   itemId,
   theme,
+  lang,
   clearRemoteUrl = false,
 }: BuildDeepLinkOptions): string {
   const url = new URL(currentHref);
@@ -254,6 +262,12 @@ export function buildDeepLinkUrl({
     url.searchParams.set('theme', theme);
   } else if (theme === null) {
     url.searchParams.delete('theme');
+  }
+
+  if (lang) {
+    url.searchParams.set('lang', lang);
+  } else if (lang === null) {
+    url.searchParams.delete('lang');
   }
 
   return url.toString();
