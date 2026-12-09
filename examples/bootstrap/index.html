@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en" data-bs-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ChronoManifest + Bootstrap 5 Integration Example</title>
+    <!-- Bootstrap 5.3 CSS -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      crossorigin="anonymous"
+    />
+    <style>
+      chrono-manifest {
+        display: block;
+        width: 100%;
+        height: 680px;
+        border-radius: var(--bs-border-radius-lg);
+        overflow: hidden;
+      }
+
+      @media (max-width: 767.98px) {
+        chrono-manifest {
+          height: 620px;
+        }
+      }
+
+      .event-log {
+        max-height: 220px;
+        overflow-y: auto;
+        font-family: var(--bs-font-monospace);
+        font-size: 0.78rem;
+      }
+    </style>
+  </head>
+  <body class="bg-body-tertiary">
+    <!-- Bootstrap 5 Navbar -->
+    <nav class="navbar navbar-expand-lg bg-body border-bottom sticky-top">
+      <div class="container-xl">
+        <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="#">
+          <span class="badge text-bg-primary">BS 5</span>
+          <span>ChronoManifest Exhibition</span>
+        </a>
+
+        <button
+          class="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#exhibitionControls"
+          aria-controls="exhibitionControls"
+          aria-expanded="false"
+          aria-label="Toggle exhibition controls"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="exhibitionControls">
+          <div class="ms-auto d-flex flex-wrap align-items-center gap-2 pt-3 pt-lg-0">
+            <label for="datasetSelect" class="visually-hidden">Select exhibition dataset</label>
+            <select id="datasetSelect" class="form-select form-select-sm w-auto">
+              <option value="/examples/ancient-egypt-heritage.chronomanifest.json" selected>
+                Ancient Egypt (3150 BCE – 2025)
+              </option>
+              <option value="/examples/british-museum-history.chronomanifest.json">
+                British Museum History (1753 – 2017)
+              </option>
+              <option value="/examples/historic-england-heritage.chronomanifest.json">
+                Historic England (1882 – 2026)
+              </option>
+              <option value="/examples/museum-pas-atlas.chronomanifest.json">
+                Museum 3D, IIIF &amp; PAS Atlas
+              </option>
+              <option value="/examples/early-monasteries-linkedplaces.geojson">
+                Early Monasteries (Linked Places)
+              </option>
+            </select>
+
+            <label for="accentSelect" class="visually-hidden">Viewer accent color</label>
+            <select id="accentSelect" class="form-select form-select-sm w-auto">
+              <option value="#0d6efd" selected>Bootstrap Primary (#0d6efd)</option>
+              <option value="indigo">Indigo</option>
+              <option value="emerald">Emerald</option>
+              <option value="amber">Amber</option>
+              <option value="rose">Rose</option>
+              <option value="teal">Teal</option>
+            </select>
+
+            <button
+              id="themeToggleBtn"
+              type="button"
+              class="btn btn-sm btn-outline-secondary"
+              aria-pressed="false"
+            >
+              Switch to Dark Mode
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <main class="container-xl py-4">
+      <!-- Intro alert demonstrating zero CSS collision -->
+      <div
+        class="alert alert-primary d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-4"
+        role="region"
+        aria-label="Bootstrap Shadow DOM note"
+      >
+        <div>
+          <strong>Zero Bootstrap CSS collisions:</strong> The viewer below uses
+          <code>&lt;chrono-manifest&gt;</code> (Shadow DOM Web Component) so Bootstrap 5 Reboot
+          never alters the viewer and Tailwind CSS never alters Bootstrap cards, buttons, or navbars.
+        </div>
+        <span class="badge rounded-pill text-bg-light border text-nowrap" id="recordCountBadge">
+          Loading dataset…
+        </span>
+      </div>
+
+      <!-- Bootstrap Tabs: Shadow DOM Web Component vs Responsive Iframe -->
+      <ul class="nav nav-tabs mb-3" id="embedModeTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button
+            class="nav-link active"
+            id="wc-tab"
+            data-bs-toggle="tab"
+            data-bs-target="#wc-pane"
+            type="button"
+            role="tab"
+            aria-controls="wc-pane"
+            aria-selected="true"
+          >
+            Shadow DOM Web Component (Recommended)
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button
+            class="nav-link"
+            id="iframe-tab"
+            data-bs-toggle="tab"
+            data-bs-target="#iframe-pane"
+            type="button"
+            role="tab"
+            aria-controls="iframe-pane"
+            aria-selected="false"
+          >
+            Responsive Bootstrap Iframe (Zero-JS Fallback)
+          </button>
+        </li>
+      </ul>
+
+      <div class="tab-content" id="embedModeTabContent">
+        <!-- Tab 1: Shadow DOM Web Component inside Bootstrap Grid -->
+        <div class="tab-pane fade show active" id="wc-pane" role="tabpanel" aria-labelledby="wc-tab">
+          <div class="row g-4">
+            <div class="col-lg-9">
+              <div class="card shadow-sm border-0">
+                <div class="card-body p-2">
+                  <chrono-manifest
+                    id="bs-chrono-viewer"
+                    initial-url="/examples/ancient-egypt-heritage.chronomanifest.json"
+                    title="Ancient & Historical Egypt"
+                    subtitle="Bootstrap 5 Shadow DOM Integration"
+                    theme="light"
+                    accent="#0d6efd"
+                    font-sans="var(--bs-body-font-family)"
+                    radius="0.5rem"
+                    disable-ingest
+                  ></chrono-manifest>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bootstrap Sidebar synced via composed CustomEvents -->
+            <div class="col-lg-3 d-flex flex-column gap-3">
+              <div class="card shadow-sm">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                  <span class="fw-semibold">Active Record</span>
+                  <span id="activeTypeBadge" class="badge text-bg-secondary">—</span>
+                </div>
+                <div class="card-body">
+                  <h2 id="activeTitle" class="h6 card-title mb-1">Select a record</h2>
+                  <p id="activeDate" class="text-body-secondary small mb-2">—</p>
+                  <p id="activeSummary" class="card-text small mb-3">
+                    Click any card on the timeline or marker on the map to synchronize this
+                    Bootstrap sidebar via the <code>chrono-select</code> event.
+                  </p>
+                  <dl class="row small mb-0">
+                    <dt class="col-5 text-body-secondary">Source</dt>
+                    <dd id="activeSource" class="col-7 mb-1">—</dd>
+                    <dt class="col-5 text-body-secondary">Coordinates</dt>
+                    <dd id="activeCoords" class="col-7 mb-0">—</dd>
+                  </dl>
+                </div>
+                <div class="card-footer bg-transparent">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-primary w-100"
+                    data-bs-toggle="modal"
+                    data-bs-target="#recordJsonModal"
+                  >
+                    Inspect Record JSON
+                  </button>
+                </div>
+              </div>
+
+              <div class="card shadow-sm flex-grow-1">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                  <span class="fw-semibold">Event Bus Log</span>
+                  <button id="clearLogBtn" type="button" class="btn btn-link btn-sm p-0">
+                    Clear
+                  </button>
+                </div>
+                <ul id="eventLogList" class="list-group list-group-flush event-log">
+                  <li class="list-group-item text-body-secondary">Waiting for viewer events…</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Responsive Bootstrap .ratio iframe embed -->
+        <div class="tab-pane fade" id="iframe-pane" role="tabpanel" aria-labelledby="iframe-tab">
+          <div class="card shadow-sm">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <span class="fw-semibold">Responsive Bootstrap <code>.ratio</code> Embed</span>
+              <span class="text-body-secondary small">
+                Uses URL deep-link parameters (<code>?preset=ancient-egypt&amp;theme=light&amp;ingest=0</code>)
+              </span>
+            </div>
+            <div class="card-body p-2">
+              <div class="ratio" style="--bs-aspect-ratio: 62%; min-height: 580px;">
+                <iframe
+                  id="bs-chrono-iframe"
+                  title="ChronoManifest Embedded Timeline"
+                  src="/?preset=ancient-egypt&theme=light&accent=%230d6efd&ingest=0&tour=0"
+                  class="rounded border-0"
+                  loading="lazy"
+                  allow="fullscreen"
+                ></iframe>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bootstrap 5 Modal showing raw JSON for the active TimelineItem -->
+    <div
+      class="modal fade"
+      id="recordJsonModal"
+      tabindex="-1"
+      aria-labelledby="recordJsonModalLabel"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 class="modal-title fs-5" id="recordJsonModalLabel">Selected Record JSON</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <pre id="recordJsonPre" class="bg-body-secondary p-3 rounded small mb-0">{}</pre>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bootstrap 5.3 JS Bundle (Popper + Collapse + Tabs + Modal) -->
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+      crossorigin="anonymous"
+    ></script>
+
+    <!-- Local Vite dev import; in external apps use '@micropasts/chrono-manifest/web-component' -->
+    <script type="module">
+      import '/src/web-component.ts';
+
+      const viewer = document.getElementById('bs-chrono-viewer');
+      const iframe = document.getElementById('bs-chrono-iframe');
+      const datasetSelect = document.getElementById('datasetSelect');
+      const accentSelect = document.getElementById('accentSelect');
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      const recordCountBadge = document.getElementById('recordCountBadge');
+      const activeTitle = document.getElementById('activeTitle');
+      const activeDate = document.getElementById('activeDate');
+      const activeSummary = document.getElementById('activeSummary');
+      const activeTypeBadge = document.getElementById('activeTypeBadge');
+      const activeSource = document.getElementById('activeSource');
+      const activeCoords = document.getElementById('activeCoords');
+      const recordJsonPre = document.getElementById('recordJsonPre');
+      const eventLogList = document.getElementById('eventLogList');
+      const clearLogBtn = document.getElementById('clearLogBtn');
+
+      const DATASET_PRESET_SLUGS = {
+        '/examples/ancient-egypt-heritage.chronomanifest.json': 'ancient-egypt',
+        '/examples/british-museum-history.chronomanifest.json': 'british-museum',
+        '/examples/historic-england-heritage.chronomanifest.json': 'historic-england',
+        '/examples/museum-pas-atlas.chronomanifest.json': 'museum-atlas',
+        '/examples/early-monasteries-linkedplaces.geojson': 'early-monasteries',
+      };
+
+      let logInitialized = false;
+      function appendLog(kind, message) {
+        if (!logInitialized) {
+          eventLogList.innerHTML = '';
+          logInitialized = true;
+        }
+        const li = document.createElement('li');
+        li.className = 'list-group-item py-1 px-2';
+        li.textContent = `[${new Date().toLocaleTimeString()}] ${kind}: ${message}`;
+        eventLogList.prepend(li);
+        while (eventLogList.children.length > 20) {
+          eventLogList.lastElementChild.remove();
+        }
+      }
+
+      function applyBootstrapTheme(nextTheme) {
+        const theme = nextTheme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-bs-theme', theme);
+        viewer.setAttribute('theme', theme);
+        themeToggleBtn.setAttribute('aria-pressed', String(theme === 'dark'));
+        themeToggleBtn.textContent =
+          theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+        syncIframeSrc();
+      }
+
+      function syncIframeSrc() {
+        const preset = DATASET_PRESET_SLUGS[datasetSelect.value] || 'ancient-egypt';
+        const theme = document.documentElement.getAttribute('data-bs-theme') || 'light';
+        const accent = accentSelect.value;
+        const params = new URLSearchParams({
+          preset,
+          theme,
+          accent,
+          ingest: '0',
+          tour: '0',
+        });
+        iframe.src = `/?${params.toString()}`;
+      }
+
+      // Sync Bootstrap navbar controls -> <chrono-manifest>
+      datasetSelect.addEventListener('change', () => {
+        const label = datasetSelect.options[datasetSelect.selectedIndex].textContent.trim();
+        viewer.setAttribute('initial-url', datasetSelect.value);
+        viewer.setAttribute('title', label);
+        syncIframeSrc();
+        appendLog('host', `Loaded ${label}`);
+      });
+
+      accentSelect.addEventListener('change', () => {
+        viewer.setAttribute('accent', accentSelect.value);
+        syncIframeSrc();
+        appendLog('host', `Accent set to ${accentSelect.value}`);
+      });
+
+      themeToggleBtn.addEventListener('click', () => {
+        const current = document.documentElement.getAttribute('data-bs-theme');
+        applyBootstrapTheme(current === 'dark' ? 'light' : 'dark');
+      });
+
+      clearLogBtn.addEventListener('click', () => {
+        eventLogList.innerHTML =
+          '<li class="list-group-item text-body-secondary">Log cleared.</li>';
+        logInitialized = false;
+      });
+
+      // Sync <chrono-manifest> composed CustomEvents -> Bootstrap UI
+      viewer.addEventListener('chrono-dataset-change', (event) => {
+        const dataset = event.detail;
+        const count = dataset?.items?.length ?? 0;
+        recordCountBadge.textContent = `${count} records loaded`;
+        appendLog('dataset', `${dataset?.title || 'Dataset'} (${count} items)`);
+      });
+
+      viewer.addEventListener('chrono-select', (event) => {
+        const { item, source } = event.detail || {};
+        if (!item) return;
+
+        activeTitle.textContent = item.title || item.id;
+        activeDate.textContent = item.displayDate || 'Undated';
+        activeSummary.textContent = item.summary || 'No summary provided for this record.';
+        activeTypeBadge.textContent = (item.media?.type || 'record').toUpperCase();
+        activeSource.textContent = source || 'viewer';
+        activeCoords.textContent = item.location
+          ? `${item.location.lat.toFixed(3)}, ${item.location.lng.toFixed(3)}`
+          : 'None';
+        recordJsonPre.textContent = JSON.stringify(item, null, 2);
+
+        appendLog('select', `${item.title} (via ${source})`);
+      });
+
+      viewer.addEventListener('chrono-theme-change', (event) => {
+        const nextTheme = event.detail === 'dark' ? 'dark' : 'light';
+        if (document.documentElement.getAttribute('data-bs-theme') !== nextTheme) {
+          applyBootstrapTheme(nextTheme);
+        }
+        appendLog('theme', nextTheme);
+      });
+
+      viewer.addEventListener('chrono-error', (event) => {
+        appendLog('error', event.detail?.message || 'Unknown error');
+      });
+    </script>
+  </body>
+</html>

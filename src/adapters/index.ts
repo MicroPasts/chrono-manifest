@@ -23,11 +23,11 @@ function normalizeTimelineItem(raw: JsonRecord, index: number): TimelineItem {
   const parsedStart = parseFlexibleDate(raw.start);
   const parsedEnd = parseFlexibleDate(raw.end);
   const start =
-    typeof raw.start === 'number' && Math.abs(raw.start) > 3000
+    typeof raw.start === 'number' && (raw.start < -10000 || raw.start > 3000)
       ? raw.start
       : parsedStart?.start ?? Date.UTC(1900 + index, 0, 1);
   const end =
-    typeof raw.end === 'number' && Math.abs(raw.end) > 3000
+    typeof raw.end === 'number' && (raw.end < -10000 || raw.end > 3000)
       ? raw.end
       : parsedEnd?.start ?? parsedStart?.end;
 

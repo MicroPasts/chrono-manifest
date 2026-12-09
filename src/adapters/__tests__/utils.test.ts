@@ -9,9 +9,11 @@ import {
   extractVimeoVideoId,
   extractYouTubeVideoId,
   formatDateRange,
+  formatIsoDateForDisplay,
   formatTimestamp,
   formatYear,
   inferMediaType,
+  normalizeLinkedArtIsoDate,
   normalizeWebVtt,
   parseFlexibleDate,
   parseWktSpatial,
@@ -71,6 +73,14 @@ describe('Adapter Utilities (utils.ts)', () => {
       expect(new Date(negIso!.start).getUTCFullYear()).toBe(-450);
       expect(negIso!.displayDate).toBe('450 BCE');
 
+      const ancientBceNum = parseFlexibleDate(-3150);
+      expect(new Date(ancientBceNum!.start).getUTCFullYear()).toBe(-3150);
+      expect(ancientBceNum!.displayDate).toBe('3150 BCE');
+
+      const ancientBceStr = parseFlexibleDate('-3150');
+      expect(new Date(ancientBceStr!.start).getUTCFullYear()).toBe(-3150);
+      expect(ancientBceStr!.displayDate).toBe('3150 BCE');
+
       const range = parseFlexibleDate('1889 – 1894');
       expect(new Date(range!.start).getUTCFullYear()).toBe(1889);
       expect(new Date(range!.end!).getUTCFullYear()).toBe(1894);
@@ -93,6 +103,12 @@ describe('Adapter Utilities (utils.ts)', () => {
       expect(formatTimestamp(yearToUtcMs(-750))).toBe('750 BCE');
       expect(formatDateRange(yearToUtcMs(1880), yearToUtcMs(1890))).toBe('1880 – 1890');
       expect(formatDateRange(yearToUtcMs(1880))).toBe('1880');
+      expect(formatIsoDateForDisplay('-003150-01-01T00:00:00Z')).toBe('3150 BCE');
+      expect(formatIsoDateForDisplay('1898-01-01T00:00:00Z')).toBe('1898');
+      expect(formatIsoDateForDisplay('1922-11-04T00:00:00Z')).toBe('1922-11-04');
+      expect(normalizeLinkedArtIsoDate('-003150-01-01T00:00:00Z')).toBe('-3150');
+      expect(normalizeLinkedArtIsoDate('-000450-06-01T00:00:00Z')).toBe('-450-06-01');
+      expect(normalizeLinkedArtIsoDate('-000030-01-01T00:00:00Z')).toBe('-030');
     });
   });
 

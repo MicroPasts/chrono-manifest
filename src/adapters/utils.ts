@@ -67,8 +67,8 @@ export function parseFlexibleDate(
   if (input == null || input === '') return null;
 
   if (typeof input === 'number' && Number.isFinite(input)) {
-    // Heuristic: values between -10000 and 3000 are probably calendar years, not epoch ms
-    if (Math.abs(input) <= 3000) {
+    // Heuristic: values between -10000 and 3000 are calendar years, not epoch ms
+    if (input >= -10000 && input <= 3000) {
       const ms = yearToUtcMs(Math.trunc(input));
       return { start: ms, displayDate: formatYear(Math.trunc(input)) };
     }
@@ -81,7 +81,7 @@ export function parseFlexibleDate(
   // Numeric string: either year or epoch ms
   if (/^-?\d+$/.test(raw)) {
     const num = Number(raw);
-    if (Math.abs(num) <= 3000) {
+    if (num >= -10000 && num <= 3000) {
       return { start: yearToUtcMs(num), displayDate: formatYear(num) };
     }
     return { start: num, displayDate: formatTimestamp(num) };
@@ -189,6 +189,63 @@ export function formatDateRange(startMs: number, endMs?: number): string {
   const endLabel = formatTimestamp(endMs);
   if (startLabel === endLabel) return startLabel;
   return `${startLabel} – ${endLabel}`;
+}
+
+/**
+ * Formats an ISO-8601 date string (including 6-digit negative BCE years such as
+ * "-003150-01-01T00:00:00Z") into a human-readable date label (e.g. "3150 BCE",
+ * "1898", or "1922-11-04").
+ */
+export function formatIsoDateForDisplay(raw?: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  const negIso = trimmed.match(/^-0*(\d{1,5})(?:-(\d{2})(?:-(\d{2}))?)?/);
+  if (negIso) {
+    const yr = Number(negIso[1]);
+    return `${yr} BCE`;
+  }
+
+  const posIso = trimmed.match(/^0*(\d{1,4})-(\d{2})-(\d{2})/);
+  if (posIso) {
+    const yr = Number(posIso[1]);
+    const mo = posIso[2];
+    const day = posIso[3];
+    if ((mo === '01' && day === '01') || (mo === '12' && day === '31')) {
+      return yr < 1000 ? `${yr} CE` : String(yr);
+    }
+    return `${yr}-${mo}-${day}`;
+  }
+
+  const parsed = parseFlexibleDate(trimmed);
+  return parsed ? parsed.displayDate : trimmed;
+}
+
+/**
+ * Normalizes a Linked Art ISO-8601 date string so external viewers such as
+ * `@micropasts/provenance-timeline` (which parses years with `/-?\d{3,4}/`) and
+ * `@micropasts/linked-art-viewer` never display "-003150-01-01T00:00:00Z" or
+ * mis-parse negative zero-padded years as "-31".
+ */
+export function normalizeLinkedArtIsoDate(raw?: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+
+  const negIso = trimmed.match(/^-0*(\d{1,4})(?:-(\d{2})(?:-(\d{2}))?)?(?:T.*)?$/);
+  if (negIso) {
+    const yrNum = Number(negIso[1]);
+    const yrStr = String(yrNum).padStart(yrNum < 100 ? 3 : 0, '0');
+    const mo = negIso[2];
+    const day = negIso[3];
+    if (!mo || (mo === '01' && day === '01') || (mo === '12' && day === '31')) {
+      return `-${yrStr}`;
+    }
+    return `-${yrStr}-${mo}${day ? `-${day}` : ''}`;
+  }
+
+  return trimmed;
 }
 
 /**

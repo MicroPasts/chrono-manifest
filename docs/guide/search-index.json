@@ -90,6 +90,24 @@
     "excerpt": "Import ChronoManifest (or App) from src/index.ts and pass any supported dataset, remote URL, theme, filter, or lifecycle callback via props. All interactive UI tools (Ingest Data m"
   },
   {
+    "title": "Framework & CMS Integration Examples",
+    "pageTitle": "Framework & CMS Integration Examples (Bootstrap 5 & WordPress)",
+    "href": "./framework-cms-integration-examples.html",
+    "excerpt": "Ready-to-run integration examples for non-Tailwind stacks and content management systems live under examples/. Both examples use the Shadow DOM Web Component (<chrono-manifest>) by"
+  },
+  {
+    "title": "1. Bootstrap 5 Integration (examples/bootstrap/)",
+    "pageTitle": "Framework & CMS Integration Examples",
+    "href": "./framework-cms-integration-examples.html#1-bootstrap-5-integration-examplesbootstrap",
+    "excerpt": "Ready-to-run integration examples for non-Tailwind stacks and content management systems live under examples/. Both examples use the Shadow DOM Web Component (<chrono-manifest>) by"
+  },
+  {
+    "title": "2. WordPress Integration (examples/wordpress/)",
+    "pageTitle": "Framework & CMS Integration Examples",
+    "href": "./framework-cms-integration-examples.html#2-wordpress-integration-exampleswordpress",
+    "excerpt": "Ready-to-run integration examples for non-Tailwind stacks and content management systems live under examples/. Both examples use the Shadow DOM Web Component (<chrono-manifest>) by"
+  },
+  {
     "title": "Building a Multi-Modal Timeline",
     "pageTitle": "Building a Multi-Modal Timeline (Mixed Resource Types)",
     "href": "./building-a-multi-modal-timeline.html",

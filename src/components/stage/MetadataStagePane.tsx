@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { MEDIA_TYPE_COLORS, getItemBadgeKind, type TimelineItem } from '../../types';
+import { formatIsoDateForDisplay } from '../../adapters/utils';
 
 interface MetadataStagePaneProps {
   item: TimelineItem;
@@ -55,12 +56,22 @@ function extractReadableFields(raw?: Record<string, any>): Array<{ key: string; 
         rows.push({ key, value: labels.join(', ') });
       }
     } else if (typeof val === 'object') {
+      const formattedBegin = val.begin_of_the_begin
+        ? formatIsoDateForDisplay(val.begin_of_the_begin) || val.begin_of_the_begin
+        : '';
+      const formattedEnd = val.end_of_the_end
+        ? formatIsoDateForDisplay(val.end_of_the_end) || val.end_of_the_end
+        : '';
       const summary =
         val._label ||
         val.label ||
         val.content ||
         val.type ||
-        (val.begin_of_the_begin ? `${val.begin_of_the_begin} → ${val.end_of_the_end || ''}` : '');
+        (formattedBegin
+          ? formattedEnd && formattedEnd !== formattedBegin
+            ? `${formattedBegin} → ${formattedEnd}`
+            : formattedBegin
+          : '');
       if (summary) rows.push({ key, value: String(summary) });
     }
   };

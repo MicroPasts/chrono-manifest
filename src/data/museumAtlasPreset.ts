@@ -348,8 +348,9 @@ export const MUSEUM_PAS_ATLAS_DATASET: ChronoDataset = {
           _label: 'Arreton Tradition Metalwork Production',
           timespan: {
             type: 'TimeSpan',
-            begin_of_the_begin: '-001600-01-01T00:00:00Z',
-            end_of_the_end: '-001500-12-31T23:59:59Z',
+            _label: '1600 BCE – 1500 BCE',
+            begin_of_the_begin: '-1600',
+            end_of_the_end: '-1500',
           },
           took_place_at: [
             {

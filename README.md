@@ -331,6 +331,43 @@ When hosted statically (for example on GitHub Pages via `docs/`), [src/main.tsx]
 
 ---
 
+## Framework & CMS Integration Examples (Bootstrap 5 & WordPress)
+
+Ready-to-run integration examples for non-Tailwind stacks and content management systems live under [`examples/`](./examples/). Both examples use the **Shadow DOM Web Component (`<chrono-manifest>`)** by default so host CSS (Bootstrap Reboot or WordPress theme stylesheets) never collides with ChronoManifest's internal Tailwind v4 styles — and both also include a zero-JS **responsive `<iframe>` fallback**.
+
+### 1. Bootstrap 5 Integration ([`examples/bootstrap/`](./examples/bootstrap/README.md))
+
+- **[`examples/bootstrap/index.html`](./examples/bootstrap/index.html)** — Complete Bootstrap 5.3 exhibition page (run locally via `npm run dev` → `http://127.0.0.1:5173/examples/bootstrap/index.html`) featuring:
+  - Bootstrap 5 Navbar with dataset switcher, accent picker (`#0d6efd` Bootstrap Primary + presets), and bidirectional `data-bs-theme="light|dark"` ↔ `chrono-theme-change` sync.
+  - Responsive Bootstrap Grid (`col-lg-9` viewer card + `col-lg-3` live active-record Card, Event Bus log, and JSON inspector Modal synced via `chrono-select` and `chrono-dataset-change`).
+  - Bootstrap Tabs switching between `<chrono-manifest>` and a zero-JS `.ratio` `<iframe>` embed.
+- **[`examples/bootstrap/standalone-cdn.html`](./examples/bootstrap/standalone-cdn.html)** — Single-file, zero-build HTML example loading Bootstrap 5.3 from jsDelivr and `<chrono-manifest>` directly from `https://esm.sh/@micropasts/chrono-manifest/web-component`.
+- **[`examples/bootstrap/README.md`](./examples/bootstrap/README.md)** — Includes a complete React + Vite + Bootstrap 5 component snippet.
+
+### 2. WordPress Integration ([`examples/wordpress/`](./examples/wordpress/README.md))
+
+- **Zero-Plugin Custom HTML Block** — Paste a responsive `<iframe>` snippet directly into Gutenberg (works on both WordPress.com and self-hosted WordPress):
+  ```html
+  <iframe
+    src="https://micropasts.github.io/chrono-manifest/?preset=ancient-egypt&theme=light&accent=emerald&ingest=0&tour=0"
+    title="Ancient & Historical Egypt — ChronoManifest Timeline"
+    style="width: 100%; height: 680px; min-height: 540px; border: 0; border-radius: 12px; display: block;"
+    loading="lazy"
+    allow="fullscreen"
+  ></iframe>
+  ```
+- **Installable WordPress Plugin ([`examples/wordpress/chrono-manifest-wp/`](./examples/wordpress/chrono-manifest-wp/))** — Zero-build plugin you can zip and upload via **Plugins → Add New → Upload Plugin**, providing:
+  - **ChronoManifest Viewer Gutenberg Block** (`chrono-manifest/viewer`) with InspectorControls for Embed Mode (`Shadow DOM` vs `Iframe`), Dataset URL, Built-in Preset, Theme, Accent, Height, and Read-Only toggles.
+  - **`[chrono_manifest]` Shortcode** for Classic Editor, Elementor, Divi, or PHP templates:
+    ```text
+    [chrono_manifest preset="ancient-egypt" theme="light" accent="amber" height="680px"]
+    [chrono_manifest url="https://example.org/wp-content/uploads/timeline.json" title="Excavation Archive" disable_ingest="true"]
+    ```
+  - **Settings → ChronoManifest** admin screen for configuring default viewer URLs (including self-hosted deployments without external CDNs), default theme/accent, and optional Administrator `.json` / `.geojson` Media Library uploads.
+  - Conditional ES module enqueueing (uses WordPress 6.5+ `wp_enqueue_script_module` with a `type="module"` fallback for WordPress 6.2–6.4) so viewer scripts only load on posts that embed a timeline.
+
+---
+
 ## Building a Multi-Modal Timeline (Mixed Resource Types)
 
 You do **not** have to stick to a single format per timeline. ChronoManifest is designed to combine **IIIF Manifests**, **3D `.glb` models**, **Linked Art JSON-LD**, **AV streams**, and **CSV/Map points** on the same synchronized timeline and map. There are three ways to assemble a mixed timeline:

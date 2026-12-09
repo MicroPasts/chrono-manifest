@@ -4,6 +4,7 @@ import { ProvenanceTimeline } from '@micropasts/provenance-timeline';
 import { FileText, GitCommitHorizontal, Network } from 'lucide-react';
 import type { AppTheme, TimelineItem } from '../../types';
 import { onChronoSelect } from '../../events';
+import { formatIsoDateForDisplay, normalizeLinkedArtIsoDate } from '../../adapters/utils';
 import { MetadataStagePane } from './MetadataStagePane';
 
 interface LinkedArtStagePaneProps {
@@ -15,17 +16,61 @@ interface LinkedArtStagePaneProps {
 
 type LinkedArtTab = 'graph' | 'provenance' | 'summary';
 
+function normalizeTimespansDeep(node: unknown): unknown {
+  if (Array.isArray(node)) {
+    return node.map((entry) => normalizeTimespansDeep(entry));
+  }
+  if (!node || typeof node !== 'object') return node;
+
+  const obj = node as Record<string, any>;
+  const out: Record<string, any> = {};
+  for (const [key, val] of Object.entries(obj)) {
+    if (key.startsWith('__')) continue;
+    out[key] = normalizeTimespansDeep(val);
+  }
+
+  const isTimeSpan =
+    out.type === 'TimeSpan' ||
+    'begin_of_the_begin' in out ||
+    'end_of_the_end' in out;
+
+  if (isTimeSpan) {
+    if (!out.type) out.type = 'TimeSpan';
+    const rawBegin = out.begin_of_the_begin ?? out.begin;
+    const rawEnd = out.end_of_the_end ?? out.end;
+    const displayBegin = formatIsoDateForDisplay(rawBegin);
+    const displayEnd = formatIsoDateForDisplay(rawEnd);
+
+    if (!out._label && !out.label && (displayBegin || displayEnd)) {
+      out._label =
+        displayBegin && displayEnd && displayBegin !== displayEnd
+          ? `${displayBegin} – ${displayEnd}`
+          : displayBegin || displayEnd;
+    }
+
+    if (typeof out.begin_of_the_begin === 'string') {
+      out.begin_of_the_begin =
+        normalizeLinkedArtIsoDate(out.begin_of_the_begin) ?? out.begin_of_the_begin;
+    }
+    if (typeof out.end_of_the_end === 'string') {
+      out.end_of_the_end =
+        normalizeLinkedArtIsoDate(out.end_of_the_end) ?? out.end_of_the_end;
+    }
+  }
+
+  return out;
+}
+
 /**
- * Strips internal ChronoManifest keys (`__sourceFormat`) so MicroPasts Linked Art
- * components receive a clean CIDOC-CRM / Linked Art JSON-LD object.
+ * Strips internal ChronoManifest keys (`__sourceFormat`) and normalizes BCE
+ * extended ISO-8601 TimeSpans so MicroPasts Linked Art & Provenance viewers
+ * display human-readable BCE labels and accurate chronological sort years.
  */
 export function extractCleanLinkedArtJson(item: TimelineItem | null): Record<string, any> | null {
   if (!item) return null;
   const raw = item.raw;
   if (raw && typeof raw === 'object') {
-    const cleaned = Object.fromEntries(
-      Object.entries(raw).filter(([k]) => !k.startsWith('__')),
-    );
+    const cleaned = normalizeTimespansDeep(raw) as Record<string, any>;
     const hasLinkedArtShape =
       '@context' in cleaned ||
       'produced_by' in cleaned ||

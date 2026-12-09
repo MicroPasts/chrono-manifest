@@ -80,7 +80,12 @@ const RAW_EGYPT_ITEMS: TimelineItem[] = [
       produced_by: {
         type: 'Production',
         _label: 'Early Dynastic Royal Workshop (Dynasty 0 / 1st Dynasty)',
-        timespan: { begin_of_the_begin: '-003150-01-01T00:00:00Z', end_of_the_end: '-003050-12-31T23:59:59Z' },
+        timespan: {
+          type: 'TimeSpan',
+          _label: '3150 BCE – 3050 BCE',
+          begin_of_the_begin: '-3150',
+          end_of_the_end: '-3050',
+        },
         took_place_at: [{ type: 'Place', _label: 'Hierakonpolis (Nekhen), Upper Egypt', defined_by: 'POINT(32.7794 25.0969)' }],
       },
       changed_ownership_through: [
@@ -396,7 +401,12 @@ const RAW_EGYPT_ITEMS: TimelineItem[] = [
       produced_by: {
         type: 'Production',
         _label: 'Royal Theban & Memphite Workshops (Late 18th Dynasty)',
-        timespan: { begin_of_the_begin: '-001332-01-01T00:00:00Z', end_of_the_end: '-001323-12-31T23:59:59Z' },
+        timespan: {
+          type: 'TimeSpan',
+          _label: '1332 BCE – 1323 BCE',
+          begin_of_the_begin: '-1332',
+          end_of_the_end: '-1323',
+        },
         took_place_at: [{ type: 'Place', _label: 'Valley of the Kings (KV62), Luxor', defined_by: 'POINT(32.6014 25.7402)' }],
       },
       changed_ownership_through: [

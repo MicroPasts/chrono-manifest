@@ -80,8 +80,9 @@
           "_label": "Neolithic Henge & Megalithic Circle Construction",
           "timespan": {
             "type": "TimeSpan",
-            "begin_of_the_begin": "-002850-01-01T00:00:00Z",
-            "end_of_the_end": "-002200-12-31T23:59:59Z"
+            "_label": "2850 BCE – 2200 BCE",
+            "begin_of_the_begin": "-2850",
+            "end_of_the_end": "-2200"
           },
           "took_place_at": [
             {

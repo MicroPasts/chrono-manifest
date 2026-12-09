@@ -59,7 +59,7 @@
   "scripts": {
     "dev": "vite",
     "build": "npm run build:lib",
-    "build:lib": "tsc -p tsconfig.build.json && vite build --config vite.lib.config.ts && vite build --config vite.web-component.config.ts",
+    "build:lib": "node -e \"import('node:fs').then(fs => fs.rmSync('dist', { recursive: true, force: true }))\" && tsc -p tsconfig.build.json && vite build --config vite.lib.config.ts && vite build --config vite.web-component.config.ts",
     "docs:sync": "node scripts/build-docs-pages.mjs",
     "build:docs": "tsc && vite build --base=./ --outDir docs --emptyOutDir && node scripts/build-docs-pages.mjs && touch docs/.nojekyll",
     "preview": "vite preview",
@@ -68,7 +68,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "profile:memory": "node scripts/profile-memory-webgl.mjs",
-    "prepublishOnly": "npm test && npm run build:lib"
+    "prepublishOnly": "npm run build:lib && npm test"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",
@@ -102,5 +102,9 @@
     "typescript": "^5.8.3",
     "vite": "^6.3.5",
     "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true,
+    "fsevents@2.3.3": true
   }
 }
