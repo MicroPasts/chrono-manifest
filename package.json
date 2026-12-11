@@ -79,7 +79,7 @@
   "dependencies": {
     "@micropasts/glb-model-viewer": "^1.0.35",
     "@micropasts/iiif-viewer": "^1.0.24",
-    "@micropasts/linked-art-viewer": "^1.0.9",
+    "@micropasts/linked-art-viewer": "^1.10.0",
     "@micropasts/provenance-timeline": "^1.0.3",
     "lucide-react": "^0.511.0",
     "maplibre-gl": "^5.0.0 || ^6.7.0",

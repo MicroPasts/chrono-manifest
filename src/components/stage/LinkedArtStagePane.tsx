@@ -6,6 +6,7 @@ import type { AppTheme, TimelineItem } from '../../types';
 import { onChronoSelect } from '../../events';
 import { formatIsoDateForDisplay, normalizeLinkedArtIsoDate } from '../../adapters/utils';
 import { MetadataStagePane } from './MetadataStagePane';
+import { useChronoI18n } from '../../i18n';
 
 interface LinkedArtStagePaneProps {
   item: TimelineItem | null;
@@ -102,6 +103,9 @@ export const LinkedArtStagePane: React.FC<LinkedArtStagePaneProps> = ({
   theme,
   onOpenProvenance,
 }) => {
+  const { locale } = useChronoI18n();
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
   const [activeTab, setActiveTab] = useState<LinkedArtTab>('graph');
   const [activeLinkedArtItem, setActiveLinkedArtItem] = useState<TimelineItem | null>(
     item?.media.type === 'linked-art' ? item : null,
@@ -155,6 +159,7 @@ export const LinkedArtStagePane: React.FC<LinkedArtStagePaneProps> = ({
       data: initialPayload,
       url: initialUrl,
       theme,
+      locale: localeRef.current,
       showUrlInput: false,
       height: '100%',
     });
@@ -188,6 +193,7 @@ export const LinkedArtStagePane: React.FC<LinkedArtStagePaneProps> = ({
       data: initialPayload,
       url: initialUrl,
       theme,
+      locale: localeRef.current,
       showUrlInput: false,
       showGaps: true,
     });
@@ -213,6 +219,17 @@ export const LinkedArtStagePane: React.FC<LinkedArtStagePaneProps> = ({
     graphViewerRef.current?.setTheme(theme);
     timelineViewerRef.current?.setTheme(theme);
   }, [theme]);
+
+  useEffect(() => {
+    const graphViewer = graphViewerRef.current as
+      | (LinkedArtViewer & { setLocale?: (nextLocale: string) => void })
+      | null;
+    const timelineViewer = timelineViewerRef.current as
+      | (ProvenanceTimeline & { setLocale?: (nextLocale: string) => void })
+      | null;
+    graphViewer?.setLocale?.(locale);
+    timelineViewer?.setLocale?.(locale);
+  }, [locale]);
 
   // Sync when item prop or visibility changes
   useEffect(() => {

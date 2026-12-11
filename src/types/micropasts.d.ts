@@ -10,6 +10,7 @@ declare module '@micropasts/linked-art-viewer' {
     buttonText?: string;
     showUrlInput?: boolean;
     height?: string;
+    locale?: string;
     fetchOptions?: RequestInit;
   }
 
@@ -19,6 +20,7 @@ declare module '@micropasts/linked-art-viewer' {
     setData(json: Record<string, any> | string): void;
     setMode(mode: LinkedArtViewMode): Promise<void>;
     setTheme(theme: LinkedArtTheme): void;
+    setLocale(locale: string): void;
     toggleTheme(): void;
     openModal(): void;
     closeModal(): void;
@@ -38,6 +40,7 @@ declare module '@micropasts/provenance-timeline' {
     theme?: ProvenanceTheme;
     showUrlInput?: boolean;
     showGaps?: boolean;
+    locale?: string;
     fetchOptions?: RequestInit;
   }
 
@@ -46,6 +49,7 @@ declare module '@micropasts/provenance-timeline' {
     loadUrl(url: string): Promise<void>;
     setData(json: Record<string, any> | string): void;
     setTheme(theme: ProvenanceTheme): void;
+    setLocale(locale: string): void;
     toggleTheme(): void;
   }
 

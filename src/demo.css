@@ -577,7 +577,7 @@ html {
 .demo-app-frame {
   width: min(1480px, 100%);
   height: min(820px, 82vh);
-  min-height: 650px;
+  min-height: 850px;
   margin: auto;
   overflow: hidden;
   border: 1px solid #64748b;
