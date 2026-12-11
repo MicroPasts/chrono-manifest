@@ -1,6 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ReactDOM from 'react-dom/client';
-import { BookOpen, Check, Compass, Link2 } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  Boxes,
+  Check,
+  Clock3,
+  Code2,
+  Compass,
+  Copy,
+  Globe2,
+  Link2,
+  Map,
+  Play,
+  Scan,
+} from 'lucide-react';
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import App from './App';
@@ -61,6 +75,7 @@ const DemoShell: React.FC<{ boot: DeepLinkBootResult }> = ({ boot }) => {
   const activeThemeRef = useRef<AppTheme>(resolveInitialTheme(boot.props.initialTheme));
 
   const [linkCopied, setLinkCopied] = useState(false);
+  const [installCopied, setInstallCopied] = useState(false);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
 
   const syncBrowserUrl = useCallback(
@@ -170,6 +185,16 @@ const DemoShell: React.FC<{ boot: DeepLinkBootResult }> = ({ boot }) => {
     }
   };
 
+  const handleCopyInstall = async () => {
+    try {
+      await navigator.clipboard.writeText('npm install @micropasts/chrono-manifest');
+      setInstallCopied(true);
+      window.setTimeout(() => setInstallCopied(false), 2000);
+    } catch {
+      setLiveAnnouncement('Install command copied in the page.');
+    }
+  };
+
   useEffect(() => {
     const forceTour = boot.tourParam === '1' || boot.tourParam === 'true';
     const suppressTour = boot.tourParam === '0' || boot.tourParam === 'false';
@@ -189,19 +214,123 @@ const DemoShell: React.FC<{ boot: DeepLinkBootResult }> = ({ boot }) => {
   }, [boot.hasExplicitDeepLink, boot.tourParam]);
 
   return (
-    <>
+    <main className="demo-landing">
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {liveAnnouncement}
       </div>
-      <App
-        {...boot.props}
-        presets={trackedPresets}
-        onDatasetChange={handleDatasetChange}
-        onSelectItem={handleSelectItem}
-        onThemeChange={handleThemeChange}
-        onLocaleChange={handleLocaleChange}
-        headerActions={
-          <>
+      <section className="demo-hero">
+        <div className="demo-hero-glow demo-hero-glow-one" />
+        <div className="demo-hero-glow demo-hero-glow-two" />
+        <nav className="demo-nav" aria-label="Demo navigation">
+          <a className="demo-brand" href="#" aria-label="ChronoManifest home">
+            <span className="demo-brand-mark"><Clock3 aria-hidden="true" /></span>
+            <span>ChronoManifest</span>
+          </a>
+          <div className="demo-nav-links">
+            <a href="#features">Features</a>
+            <a href="#demo-playground">Live demo</a>
+            <a href={guideHref}>Documentation</a>
+            <a href="https://github.com/MicroPasts/chrono-manifest">GitHub</a>
+          </div>
+          <a className="demo-nav-cta" href="#demo-playground">
+            Try the viewer <ArrowRight aria-hidden="true" />
+          </a>
+        </nav>
+
+        <div className="demo-hero-grid">
+          <div className="demo-hero-copy">
+            <p className="demo-eyebrow"><Globe2 aria-hidden="true" /> Open-source tools for cultural heritage</p>
+            <h1>Explore your collections <span>across time and place</span></h1>
+            <p className="demo-lede">
+              Connect timelines, maps and rich archival media in one synchronized viewer.
+              Bring IIIF, 3D, audio, video, CSV and Linked Art data into a shared cultural narrative.
+            </p>
+            <div className="demo-cta-row">
+              <a className="demo-primary-cta" href="#demo-playground">
+                <Play aria-hidden="true" fill="currentColor" /> Try the viewer
+              </a>
+              <a className="demo-secondary-cta" href={`${guideHref}#installation-quick-start`}>
+                Use it in your project <ArrowRight aria-hidden="true" />
+              </a>
+            </div>
+            <div className="demo-install">
+              <Code2 aria-hidden="true" />
+              <code>npm install @micropasts/chrono-manifest</code>
+              <button type="button" onClick={handleCopyInstall} aria-label="Copy install command">
+                {installCopied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+              </button>
+            </div>
+            <ul className="demo-pills" aria-label="Supported formats">
+              <li>IIIF Presentation</li>
+              <li>GLB &amp; glTF</li>
+              <li>Audio &amp; video</li>
+              <li>Linked Places</li>
+              <li>Linked Art</li>
+            </ul>
+          </div>
+
+          <div className="demo-preview" aria-hidden="true">
+            <div className="demo-preview-topbar">
+              <span><i /> Mediterranean &amp; London Archival Dossier</span>
+              <span className="demo-preview-status">Live collection</span>
+            </div>
+            <div className="demo-preview-body">
+              <div className="demo-preview-map">
+                <div className="demo-map-grid" />
+                <svg viewBox="0 0 520 250" preserveAspectRatio="none">
+                  <path d="M35 190 C120 60, 190 205, 270 105 S430 55, 490 145" />
+                </svg>
+                {[15, 34, 58, 79].map((left, index) => (
+                  <span key={left} className="demo-map-pin" style={{ left: `${left}%`, top: `${[68, 25, 44, 55][index]}%` }}>
+                    {index + 1}
+                  </span>
+                ))}
+              </div>
+              <div className="demo-preview-record">
+                <div className="demo-record-art"><Scan /></div>
+                <span>IIIF · 1858–1862</span>
+                <strong>Giza Necropolis</strong>
+                <p>Folio, photographic plate and geographic survey record.</p>
+                <div className="demo-record-progress"><i /></div>
+              </div>
+            </div>
+            <div className="demo-preview-timeline">
+              <span>1840</span><i /><i /><i /><i /><i /><span>1940</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="features" className="demo-feature-section">
+        <div className="demo-section-heading">
+          <p className="demo-section-kicker">One collection, every modality</p>
+          <h2>Connected records, richer interpretation</h2>
+          <p>ChronoManifest keeps the timeline, spatial context and active record synchronized as your audience explores.</p>
+        </div>
+        <div className="demo-feature-grid">
+          <article><Map aria-hidden="true" /><h3>Collections in time and place</h3><p>Move through records on a chronological timeline while maps, footprints and locations follow the selection.</p></article>
+          <article><Boxes aria-hidden="true" /><h3>Many media, one interface</h3><p>Inspect IIIF resources, 3D models, linked data, video and audio without leaving the archival context.</p></article>
+          <article><Globe2 aria-hidden="true" /><h3>Multilingual by design</h3><p>Coordinate viewer controls with ten interface languages, including right-to-left Arabic support.</p></article>
+        </div>
+      </section>
+
+      <section id="demo-playground" className="demo-playground-section">
+        <div className="demo-section-heading">
+          <p className="demo-section-kicker">Interactive playground</p>
+          <h2>Try ChronoManifest</h2>
+          <p>Choose a curated collection, select a record, and watch the map, timeline and media stage move together.</p>
+        </div>
+        <div className="demo-app-frame">
+          <App
+            {...boot.props}
+            fullViewport={false}
+            presets={trackedPresets}
+            onDatasetChange={handleDatasetChange}
+            onSelectItem={handleSelectItem}
+            onThemeChange={handleThemeChange}
+            onLocaleChange={handleLocaleChange}
+            headerActions={
+              <>
             <Tooltip content="Copy shareable deep link to this timeline and active record" placement="bottom" align="start">
               <button
                 type="button"
@@ -246,10 +375,28 @@ const DemoShell: React.FC<{ boot: DeepLinkBootResult }> = ({ boot }) => {
                 <span className="hidden lg:inline">Tour</span>
               </button>
             </Tooltip>
-          </>
-        }
-      />
-    </>
+              </>
+            }
+          />
+        </div>
+      </section>
+
+      <section className="demo-final-cta">
+        <div>
+          <p className="demo-section-kicker">Add time and place to your collection</p>
+          <h2>Build a connected archival experience</h2>
+          <p>Embed ChronoManifest in React, as a web component, or in a CMS with your own data and branding.</p>
+        </div>
+        <div className="demo-cta-row">
+          <a className="demo-primary-cta" href={guideHref}>Read the integration guide <ArrowRight aria-hidden="true" /></a>
+          <a className="demo-secondary-cta" href="https://github.com/MicroPasts/chrono-manifest">View source on GitHub</a>
+        </div>
+      </section>
+      <footer className="demo-footer">
+        <span>ChronoManifest by MicroPasts</span>
+        <span>Open source · Built for interoperable cultural heritage</span>
+      </footer>
+    </main>
   );
 };
 
