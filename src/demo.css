@@ -76,18 +76,12 @@ html {
 }
 
 .demo-brand-mark {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
   border-radius: 10px;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
-  color: white;
-  box-shadow: 0 8px 25px rgba(79, 70, 229, 0.3);
-}
-
-.demo-brand-mark svg {
-  width: 19px;
+  background: white;
+  box-shadow: 0 8px 25px rgba(79, 70, 229, 0.18);
 }
 
 .demo-nav-links {

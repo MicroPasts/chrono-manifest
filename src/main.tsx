@@ -5,7 +5,6 @@ import {
   BookOpen,
   Boxes,
   Check,
-  Clock3,
   Code2,
   Compass,
   Copy,
@@ -25,7 +24,7 @@ import {
   resolvePresetKeyFromDatasetId,
   type DeepLinkBootResult,
 } from './demo/deepLink';
-import { destroyDemoTour, hasSeenDemoTour, startDemoTour } from './demo/tour';
+import { destroyDemoTour, startDemoTour } from './demo/tour';
 import { Tooltip } from './components/Tooltip';
 import type { AppTheme, ChronoDataset, ChronoManifestProps, ChronoPresetOption, TimelineItem } from './types';
 import './index.css';
@@ -198,8 +197,9 @@ const DemoShell: React.FC<{ boot: DeepLinkBootResult }> = ({ boot }) => {
   useEffect(() => {
     const forceTour = boot.tourParam === '1' || boot.tourParam === 'true';
     const suppressTour = boot.tourParam === '0' || boot.tourParam === 'false';
-    const shouldAutoStart =
-      forceTour || (!suppressTour && !boot.hasExplicitDeepLink && !hasSeenDemoTour());
+    // The landing page stays at the top by default. Start the tour only when
+    // explicitly requested; targeted onboarding later scrolls to the viewer.
+    const shouldAutoStart = forceTour && !suppressTour;
 
     if (!shouldAutoStart) return;
 
@@ -223,7 +223,12 @@ const DemoShell: React.FC<{ boot: DeepLinkBootResult }> = ({ boot }) => {
         <div className="demo-hero-glow demo-hero-glow-two" />
         <nav className="demo-nav" aria-label="Demo navigation">
           <a className="demo-brand" href="#" aria-label="ChronoManifest home">
-            <span className="demo-brand-mark"><Clock3 aria-hidden="true" /></span>
+            <img
+              className="demo-brand-mark"
+              src={`${import.meta.env.BASE_URL}images/micropasts-logo.webp`}
+              alt=""
+              aria-hidden="true"
+            />
             <span>ChronoManifest</span>
           </a>
           <div className="demo-nav-links">
@@ -405,6 +410,20 @@ const boot = parseDeepLinkBoot(
   window.location.hash,
   window.__CHRONOMANIFEST_CONFIG__ ?? {},
 );
+
+// The demo is a landing page, so browser history/hash restoration must not
+// jump users past the hero when they reload or revisit it.
+if (typeof window !== 'undefined') {
+  window.history.scrollRestoration = 'manual';
+  const anchor = window.location.hash;
+  if (anchor === '#features' || anchor === '#demo-playground') {
+    const topUrl = new URL(window.location.href);
+    topUrl.hash = '';
+    window.history.replaceState(window.history.state, '', topUrl);
+  }
+  window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  window.requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: 'auto' }));
+}
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
