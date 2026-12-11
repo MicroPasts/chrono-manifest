@@ -210,7 +210,7 @@ describe('3D Viewer Controls ARIA, Tooltips & Live Announcements', () => {
   it('exposes accurate roles, aria-pressed states, tooltips, polite live announcements, and zero axe violations', async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <GlbStagePane item={SAMPLE_3D_ITEM} visible={true} theme="dark" />,
+      <GlbStagePane item={SAMPLE_3D_ITEM} visible={true} theme="dark" locale="en" />,
     );
 
     expect(screen.getByRole('toolbar', { name: /3d model viewer controls/i })).toBeInTheDocument();

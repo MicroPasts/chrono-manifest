@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { MEDIA_TYPE_COLORS, getItemBadgeKind, type TimelineItem } from '../../types';
 import { formatIsoDateForDisplay } from '../../adapters/utils';
+import { useChronoI18n } from '../../i18n';
 
 interface MetadataStagePaneProps {
   item: TimelineItem;
@@ -90,13 +91,16 @@ function extractReadableFields(raw?: Record<string, any>): Array<{ key: string; 
   return rows.slice(0, 14);
 }
 
-function extractExternalLinks(raw?: Record<string, any>): Array<{ url: string; label: string }> {
+function extractExternalLinks(
+  raw: Record<string, any> | undefined,
+  referenceLabel: string,
+): Array<{ url: string; label: string }> {
   if (!raw || !Array.isArray(raw.links)) return [];
   const results: Array<{ url: string; label: string }> = [];
   for (const entry of raw.links) {
     const url = entry?.identifier || entry?.['@id'] || entry?.url;
     if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
-      const relation = typeof entry?.type === 'string' ? entry.type : 'Reference';
+      const relation = typeof entry?.type === 'string' ? entry.type : referenceLabel;
       results.push({ url, label: `${relation}: ${url.replace(/^https?:\/\/(www\.)?/i, '').slice(0, 48)}` });
     }
   }
@@ -107,10 +111,11 @@ export const MetadataStagePane: React.FC<MetadataStagePaneProps> = ({
   item,
   onOpenProvenance,
 }) => {
+  const { t } = useChronoI18n();
   const style = MEDIA_TYPE_COLORS[item.media.type];
   const badge = getItemBadgeKind(item);
   const fields = extractReadableFields(item.raw);
-  const externalLinks = extractExternalLinks(item.raw);
+  const externalLinks = extractExternalLinks(item.raw, t('metadata.reference'));
   const isHttpUrl = /^https?:\/\//i.test(item.media.sourceUrl);
 
   return (
@@ -124,12 +129,12 @@ export const MetadataStagePane: React.FC<MetadataStagePaneProps> = ({
             >
               <Database className="h-3 w-3" />
               {badge === 'LINKED-ART'
-                ? 'Linked Art · CIDOC-CRM'
+                ? t('metadata.linkedArt')
                 : badge === 'LINKED-PLACES'
-                  ? 'Linked Places · GeoJSON'
+                  ? t('metadata.linkedPlaces')
                   : badge === 'CSV'
-                    ? 'CSV Tabular Record'
-                    : 'Spatial Record'}
+                    ? t('metadata.csv')
+                    : t('metadata.spatial')}
             </span>
             <span className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-600 dark:text-slate-300">
               <Calendar className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
@@ -158,7 +163,7 @@ export const MetadataStagePane: React.FC<MetadataStagePaneProps> = ({
             {item.footprint && item.footprint.length >= 3 && (
               <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 px-2.5 py-1.5 font-mono text-[11px] text-slate-700 dark:text-slate-300">
                 <Scale className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
-                Polygon Footprint ({item.footprint.length} vertices)
+                {t('metadata.polygonFootprint', { count: item.footprint.length })}
               </div>
             )}
             {item.media.rights && (
@@ -178,7 +183,7 @@ export const MetadataStagePane: React.FC<MetadataStagePaneProps> = ({
               className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-indigo-500/60 bg-indigo-600/10 dark:bg-indigo-500/20 px-3 py-1.5 text-xs font-medium text-indigo-800 dark:text-indigo-200 transition hover:bg-indigo-600/20 dark:hover:bg-indigo-500/30"
             >
               <FileJson className="h-3.5 w-3.5" aria-hidden="true" />
-              Inspect Full Provenance &amp; Raw JSON
+              {t('metadata.inspectProvenance')}
             </button>
 
             {isHttpUrl && (
@@ -188,7 +193,7 @@ export const MetadataStagePane: React.FC<MetadataStagePaneProps> = ({
                 rel="noreferrer"
                 className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 transition hover:border-slate-400 dark:hover:border-slate-500 hover:text-slate-950 dark:hover:text-white"
               >
-                <span>Open Source URI</span>
+                <span>{t('metadata.openSourceUri')}</span>
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             )}
@@ -199,7 +204,7 @@ export const MetadataStagePane: React.FC<MetadataStagePaneProps> = ({
         {externalLinks.length > 0 && (
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 shadow-sm">
             <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-              Linked Gazetteer &amp; Reference URIs
+              {t('metadata.referenceUris')}
             </div>
             <div className="flex flex-wrap gap-2">
               {externalLinks.map((lnk) => (
@@ -222,7 +227,7 @@ export const MetadataStagePane: React.FC<MetadataStagePaneProps> = ({
         {fields.length > 0 && (
           <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-sm">
             <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/90 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-              Structured Archival Attributes
+              {t('metadata.structuredAttributes')}
             </div>
             <dl className="divide-y divide-slate-200 dark:divide-slate-800/70">
               {fields.map((row) => (

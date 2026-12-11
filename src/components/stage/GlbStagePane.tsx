@@ -8,6 +8,7 @@ import { Box, Eye, Grid3x3, Sun } from 'lucide-react';
 import type { AppTheme, ChronoLogoConfig, TimelineItem } from '../../types';
 import { onChronoSelect } from '../../events';
 import { Tooltip } from '../Tooltip';
+import { useChronoI18n } from '../../i18n';
 
 defineGlbModelViewer();
 
@@ -15,28 +16,27 @@ interface GlbStagePaneProps {
   item: TimelineItem | null;
   visible: boolean;
   theme: AppTheme;
+  locale: string;
   logo?: ChronoLogoConfig | null;
 }
 
 type CameraPreset = 'top' | 'iso' | 'front';
 
-const CAMERA_PRESET_META: Array<{ id: CameraPreset; label: string; description: string }> = [
-  { id: 'top', label: 'Top', description: 'Switch 3D camera to overhead top-down view' },
-  { id: 'iso', label: 'Isometric', description: 'Switch 3D camera to balanced isometric view' },
-  { id: 'front', label: 'Detail', description: 'Switch 3D camera to front close-up detail view' },
-];
-
 export const GlbStagePane: React.FC<GlbStagePaneProps> = ({
   item,
   visible,
   theme,
+  locale,
   logo = null,
 }) => {
+  const { t } = useChronoI18n();
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const viewerElRef = useRef<GlbModelViewerElement | null>(null);
   const themeRef = useRef<AppTheme>(theme);
+  const localeRef = useRef(locale);
   const logoRef = useRef<ChronoLogoConfig | null>(logo);
   themeRef.current = theme;
+  localeRef.current = locale;
   logoRef.current = logo;
 
   const [activePreset, setActivePreset] = useState<CameraPreset>('iso');
@@ -49,6 +49,11 @@ export const GlbStagePane: React.FC<GlbStagePaneProps> = ({
     item?.media.type === '3d' ? item : null,
   );
   const [liveStatus, setLiveStatus] = useState<string>('');
+  const cameraPresets: Array<{ id: CameraPreset; label: string; description: string }> = [
+    { id: 'top', label: t('glb.top'), description: t('glb.topDescription') },
+    { id: 'iso', label: t('glb.isometric'), description: t('glb.isometricDescription') },
+    { id: 'front', label: t('glb.detail'), description: t('glb.detailDescription') },
+  ];
 
   // Helper to locate and invoke exposed controls inside <glb-model-viewer> shadow DOM
   const clickShadowControl = (matchers: RegExp[]): boolean => {
@@ -165,6 +170,7 @@ export const GlbStagePane: React.FC<GlbStagePaneProps> = ({
       subtitle: target.displayDate,
       badge: '3D GLB',
       initialTheme: themeRef.current,
+      locale: localeRef.current,
       initialBackground: themeRef.current === 'dark' ? '#090d16' : '#e2e8f0',
       showHeader: true,
       showBottomToolbar: true,
@@ -173,6 +179,7 @@ export const GlbStagePane: React.FC<GlbStagePaneProps> = ({
       showParadata: true,
       showTelemetry: true,
       showThemeToggle: false,
+      showLocaleToggle: false,
       enableMeasure: true,
       enableCalibrate: true,
       enableExport: true,
@@ -222,6 +229,7 @@ export const GlbStagePane: React.FC<GlbStagePaneProps> = ({
     el.style.width = '100%';
     el.style.height = '100%';
     el.style.display = 'block';
+    el.setAttribute('locale', localeRef.current);
     wrapper.appendChild(el);
     viewerElRef.current = el;
 
@@ -278,6 +286,17 @@ export const GlbStagePane: React.FC<GlbStagePaneProps> = ({
     }
   }, [theme]);
 
+  useEffect(() => {
+    const el = viewerElRef.current;
+    if (!el) return;
+    el.setAttribute('locale', locale);
+    el.props = {
+      ...el.props,
+      locale,
+      showLocaleToggle: false,
+    };
+  }, [locale]);
+
   // Re-apply when item changes or becomes visible; release Three.js WebGL contexts when hidden
   useEffect(() => {
     if (visible && item && item.media.type === '3d') {
@@ -331,12 +350,12 @@ export const GlbStagePane: React.FC<GlbStagePaneProps> = ({
       {/* Docked Camera Presets & Wireframe / Lighting Controls */}
       <div
         role="toolbar"
-        aria-label="3D model viewer controls"
+        aria-label={t('glb.controls')}
         className="shrink-0 flex flex-wrap items-center gap-1.5 border-b border-slate-200 dark:border-slate-800/90 bg-white dark:bg-slate-950 px-3 py-1.5 transition-colors"
       >
         <div
           role="group"
-          aria-label="3D camera presets"
+          aria-label={t('glb.cameraPresets')}
           className="flex items-center rounded-lg border border-slate-300 dark:border-slate-700/80 bg-slate-100 dark:bg-slate-900/90 p-0.5"
         >
           <span
@@ -344,9 +363,9 @@ export const GlbStagePane: React.FC<GlbStagePaneProps> = ({
             className="flex items-center gap-1 px-2 text-[10px] font-semibold uppercase tracking-wider text-violet-700 dark:text-violet-300"
           >
             <Eye className="h-3 w-3" aria-hidden="true" />
-            Camera
+            {t('glb.camera')}
           </span>
-          {CAMERA_PRESET_META.map((preset) => {
+          {cameraPresets.map((preset) => {
             const isActive = activePreset === preset.id;
             return (
               <Tooltip key={preset.id} content={preset.description} placement="bottom" align="start">
@@ -367,7 +386,7 @@ export const GlbStagePane: React.FC<GlbStagePaneProps> = ({
           })}
         </div>
 
-        <Tooltip content="Toggle mesh wireframe overlay on the 3D model" placement="bottom">
+        <Tooltip content={t('glb.wireframeTooltip')} placement="bottom">
           <button
             type="button"
             aria-pressed={wireframeOn}
@@ -379,11 +398,11 @@ export const GlbStagePane: React.FC<GlbStagePaneProps> = ({
             }`}
           >
             <Grid3x3 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{wireframeOn ? 'Wireframe: On' : 'Wireframe: Off'}</span>
+            <span>{wireframeOn ? t('glb.wireframeOn') : t('glb.wireframeOff')}</span>
           </button>
         </Tooltip>
 
-        <Tooltip content="Toggle between standard studio and bright high-contrast lighting" placement="bottom">
+        <Tooltip content={t('glb.lightingTooltip')} placement="bottom">
           <button
             type="button"
             aria-pressed={studioLightBoost}
@@ -395,7 +414,7 @@ export const GlbStagePane: React.FC<GlbStagePaneProps> = ({
             }`}
           >
             <Sun className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{studioLightBoost ? 'Lighting: Bright' : 'Lighting: Studio'}</span>
+            <span>{studioLightBoost ? t('glb.lightingBright') : t('glb.lightingStudio')}</span>
           </button>
         </Tooltip>
 

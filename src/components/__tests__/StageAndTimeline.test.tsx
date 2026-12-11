@@ -159,7 +159,7 @@ describe('GlbStagePane', () => {
     };
 
     const { container, rerender, unmount } = render(
-      <GlbStagePane item={glbItem} visible={true} theme="dark" />,
+      <GlbStagePane item={glbItem} visible={true} theme="dark" locale="en" />,
     );
 
     const viewerEl = container.querySelector('glb-model-viewer') as HTMLElement & {
@@ -170,9 +170,13 @@ describe('GlbStagePane', () => {
     expect(viewerEl.props?.modelUrl).toBe('https://example.org/models/bust.glb');
     expect(viewerEl.props?.title).toBe('Roman Bust 3D');
     expect(viewerEl.props?.initialTheme).toBe('dark');
+    expect(viewerEl.props?.locale).toBe('en');
+    expect(viewerEl.getAttribute('locale')).toBe('en');
 
-    rerender(<GlbStagePane item={glbItem} visible={true} theme="light" />);
+    rerender(<GlbStagePane item={glbItem} visible={true} theme="light" locale="fr" />);
     expect(viewerEl.props?.initialTheme).toBe('light');
+    expect(viewerEl.props?.locale).toBe('fr');
+    expect(viewerEl.getAttribute('locale')).toBe('fr');
 
     expect(() => unmount()).not.toThrow();
   });

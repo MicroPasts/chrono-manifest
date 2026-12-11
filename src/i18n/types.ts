@@ -80,6 +80,71 @@ export interface ChronoMessages {
   'map.enterFullscreen': string;
   'map.exitFullscreen': string;
   'map.noCoordinates': string;
+  'map.stageLabel': string;
+  'map.stageTitle': string;
+  'map.siteCount': string;
+  'map.controls': string;
+  'map.basemapSelector': string;
+  'map.pitchTooltip': string;
+  'map.basemapChanged': string;
+  'map.pitchEnabled': string;
+  'map.pitchDisabled': string;
+  'map.fittedSites': string;
+  'map.selected': string;
+  'map.resetBearing': string;
+  'map.zoomIn': string;
+  'map.zoomOut': string;
+  'map.toggleAttribution': string;
+
+  // Audio / video stage
+  'av.fragment': string;
+  'av.openYouTube': string;
+  'av.openVimeo': string;
+  'av.toggleCaptions': string;
+  'av.on': string;
+  'av.off': string;
+  'av.captionsEnabled': string;
+  'av.captionsDisabled': string;
+  'av.embeddedPlayerLabel': string;
+  'av.audioStream': string;
+  'av.playheadSynced': string;
+  'av.audioPlayerLabel': string;
+  'av.videoPlayerLabel': string;
+  'av.audioError': string;
+  'av.videoError': string;
+  'av.transcriptLabel': string;
+  'av.transcriptTitle': string;
+  'av.playheadLinked': string;
+  'av.jumpToCue': string;
+
+  // 3D stage controls
+  'glb.controls': string;
+  'glb.camera': string;
+  'glb.cameraPresets': string;
+  'glb.top': string;
+  'glb.isometric': string;
+  'glb.detail': string;
+  'glb.topDescription': string;
+  'glb.isometricDescription': string;
+  'glb.detailDescription': string;
+  'glb.wireframeOn': string;
+  'glb.wireframeOff': string;
+  'glb.wireframeTooltip': string;
+  'glb.lightingBright': string;
+  'glb.lightingStudio': string;
+  'glb.lightingTooltip': string;
+
+  // Linked Places / CSV metadata stage
+  'metadata.linkedArt': string;
+  'metadata.linkedPlaces': string;
+  'metadata.csv': string;
+  'metadata.spatial': string;
+  'metadata.polygonFootprint': string;
+  'metadata.inspectProvenance': string;
+  'metadata.openSourceUri': string;
+  'metadata.referenceUris': string;
+  'metadata.structuredAttributes': string;
+  'metadata.reference': string;
 
   // ProvenanceDrawer
   'drawer.title': string;

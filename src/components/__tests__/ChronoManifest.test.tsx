@@ -15,6 +15,8 @@ const mapSpies = vi.hoisted(() => ({
   fitBounds: vi.fn(),
   remove: vi.fn(),
   iiifSetTheme: vi.fn(),
+  iiifSetLocale: vi.fn(),
+  iiifConstruct: vi.fn(),
   iiifLoadManifest: vi.fn().mockResolvedValue(undefined),
   iiifDestroy: vi.fn(),
   linkedArtSetTheme: vi.fn(),
@@ -96,10 +98,14 @@ vi.mock('maplibre-gl', () => {
 
 vi.mock('@micropasts/iiif-viewer', () => ({
   IIIFViewer: class MockIIIFViewer {
+    constructor(_host: unknown, options: unknown) {
+      mapSpies.iiifConstruct(options);
+    }
     loadManifest = mapSpies.iiifLoadManifest;
     setManifest = vi.fn().mockResolvedValue(undefined);
     goToCanvas = vi.fn().mockResolvedValue(undefined);
     setTheme = mapSpies.iiifSetTheme;
+    setLocale = mapSpies.iiifSetLocale;
     destroy = mapSpies.iiifDestroy;
   },
 }));
@@ -191,6 +197,35 @@ afterEach(() => {
 });
 
 describe('ChronoManifest Component Integration', () => {
+  it('propagates the controlled global locale to the embedded IIIF viewer', async () => {
+    const { rerender } = render(
+      <ChronoManifest
+        initialData={TEST_DATASET}
+        initialItemId="it-iiif"
+        locale="fr"
+        showLocaleToggle={false}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(mapSpies.iiifConstruct).toHaveBeenCalledWith(expect.objectContaining({
+        locale: 'fr',
+        language: 'fr',
+        showLocaleToggle: false,
+      }));
+    });
+
+    rerender(
+      <ChronoManifest
+        initialData={TEST_DATASET}
+        initialItemId="it-iiif"
+        locale="ar"
+        showLocaleToggle={false}
+      />,
+    );
+    await waitFor(() => expect(mapSpies.iiifSetLocale).toHaveBeenCalledWith('ar'));
+  });
+
   it('renders minimal empty state out of the box when no initialData is passed', () => {
     render(<ChronoManifest />);
 

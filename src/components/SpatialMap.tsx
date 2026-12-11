@@ -7,6 +7,7 @@ import { MEDIA_TYPE_COLORS, getItemBadgeKind, type AppTheme, type TimelineItem }
 import { emitChronoSelect, onChronoSelect } from '../events';
 import { ensureMaplibreWorkerUrl, needsAsyncMaplibreWorkerInit } from './maplibreWorker';
 import { Tooltip } from './Tooltip';
+import { useChronoI18n } from '../i18n';
 
 type BasemapId = 'dark' | 'light' | 'liberty';
 
@@ -78,6 +79,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
   accentColor = '#6366f1',
   visible = true,
 }) => {
+  const { locale, t } = useChronoI18n();
   const sectionRef = useRef<HTMLElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -333,6 +335,12 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
         // Resilience against sandboxed blob: iframe SecurityError
         collectResourceTiming: false,
         transformRequest: (url: string) => ({ url }),
+        locale: {
+          'NavigationControl.ResetBearing': t('map.resetBearing'),
+          'NavigationControl.ZoomIn': t('map.zoomIn'),
+          'NavigationControl.ZoomOut': t('map.zoomOut'),
+          'AttributionControl.ToggleAttribution': t('map.toggleAttribution'),
+        },
       });
 
       map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
@@ -500,6 +508,22 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
     }
   }, [accentColor]);
 
+  useEffect(() => {
+    const controls = containerRef.current?.parentElement;
+    if (!controls) return;
+    const labels: Array<[string, string]> = [
+      ['.maplibregl-ctrl-zoom-in', t('map.zoomIn')],
+      ['.maplibregl-ctrl-zoom-out', t('map.zoomOut')],
+      ['.maplibregl-ctrl-compass', t('map.resetBearing')],
+      ['.maplibregl-ctrl-attrib-button', t('map.toggleAttribution')],
+    ];
+    for (const [selector, label] of labels) {
+      const control = controls.querySelector<HTMLButtonElement>(selector);
+      control?.setAttribute('aria-label', label);
+      control?.setAttribute('title', label);
+    }
+  }, [locale, t, mapInstanceReady]);
+
   // Sync basemap automatically when global app theme toggles
   const prevThemeRef = useRef<AppTheme>(theme);
   useEffect(() => {
@@ -513,7 +537,12 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
   // Switch basemap cleanly
   const handleBasemapChange = (next: BasemapId) => {
     setBasemap(next);
-    setMapStatus(`Map basemap changed to ${OPENFREEMAP_STYLES[next].label}.`);
+    const labels: Record<BasemapId, string> = {
+      dark: t('map.basemapDark'),
+      light: t('map.basemapPositron'),
+      liberty: t('map.basemapLiberty'),
+    };
+    setMapStatus(t('map.basemapChanged', { basemap: labels[next] }));
     const map = mapRef.current;
     if (map) {
       map.setStyle(OPENFREEMAP_STYLES[next].url);
@@ -524,7 +553,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
   const handleTogglePitch = () => {
     const next = !is25D;
     setIs25D(next);
-    setMapStatus(next ? 'Map switched to 2.5D tilted perspective.' : 'Map switched to flat 2D perspective.');
+    setMapStatus(next ? t('map.pitchEnabled') : t('map.pitchDisabled'));
     const map = mapRef.current;
     if (map) {
       map.easeTo({
@@ -594,7 +623,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
     const bounds = new maplibregl.LngLatBounds();
     locs.forEach((it) => bounds.extend([it.location!.lng, it.location!.lat]));
     map.fitBounds(bounds, { padding: 56, maxZoom: 14, duration: 900 });
-    setMapStatus(`Map fitted to all ${locs.length} geolocated sites.`);
+    setMapStatus(t('map.fittedSites', { count: locs.length }));
   };
 
   // Re-render markers and GeoJSON layers whenever items or activeItem change
@@ -632,7 +661,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
       el.type = 'button';
       el.setAttribute(
         'aria-label',
-        `${item.title}, ${item.displayDate}${isActive ? ' (selected)' : ''}`,
+        `${item.title}, ${item.displayDate}${isActive ? ` (${t('map.selected')})` : ''}`,
       );
       el.setAttribute('aria-pressed', String(isActive));
       el.className = 'chrono-map-marker group relative flex items-center justify-center';
@@ -664,7 +693,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
 
       markersRef.current.set(item.id, { marker, el });
     });
-  }, [items, activeItem?.id, mapReady, mapInstanceReady]);
+  }, [items, activeItem?.id, mapReady, mapInstanceReady, locale, t]);
 
   // Bidirectional Event Bus listener with strict loop prevention
   useEffect(() => {
@@ -702,7 +731,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
   return (
     <section
       ref={sectionRef}
-      aria-label="Spatial Map Stage"
+      aria-label={t('map.stageLabel')}
       className="relative h-full w-full overflow-hidden bg-slate-100 dark:bg-slate-950 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800/90"
     >
       <div ref={containerRef} className="h-full w-full" />
@@ -717,22 +746,22 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
         {/* Top-Left Map Status Pill (desktop split-screen only; mobile tab switcher above already shows Spatial Map + site count) */}
         <div className="pointer-events-auto hidden lg:flex shrink-0 items-center gap-2 rounded-lg border border-slate-600/90 bg-slate-950/95 px-2.5 py-1.5 text-xs text-slate-100 backdrop-blur-md shadow-xl">
           <Compass className="h-3.5 w-3.5 shrink-0 text-indigo-300" aria-hidden="true" />
-          <span className="font-semibold text-white whitespace-nowrap">Spatial Stage</span>
+          <span className="font-semibold text-white whitespace-nowrap">{t('map.stageTitle')}</span>
           <span className="text-slate-400" aria-hidden="true">·</span>
           <span className="font-mono text-[11px] font-medium text-slate-200 whitespace-nowrap">
-            {geolocatedCount} {geolocatedCount === 1 ? 'site' : 'sites'}
+            {t('map.siteCount', { count: geolocatedCount })}
           </span>
         </div>
 
         {/* Top-Right Basemap & 2.5D Controls */}
         <div
           role="toolbar"
-          aria-label="Spatial map controls"
+          aria-label={t('map.controls')}
           className="pointer-events-auto ml-auto flex flex-wrap items-center justify-end gap-1 sm:gap-1.5"
         >
           <div
             role="group"
-            aria-label="Basemap layer selector"
+            aria-label={t('map.basemapSelector')}
             className="flex items-center rounded-lg border border-slate-600/90 bg-slate-950/95 p-0.5 backdrop-blur-md shadow-xl"
           >
             <Layers className="hidden sm:block ml-1.5 mr-1 h-3.5 w-3.5 shrink-0 text-slate-300" aria-hidden="true" />
@@ -748,12 +777,16 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
                     : 'text-slate-200 hover:bg-slate-800 hover:text-white'
                 }`}
               >
-                {OPENFREEMAP_STYLES[id].label}
+                {id === 'dark'
+                  ? t('map.basemapDark')
+                  : id === 'light'
+                    ? t('map.basemapPositron')
+                    : t('map.basemapLiberty')}
               </button>
             ))}
           </div>
 
-          <Tooltip content="Toggle 2.5D tilted perspective (55° pitch vs flat 0°)" placement="bottom" align="end">
+          <Tooltip content={t('map.pitchTooltip')} placement="bottom" align="end">
             <button
               type="button"
               aria-pressed={is25D}
@@ -770,23 +803,23 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
             </button>
           </Tooltip>
 
-          <Tooltip content="Fit full expedition trajectory into map view" placement="bottom" align="end">
+          <Tooltip content={t('map.fitTrajectory')} placement="bottom" align="end">
             <button
               type="button"
               onClick={handleFitBounds}
-              aria-label="Fit full expedition trajectory"
+              aria-label={t('map.fitTrajectory')}
               className="flex min-h-7 min-w-7 items-center justify-center rounded-lg border border-slate-600/90 bg-slate-950/95 p-1.5 text-slate-100 backdrop-blur-md shadow-xl transition hover:bg-slate-800 hover:text-white"
             >
               <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </Tooltip>
 
-          <Tooltip content={isFullscreen ? 'Exit map fullscreen' : 'Expand map to fullscreen'} placement="bottom" align="end">
+          <Tooltip content={isFullscreen ? t('map.exitFullscreen') : t('map.enterFullscreen')} placement="bottom" align="end">
             <button
               type="button"
               aria-pressed={isFullscreen}
               onClick={handleToggleFullscreen}
-              aria-label={isFullscreen ? 'Exit map fullscreen' : 'View map fullscreen'}
+              aria-label={isFullscreen ? t('map.exitFullscreen') : t('map.enterFullscreen')}
               className={`flex min-h-7 min-w-7 items-center justify-center rounded-lg border p-1.5 backdrop-blur-md shadow-xl transition ${
                 isFullscreen
                   ? 'border-indigo-400 bg-indigo-600 text-white hover:bg-indigo-500'
@@ -810,7 +843,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
           aria-live="polite"
           className="pointer-events-none absolute bottom-12 left-1/2 z-10 -translate-x-1/2 rounded-full border border-amber-500/40 bg-slate-950/90 px-3 py-1 text-[11px] text-amber-300 backdrop-blur-md shadow-lg"
         >
-          Active record has no spatial coordinates
+          {t('map.noCoordinates')}
         </div>
       )}
     </section>

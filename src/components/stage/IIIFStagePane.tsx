@@ -8,6 +8,7 @@ interface IIIFStagePaneProps {
   item: TimelineItem | null;
   visible: boolean;
   theme: AppTheme;
+  locale: string;
   onManifestLoaded?: (manifest: ParsedManifest, raw: Record<string, unknown>) => void;
 }
 
@@ -28,6 +29,7 @@ export const IIIFStagePane: React.FC<IIIFStagePaneProps> = ({
   item,
   visible,
   theme,
+  locale,
   onManifestLoaded,
 }) => {
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -35,6 +37,8 @@ export const IIIFStagePane: React.FC<IIIFStagePaneProps> = ({
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
   const themeRef = useRef<AppTheme>(theme);
   themeRef.current = theme;
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
   const loadedUrlRef = useRef<string | null>(null);
   const parsedManifestRef = useRef<ParsedManifest | null>(null);
   const pendingTargetRef = useRef<string | undefined>(undefined);
@@ -52,6 +56,9 @@ export const IIIFStagePane: React.FC<IIIFStagePaneProps> = ({
     const currentTheme = themeRef.current;
     const viewer = new IIIFViewer(host, {
       theme: currentTheme,
+      language: localeRef.current,
+      // locale controls the viewer UI and is available in @micropasts/iiif-viewer 1.1+.
+      ...({ locale: localeRef.current, showLocaleToggle: false } as Record<string, unknown>),
       height: '100%',
       mapStyle:
         currentTheme === 'dark'
@@ -63,7 +70,9 @@ export const IIIFStagePane: React.FC<IIIFStagePaneProps> = ({
         { label: 'Liberty', style: 'https://tiles.openfreemap.org/styles/liberty' },
       ],
       showUrlInput: false,
+      // Keep the Info control available while starting with its panel collapsed.
       showSidebar: false,
+      sidebarTabs: ['metadata', 'structures', 'annotations', 'search', 'map'],
       allowManifestDrop: false,
       externalViewers: false,
       onManifestLoad: (manifest, raw) => {
@@ -182,6 +191,11 @@ export const IIIFStagePane: React.FC<IIIFStagePaneProps> = ({
   useEffect(() => {
     viewerRef.current?.setTheme(theme);
   }, [theme]);
+
+  useEffect(() => {
+    const viewer = viewerRef.current as (IIIFViewer & { setLocale?: (locale: string) => void }) | null;
+    viewer?.setLocale?.(locale);
+  }, [locale]);
 
   // Sync if item prop changes on dataset switch
   useEffect(() => {

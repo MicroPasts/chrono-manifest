@@ -4,6 +4,7 @@ import type { TimelineItem } from '../../types';
 import { emitAvProgress } from '../../events';
 import { extractVimeoVideoId, extractYouTubeVideoId, normalizeWebVtt } from '../../adapters';
 import { Tooltip } from '../Tooltip';
+import { useChronoI18n } from '../../i18n';
 
 interface AvStagePaneProps {
   item: TimelineItem;
@@ -79,6 +80,7 @@ function inferAvMimeType(url: string, mimeType?: string): string | undefined {
 }
 
 export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
+  const { locale, t } = useChronoI18n();
   const mediaRef = useRef<HTMLVideoElement | HTMLAudioElement | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -240,7 +242,7 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
           </div>
           <div className="truncate font-mono text-[11px] text-slate-600 dark:text-slate-300">
             <span>{item.displayDate}</span>
-            {item.media.targetId ? ` · Fragment ${item.media.targetId}` : ''}
+            {item.media.targetId ? ` · ${t('av.fragment', { fragment: item.media.targetId })}` : ''}
           </div>
         </div>
 
@@ -252,7 +254,7 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
               rel="noreferrer"
               className="inline-flex min-h-7 items-center gap-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 transition hover:border-rose-500/60 hover:text-rose-700 dark:hover:text-rose-300"
             >
-              <span>{youtubeId ? 'Open on YouTube' : 'Open on Vimeo'}</span>
+              <span>{youtubeId ? t('av.openYouTube') : t('av.openVimeo')}</span>
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>
           ) : (
@@ -261,7 +263,7 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
             </span>
           )}
           {(trackSrc || cues.length > 0) && (
-            <Tooltip content="Toggle synchronized WebVTT captions and transcript" placement="bottom" align="end">
+            <Tooltip content={t('av.toggleCaptions')} placement="bottom" align="end">
               <button
                 type="button"
                 aria-pressed={captionsEnabled}
@@ -273,7 +275,7 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
                 }`}
               >
                 <Captions className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>WebVTT {captionsEnabled ? 'ON' : 'OFF'}</span>
+                <span>WebVTT {captionsEnabled ? t('av.on') : t('av.off')}</span>
               </button>
             </Tooltip>
           )}
@@ -281,7 +283,11 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
       </div>
 
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
-        {trackSrc ? `WebVTT captions ${captionsEnabled ? 'enabled' : 'disabled'}.` : ''}
+        {trackSrc
+          ? captionsEnabled
+            ? t('av.captionsEnabled')
+            : t('av.captionsDisabled')
+          : ''}
       </div>
 
       {/* Player Surface */}
@@ -291,7 +297,10 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
             <iframe
               key={embedUrl}
               src={embedUrl}
-              title={`${youtubeId ? 'YouTube' : 'Vimeo'} video player: ${item.title}`}
+              title={t('av.embeddedPlayerLabel', {
+                provider: youtubeId ? 'YouTube' : 'Vimeo',
+                title: item.title,
+              })}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               referrerPolicy="strict-origin-when-cross-origin"
               allowFullScreen
@@ -303,10 +312,10 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-medium text-rose-700 dark:text-rose-300">
                 <Volume2 className="h-4 w-4" aria-hidden="true" />
-                <span>HTML5 Archival Audio Stream</span>
+                <span>{t('av.audioStream')}</span>
               </div>
               <span className="font-mono text-[10px] text-slate-600 dark:text-slate-400">
-                Synced with timeline playhead
+                {t('av.playheadSynced')}
               </span>
             </div>
             <audio
@@ -314,21 +323,19 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
                 mediaRef.current = node;
               }}
               key={item.media.sourceUrl}
-              aria-label={`Archival audio player: ${item.title}`}
+              aria-label={t('av.audioPlayerLabel', { title: item.title })}
               controls
               crossOrigin={needsCrossOrigin ? 'anonymous' : undefined}
               onLoadedMetadata={handleLoadedMetadata}
               onTimeUpdate={handleTimeUpdate}
               onError={() =>
-                setMediaError(
-                  'Unable to load the remote audio stream. Check the URL, format, or CORS headers.',
-                )
+                setMediaError(t('av.audioError'))
               }
               className="w-full"
             >
               <source src={item.media.sourceUrl} type={resolvedMimeType} />
               {trackSrc && (
-                <track kind="captions" src={trackSrc} srcLang="en" label="English" default />
+                <track kind="captions" src={trackSrc} srcLang={locale} label={locale} default />
               )}
             </audio>
           </div>
@@ -339,7 +346,7 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
                 mediaRef.current = node;
               }}
               key={item.media.sourceUrl}
-              aria-label={`Archival video player: ${item.title}`}
+              aria-label={t('av.videoPlayerLabel', { title: item.title })}
               controls
               playsInline
               crossOrigin={needsCrossOrigin ? 'anonymous' : undefined}
@@ -347,15 +354,13 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
               onLoadedMetadata={handleLoadedMetadata}
               onTimeUpdate={handleTimeUpdate}
               onError={() =>
-                setMediaError(
-                  'Unable to load the remote video stream. Check the URL, codec support, or CORS headers.',
-                )
+                setMediaError(t('av.videoError'))
               }
               className="max-h-[340px] w-full object-contain bg-black"
             >
               <source src={item.media.sourceUrl} type={resolvedMimeType} />
               {trackSrc && (
-                <track kind="captions" src={trackSrc} srcLang="en" label="English" default />
+                <track kind="captions" src={trackSrc} srcLang={locale} label={locale} default />
               )}
             </video>
           </div>
@@ -377,7 +382,7 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
                 rel="noreferrer"
                 className="inline-flex shrink-0 items-center gap-1 font-medium text-sky-700 dark:text-sky-300 hover:underline"
               >
-                <span>Open URL</span>
+                <span>{t('stage.openExternal')}</span>
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             )}
@@ -388,12 +393,12 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
         {captionsEnabled && cues.length > 0 && (
           <div
             role="region"
-            aria-label="Synchronized WebVTT transcript"
+            aria-label={t('av.transcriptLabel')}
             className="mt-4 w-full max-w-2xl rounded-xl border border-slate-200 dark:border-slate-800/90 bg-white/90 dark:bg-slate-900/80 p-3.5 shadow-sm"
           >
             <div className="mb-2 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-              <span>Synchronized WebVTT Transcript</span>
-              <span className="text-indigo-700 dark:text-indigo-300">Playhead Linked</span>
+              <span>{t('av.transcriptTitle')}</span>
+              <span className="text-indigo-700 dark:text-indigo-300">{t('av.playheadLinked')}</span>
             </div>
             <div className="space-y-1.5">
               {cues.map((cue, idx) => {
@@ -403,7 +408,10 @@ export const AvStagePane: React.FC<AvStagePaneProps> = ({ item }) => {
                     key={idx}
                     type="button"
                     aria-current={isCurrent ? 'true' : undefined}
-                    aria-label={`Jump to ${fmtTime(cue.start)}: ${cue.text}`}
+                    aria-label={t('av.jumpToCue', {
+                      time: fmtTime(cue.start),
+                      text: cue.text,
+                    })}
                     onClick={() => {
                       if (isEmbeddedVideo) {
                         setEmbedSeekStart(cue.start);

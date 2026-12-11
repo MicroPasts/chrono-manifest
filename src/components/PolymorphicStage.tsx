@@ -35,7 +35,7 @@ export const PolymorphicStage: React.FC<PolymorphicStageProps> = ({
   onOpenProvenance,
   onOpenIngest,
 }) => {
-  const { t } = useChronoI18n();
+  const { locale, t } = useChronoI18n();
   const mediaType = activeItem?.media.type;
   const badge = getItemBadgeKind(activeItem);
   const style = activeItem ? MEDIA_TYPE_COLORS[activeItem.media.type] : MEDIA_TYPE_COLORS.map;
@@ -92,11 +92,18 @@ export const PolymorphicStage: React.FC<PolymorphicStageProps> = ({
           item={activeItem}
           visible={mediaType === 'iiif'}
           theme={theme}
+          locale={locale}
           onManifestLoaded={onManifestLoaded}
         />
 
         {/* Persistent @micropasts/glb-model-viewer mount */}
-        <GlbStagePane item={activeItem} visible={mediaType === '3d'} theme={theme} logo={logo} />
+        <GlbStagePane
+          item={activeItem}
+          visible={mediaType === '3d'}
+          theme={theme}
+          locale={locale}
+          logo={logo}
+        />
 
         {/* Persistent @micropasts/linked-art-viewer + @micropasts/provenance-timeline mount */}
         <LinkedArtStagePane
